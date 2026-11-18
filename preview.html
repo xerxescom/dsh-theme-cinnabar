@@ -316,6 +316,145 @@
 [data-mode="dark"] { --cinnabar-selection: #753930; --cinnabar-selection-text: #fef9f1; --cinnabar-focus-halo: color-mix(in srgb, #db6150 28%, transparent); }
 [data-mode="dark"] ::selection { background: #753930; color: #fef9f1; }
 
+/* The reading surface, re-scoped to the cards. Same text that ships in
+   lib/client.js: the derived variables plus the scoped rules. */
+[data-mode="light"] {
+  --cinnabar-prose-quote-bg: #f7e9e4;
+  --cinnabar-prose-quote-rule: #dc786e;
+  --cinnabar-prose-zebra: #f4f1ec;
+  --cinnabar-prose-zebra-hover: #f0ede8;
+  --cinnabar-prose-head-rule: #e59f97;
+  --cinnabar-prose-code-edge: #f4dbd5;
+  --cinnabar-prose-image-shadow: rgba(74, 52, 36, 0.18);
+  --cinnabar-prose-heading-width: 34px;
+  --cinnabar-prose-heading-height: 2px;
+  --cinnabar-prose-heading-offset: 8px;
+  --cinnabar-prose-divider-width: 64px;
+}
+
+[data-mode="dark"] {
+  --cinnabar-prose-quote-bg: #1d1b18;
+  --cinnabar-prose-quote-rule: #884439;
+  --cinnabar-prose-zebra: #2e2b27;
+  --cinnabar-prose-zebra-hover: #34312d;
+  --cinnabar-prose-head-rule: #693930;
+  --cinnabar-prose-code-edge: #392822;
+  --cinnabar-prose-image-shadow: rgba(0, 0, 0, 0.55);
+  --cinnabar-prose-heading-width: 34px;
+  --cinnabar-prose-heading-height: 2px;
+  --cinnabar-prose-heading-offset: 8px;
+  --cinnabar-prose-divider-width: 64px;
+}
+
+
+/* ---- reading surface ----------------------------------------------------
+   The ink work inside a message. Every selector is scoped to
+   [data-chat-turn] — the one stable hook the chat package puts on a message
+   row — so nothing here can reach a menu, a dialog, the composer or the
+   settings panels. Nothing is animated except the table's hover wash, and that
+   sits inside the reduced-motion guard.
+
+   Colours arrive as --cinnabar-prose-* variables derived in tools/prose.mjs and
+   gated in tools/check.mjs; the sheet itself carries no literal. */
+
+/* A section title gets a short cinnabar rule in the space the host already
+   reserves below it. Absolute, so the heading does not move and the 16px
+   margin the host sets is untouched. */
+.mode [data-chat-turn] :is(h1, h2) {
+  position: relative;
+}
+
+.mode [data-chat-turn] :is(h1, h2)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: calc(-1 * var(--cinnabar-prose-heading-offset));
+  width: var(--cinnabar-prose-heading-width);
+  height: var(--cinnabar-prose-heading-height);
+  border-radius: 1px;
+  background: linear-gradient(90deg, var(--cinnabar-prose-quote-rule), transparent);
+  pointer-events: none;
+}
+
+/* A quote is a piece of quoted paper, not a grey bracket: the host's 2px
+   caption-coloured rule becomes cinnabar, the block gets a wash, and the right
+   corners soften. The wash is derived and gated, not eyeballed. */
+.mode [data-chat-turn] blockquote {
+  border-left: 2px solid var(--cinnabar-prose-quote-rule);
+  border-radius: 0 var(--dsw-radius-sm) var(--dsw-radius-sm) 0;
+  background: var(--cinnabar-prose-quote-bg);
+  padding: 8px 14px;
+}
+
+/* Tables: the host draws a hairline under every row. Keep the lines, add the
+   other half of a ledger — a cinnabar head rule and alternating paper. */
+.mode [data-chat-turn] thead th {
+  border-bottom-color: var(--cinnabar-prose-head-rule);
+}
+
+.mode [data-chat-turn] tbody tr:nth-child(even) {
+  background: var(--cinnabar-prose-zebra);
+}
+
+@media (hover: hover) {
+  .mode [data-chat-turn] tbody tr:hover {
+    background: var(--cinnabar-prose-zebra-hover);
+  }
+}
+
+/* The wash is the only thing that moves, and only while the pointer is already
+   on the row — so it is a colour transition, not an entrance. */
+@media (prefers-reduced-motion: no-preference) {
+  .mode [data-chat-turn] tbody tr {
+    transition: background-color 120ms var(--cinnabar-ease, cubic-bezier(.22, .61, .36, 1));
+  }
+}
+
+/* The divider: one short ink stroke instead of a full-width hairline. The
+   host's 32px vertical margin stays, so the rhythm of a long answer does not
+   shift. */
+.mode [data-chat-turn] hr {
+  width: var(--cinnabar-prose-divider-width);
+  height: 1px;
+  background: linear-gradient(90deg, var(--cinnabar-prose-quote-rule), transparent);
+}
+
+/* Pictures sit *on* the paper, so they get a hairline and a warm drop shadow;
+   the host already rounds them. */
+.mode [data-chat-turn] img {
+  border: 0.5px solid var(--dsw-alias-border-l1);
+  box-shadow: 0 12px 28px -18px var(--cinnabar-prose-image-shadow);
+}
+
+/* A resting underline makes a link identifiable before the pointer arrives
+   (WCAG 1.4.1). It is drawn in the same 55% ink line as the heading rule and
+   the quote edge, so a session has one accent line colour, not four. The host's
+   dotted hover underline still wins on :hover — it is a class plus a
+   pseudo-class, so it out-specifies this rule — and that is the intended
+   hand-off. */
+.mode [data-chat-turn] :is(p, li, blockquote, td) a {
+  text-decoration-line: underline;
+  text-decoration-color: var(--cinnabar-prose-quote-rule);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* Inline code keeps the host's fill and hairline; the inner bottom edge is what
+   makes it read as set type rather than as a highlighted word. */
+.mode [data-chat-turn] :not(pre) > code {
+  box-shadow: inset 0 -1px 0 var(--cinnabar-prose-code-edge);
+}
+
+
+/* Preview-only scaffolding for the prose demo: the host draws its own table
+   rules, so the card supplies them and the prose layer adds the ledger. */
+.prose-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+.prose-table th, .prose-table td { text-align: start; padding: 8px 14px; border-bottom: .5px solid var(--dsw-alias-border-l2); }
+.prose-table th:first-child, .prose-table td:first-child { padding-left: 0; }
+.prose-table th { font-weight: 600; }
+.prose-demo h2 { font-size: 17px; margin: 4px 0 16px; }
+.prose-demo blockquote { margin: 12px 0; }
+
 :root { --gap: 16px; }
 * { box-sizing: border-box; }
 body {
@@ -845,6 +984,23 @@ input[type=range] { width: 220px; vertical-align: middle; }
       </div>
     </div>
 
+    <div class="turn prose-demo" data-chat-turn>
+      <div class="who">助手 · 阅读面</div>
+      <h2>标题后面有一道朱砂短线</h2>
+      <p>正文一个像素都没动，只加装饰：引用块是一片纸，表格成了账本，分隔线收成一笔短墨。<a href="#">链接</a>静止时也有淡朱砂下划线，<span class="inline-code">行内代码</span>贴着纸面。</p>
+      <blockquote>引用里的链接还有 5.18:1，所以这层洗色不是随手调的。</blockquote>
+      <table class="prose-table">
+        <thead><tr><th>受力面</th><th>正文</th><th>链接</th></tr></thead>
+        <tbody>
+          <tr><td>纸面</td><td>16.76:1</td><td>5.74:1</td></tr>
+          <tr><td>引用洗</td><td>15.94:1</td><td>5.18:1</td></tr>
+          <tr><td>表格斑马</td><td>5.16:1</td><td>—</td></tr>
+        </tbody>
+      </table>
+      <hr>
+      <p class="caption" style="margin-top:12px">那道短线是分隔线，不是新组件。</p>
+    </div>
+
     <div class="composer">输入消息…（正文 17.7:1）</div>
 
     <h3>液态玻璃 · 浅色</h3>
@@ -917,6 +1073,23 @@ input[type=range] { width: 220px; vertical-align: middle; }
         <span class="pill ok">对比度全过</span>
         <span class="pill info">层级顺序正确</span>
       </div>
+    </div>
+
+    <div class="turn prose-demo" data-chat-turn>
+      <div class="who">助手 · 阅读面</div>
+      <h2>深色的引用是向内收的</h2>
+      <p>深色强调色是浅珊瑚，任何洗色都会把底色抬向链接的亮度：3% 就让链接掉到 4.35:1。所以深色引用改成向内收 16% 墨，链接反而升到 4.78:1。</p>
+      <blockquote>同一个引用块，两套配方，选谁由门禁决定。<a href="#">引用里的链接</a>在两种配色下都过 4.5:1。</blockquote>
+      <table class="prose-table">
+        <thead><tr><th>受力面</th><th>正文</th><th>链接</th></tr></thead>
+        <tbody>
+          <tr><td>墨面</td><td>13.44:1</td><td>5.04:1</td></tr>
+          <tr><td>引用收墨</td><td>16.39:1</td><td>4.78:1</td></tr>
+          <tr><td>表格斑马</td><td>9.60:1</td><td>—</td></tr>
+        </tbody>
+      </table>
+      <hr>
+      <p class="caption" style="margin-top:12px">标题短线、斑马行、短分隔线，都是同一层。</p>
     </div>
 
     <div class="composer">输入消息…</div>

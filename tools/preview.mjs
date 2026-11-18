@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url'
 import { contrast, parseColor } from './color.mjs'
 import { GLASS, GLASS_LIGHT, glassCss } from './glass.mjs'
 import { bootEntranceCss } from './motion.mjs'
+import { deriveProse, proseCss, proseVariables } from './prose.mjs'
 import { WHALE_PATH, WHALE_VIEWBOX } from './whale.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -26,6 +27,18 @@ const tokens = data.tokens
 const overlay = report.overlay ?? { light: 0.82, dark: 0.88 }
 const motion = report.motion ?? null
 if (motion === null) throw new Error('report.json has no motion block — run `node tools/palette.mjs` first')
+
+/**
+ * The reading-surface layer: derived colours and the sheet itself, re-scoped
+ * from `<body>` to the preview's mode cards so the demo below is the shipped
+ * text, not a hand-made imitation.
+ */
+const prose = deriveProse(tokens)
+const prosePreviewVars = proseVariables(prose)
+  .replaceAll('body[data-ds-dark-theme]', '[data-mode="dark"]')
+  .replaceAll('body {', '[data-mode="light"] {')
+const prosePreviewCss = proseCss().replaceAll('body [data-chat-turn]', '.mode [data-chat-turn]')
+const proseRow = (mode, fg, on) => prose.contrast.find((row) => row.mode === mode && row.fg === fg && row.on === on)
 
 /**
  * @param {string} name
@@ -91,6 +104,21 @@ ${cssBlock('dark')}
 [data-mode="light"] { --cinnabar-selection: ${motion.selection.light}; --cinnabar-selection-text: ${motion.selectionText.light}; --cinnabar-focus-halo: ${motion.focusHalo.light}; }
 [data-mode="dark"] { --cinnabar-selection: ${motion.selection.dark}; --cinnabar-selection-text: ${motion.selectionText.dark}; --cinnabar-focus-halo: ${motion.focusHalo.dark}; }
 [data-mode="dark"] ::selection { background: ${motion.selection.dark}; color: ${motion.selectionText.dark}; }
+
+/* The reading surface, re-scoped to the cards. Same text that ships in
+   lib/client.js: the derived variables plus the scoped rules. */
+${prosePreviewVars}
+
+${prosePreviewCss}
+
+/* Preview-only scaffolding for the prose demo: the host draws its own table
+   rules, so the card supplies them and the prose layer adds the ledger. */
+.prose-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+.prose-table th, .prose-table td { text-align: start; padding: 8px 14px; border-bottom: .5px solid var(--dsw-alias-border-l2); }
+.prose-table th:first-child, .prose-table td:first-child { padding-left: 0; }
+.prose-table th { font-weight: 600; }
+.prose-demo h2 { font-size: 17px; margin: 4px 0 16px; }
+.prose-demo blockquote { margin: 12px 0; }
 
 :root { --gap: 16px; }
 * { box-sizing: border-box; }
@@ -282,6 +310,23 @@ ${bootEntranceCss()}
       </div>
     </div>
 
+    <div class="turn prose-demo" data-chat-turn>
+      <div class="who">助手 · 阅读面</div>
+      <h2>标题后面有一道朱砂短线</h2>
+      <p>正文一个像素都没动，只加装饰：引用块是一片纸，表格成了账本，分隔线收成一笔短墨。<a href="#">链接</a>静止时也有淡朱砂下划线，<span class="inline-code">行内代码</span>贴着纸面。</p>
+      <blockquote>引用里的链接还有 ${proseRow('light', '--dsw-alias-link', 'quoteBg').ratio.toFixed(2)}:1，所以这层洗色不是随手调的。</blockquote>
+      <table class="prose-table">
+        <thead><tr><th>受力面</th><th>正文</th><th>链接</th></tr></thead>
+        <tbody>
+          <tr><td>纸面</td><td>${proseRow('light', '--dsw-alias-label-primary', 'zebra').ratio.toFixed(2)}:1</td><td>5.74:1</td></tr>
+          <tr><td>引用洗</td><td>${proseRow('light', '--dsw-alias-label-primary', 'quoteBg').ratio.toFixed(2)}:1</td><td>${proseRow('light', '--dsw-alias-link', 'quoteBg').ratio.toFixed(2)}:1</td></tr>
+          <tr><td>表格斑马</td><td>${proseRow('light', '--dsw-alias-label-secondary', 'zebra').ratio.toFixed(2)}:1</td><td>—</td></tr>
+        </tbody>
+      </table>
+      <hr>
+      <p class="caption" style="margin-top:12px">那道短线是分隔线，不是新组件。</p>
+    </div>
+
     <div class="composer">输入消息…（正文 ${contrast(parseColor(colour('--dsw-alias-label-primary', 'light')), parseColor(colour('--dsw-specific-input-major', 'light'))).toFixed(1)}:1）</div>
 
     <h3>液态玻璃 · 浅色</h3>
@@ -354,6 +399,23 @@ ${bootEntranceCss()}
         <span class="pill ok">对比度全过</span>
         <span class="pill info">层级顺序正确</span>
       </div>
+    </div>
+
+    <div class="turn prose-demo" data-chat-turn>
+      <div class="who">助手 · 阅读面</div>
+      <h2>深色的引用是向内收的</h2>
+      <p>深色强调色是浅珊瑚，任何洗色都会把底色抬向链接的亮度：3% 就让链接掉到 4.35:1。所以深色引用改成向内收 16% 墨，链接反而升到 ${proseRow('dark', '--dsw-alias-link', 'quoteBg').ratio.toFixed(2)}:1。</p>
+      <blockquote>同一个引用块，两套配方，选谁由门禁决定。<a href="#">引用里的链接</a>在两种配色下都过 4.5:1。</blockquote>
+      <table class="prose-table">
+        <thead><tr><th>受力面</th><th>正文</th><th>链接</th></tr></thead>
+        <tbody>
+          <tr><td>墨面</td><td>${proseRow('dark', '--dsw-alias-label-primary', 'zebra').ratio.toFixed(2)}:1</td><td>5.04:1</td></tr>
+          <tr><td>引用收墨</td><td>${proseRow('dark', '--dsw-alias-label-primary', 'quoteBg').ratio.toFixed(2)}:1</td><td>${proseRow('dark', '--dsw-alias-link', 'quoteBg').ratio.toFixed(2)}:1</td></tr>
+          <tr><td>表格斑马</td><td>${proseRow('dark', '--dsw-alias-label-secondary', 'zebra').ratio.toFixed(2)}:1</td><td>—</td></tr>
+        </tbody>
+      </table>
+      <hr>
+      <p class="caption" style="margin-top:12px">标题短线、斑马行、短分隔线，都是同一层。</p>
     </div>
 
     <div class="composer">输入消息…</div>

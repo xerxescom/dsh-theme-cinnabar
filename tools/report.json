@@ -40,6 +40,125 @@
 			}
 		]
 	},
+	"prose": {
+		"light": {
+			"quoteBg": "#f7e9e4",
+			"quoteRule": "#dc786e",
+			"zebra": "#f4f1ec",
+			"zebraHover": "#f0ede8",
+			"headRule": "#e59f97",
+			"codeEdge": "#f4dbd5",
+			"imageShadow": "rgba(74, 52, 36, 0.18)"
+		},
+		"dark": {
+			"quoteBg": "#1d1b18",
+			"quoteRule": "#884439",
+			"zebra": "#2e2b27",
+			"zebraHover": "#34312d",
+			"headRule": "#693930",
+			"codeEdge": "#392822",
+			"imageShadow": "rgba(0, 0, 0, 0.55)"
+		},
+		"contrast": [
+			{
+				"mode": "light",
+				"fg": "--dsw-alias-label-primary",
+				"on": "quoteBg",
+				"ratio": 15.941413374698843,
+				"floor": 7,
+				"why": "引用块"
+			},
+			{
+				"mode": "light",
+				"fg": "--dsw-alias-label-secondary",
+				"on": "quoteBg",
+				"ratio": 4.910460574550185,
+				"floor": 4.5,
+				"why": "引用块"
+			},
+			{
+				"mode": "light",
+				"fg": "--dsw-alias-link",
+				"on": "quoteBg",
+				"ratio": 5.1811602181479115,
+				"floor": 4.5,
+				"why": "引用块"
+			},
+			{
+				"mode": "light",
+				"fg": "--dsw-alias-label-primary",
+				"on": "zebra",
+				"ratio": 16.758934324111753,
+				"floor": 7,
+				"why": "表格斑马行"
+			},
+			{
+				"mode": "light",
+				"fg": "--dsw-alias-label-secondary",
+				"on": "zebra",
+				"ratio": 5.16228293788795,
+				"floor": 4.5,
+				"why": "表格斑马行"
+			},
+			{
+				"mode": "light",
+				"fg": "--dsw-alias-label-primary",
+				"on": "zebraHover",
+				"ratio": 16.169136384852877,
+				"floor": 7,
+				"why": "表格悬停行"
+			},
+			{
+				"mode": "dark",
+				"fg": "--dsw-alias-label-primary",
+				"on": "quoteBg",
+				"ratio": 16.392188683868326,
+				"floor": 7,
+				"why": "引用块"
+			},
+			{
+				"mode": "dark",
+				"fg": "--dsw-alias-label-secondary",
+				"on": "quoteBg",
+				"ratio": 11.70634867830122,
+				"floor": 4.5,
+				"why": "引用块"
+			},
+			{
+				"mode": "dark",
+				"fg": "--dsw-alias-link",
+				"on": "quoteBg",
+				"ratio": 4.776391294169457,
+				"floor": 4.5,
+				"why": "引用块"
+			},
+			{
+				"mode": "dark",
+				"fg": "--dsw-alias-label-primary",
+				"on": "zebra",
+				"ratio": 13.436888018739042,
+				"floor": 7,
+				"why": "表格斑马行"
+			},
+			{
+				"mode": "dark",
+				"fg": "--dsw-alias-label-secondary",
+				"on": "zebra",
+				"ratio": 9.595844663101294,
+				"floor": 4.5,
+				"why": "表格斑马行"
+			},
+			{
+				"mode": "dark",
+				"fg": "--dsw-alias-label-primary",
+				"on": "zebraHover",
+				"ratio": 12.342434576354467,
+				"floor": 7,
+				"why": "表格悬停行"
+			}
+		],
+		"failures": []
+	},
 	"pairs": [
 		{
 			"fg": "--dsw-alias-label-primary",

@@ -283,6 +283,11 @@ verify(
   fresh.document.styles.length === 1 && freshStyle.disabled === false && freshStyle.textContent.includes('liquid glass'),
   `${fresh.document.styles.length} style(s), disabled=${freshStyle?.disabled}`,
 )
+verify(
+  'ships the reading surface in that stylesheet',
+  freshStyle.textContent.includes('reading surface') && freshStyle.textContent.includes('--cinnabar-prose-quote-bg') && freshStyle.textContent.includes('[data-chat-turn]'),
+  'prose variables + scoped rules are in the same <style>',
+)
 
 const veils = (mounted) => mounted.document.body.children.filter((node) => node.className === 'cinnabar-boot')
 const marks = (mounted) => mounted.document.body.children.filter((node) => node.className === 'cinnabar-boot-mark')

@@ -24,6 +24,9 @@
  *   4. **An optional background layer**, off unless an image is supplied.
  *   5. **A first-load curtain** — surface colour, a cinnabar seal, a warm ink
  *      bloom, then it lifts. Once per page load; skipped under reduced motion.
+ *   6. **A reading surface** — heading rules, a washed quote, ledger tables,
+ *      a short divider, picture hairlines — scoped to `[data-chat-turn]`, with
+ *      every tint derived and gated in tools/prose.mjs.
  *
  * `localStorage` now holds only whether 朱砂 is on; the scheme lives in the
  * settings document. The old package's switch, and its pre-0.4 `choice` key,
@@ -34,6 +37,7 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { glassCss } from './glass.mjs'
 import { motionCss, motionVariables } from './motion.mjs'
+import { proseCss, proseVariables } from './prose.mjs'
 import { WHALE_PATH as BOOT_WHALE_PATH, WHALE_VIEWBOX as BOOT_WHALE_VIEWBOX } from './whale.mjs'
 import { runningCss } from './running.mjs'
 
@@ -56,6 +60,17 @@ const motion = (() => {
   }
 })()
 if (motion === null) throw new Error('report.json has no motion block — run `node tools/palette.mjs` first')
+
+/** The reading-surface tints and their gate rows, derived by the generator. */
+const prose = (() => {
+  try {
+    const report = JSON.parse(readFileSync(join(HERE, 'report.json'), 'utf8'))
+    return report.prose ?? null
+  } catch {
+    return null
+  }
+})()
+if (prose === null) throw new Error('report.json has no prose block — run `node tools/palette.mjs` first')
 
 if (Object.keys(tokens).length === 0) throw new Error('tokens.json has no tokens')
 
@@ -111,6 +126,17 @@ if (RUNNING_CSS.includes('`') || RUNNING_CSS.includes('${')) {
   throw new Error('live-session CSS must not contain a backtick or ${ — it is embedded as a template literal')
 }
 
+/**
+ * The reading-surface layer, same embedding rule as the glass material: long,
+ * multi-line CSS ships as a template literal, and its derived colours ship as a
+ * separate variable block so the sheet itself has no literal.
+ */
+const PROSE_CSS = proseCss()
+if (PROSE_CSS.includes('`') || PROSE_CSS.includes('${')) {
+  throw new Error('reading-surface CSS must not contain a backtick or ${ — it is embedded as a template literal')
+}
+const PROSE_VARS = proseVariables(prose)
+
 /** One scheme's tokens, as a flat `--name: value` map. */
 const schemeRows = (mode) =>
   Object.entries(tokens)
@@ -136,10 +162,11 @@ const source = [
   ' *',
   ` * ${pkg.description}`,
   ' *',
-  ' * Six mounts: one token layer over the built-in light/dark themes, one',
+  ' * Seven mounts: one token layer over the built-in light/dark themes, one',
   ' * settings row (switch + scheme chips + entrance switch), a liquid-glass',
-  ' * material, an optional background-image layer, a first-load curtain, and the',
-  ' * live-session accent the sidebar rows are marked for.',
+  ' * material, an optional background-image layer, a first-load curtain, the',
+  ' * live-session accent the sidebar rows are marked for, and the reading',
+  ' * surface the message rows are typeset with.',
   ' * See applyPalette for why the palette is a layer rather than a theme id.',
   ' */',
   'window.__ModuleLoader__.load({',
@@ -186,6 +213,14 @@ const source = [
   `${T}${T} */`,
   `${T}${T}const GLASS_CSS = \`${GLASS_CSS}\`;`,
   `${T}${T}const RUNNING_CSS = \`${RUNNING_CSS}\`;`,
+  '',
+  `${T}${T}/**`,
+  `${T}${T} * The reading surface. Same split as the motion layer: derived colours as`,
+  `${T}${T} * variables, the sheet itself free of literals. Every rule in it is scoped to`,
+  `${T}${T} * [data-chat-turn], so it cannot reach a menu, a dialog or the composer.`,
+  `${T}${T} */`,
+  `${T}${T}const PROSE_VARIABLES = ${q(PROSE_VARS)};`,
+  `${T}${T}const PROSE_CSS = \`${PROSE_CSS}\`;`,
   '',
   `${T}${T}/**`,
   `${T}${T} * The two palettes. Each is a full set of resolved values for ONE colour`,
@@ -552,7 +587,7 @@ const source = [
   `${T}${T}${T}// cleanup path retracts all of them.`,
   `${T}${T}${T}const style = document.createElement("style");`,
   `${T}${T}${T}style.dataset.plugin = SOURCE;`,
-  `${T}${T}${T}style.textContent = MOTION_VARIABLES + MOTION_CSS + GLASS_CSS + RUNNING_CSS;`,
+  `${T}${T}${T}style.textContent = MOTION_VARIABLES + MOTION_CSS + GLASS_CSS + RUNNING_CSS + PROSE_VARIABLES + PROSE_CSS;`,
   `${T}${T}${T}style.disabled = !readEnabled();`,
   `${T}${T}${T}document.head.appendChild(style);`,
   `${T}${T}${T}styleElement = style;`,

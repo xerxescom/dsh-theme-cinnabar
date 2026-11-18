@@ -31,6 +31,7 @@ import {
   toHex,
   toOklch,
 } from './color.mjs'
+import { deriveProse } from './prose.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..')
@@ -916,6 +917,11 @@ if (isMain) {
     dark: luminanceDrift(tokens, baseline.modes.dark, 'dark').slice(0, 5),
   }
 
+  // The reading-surface tints are not tokens: they are composed from tokens at
+  // paint time, so their gate rows travel with the palette into report.json and
+  // check.mjs re-measures them from tokens.json on every run.
+  const prose = deriveProse(tokens)
+
   const report = {
     generatedFrom: `@deepseek-ai/dsh-client-ui-theme@${baseline.pkg.version}`,
     counts: {
@@ -927,6 +933,7 @@ if (isMain) {
     surface: SURFACE,
     overlay: OVERLAY,
     motion: deriveMotion(tokens),
+    prose,
     pairs: result.pairs,
     shiki: result.shiki,
     failures: result.failures,
@@ -940,6 +947,8 @@ if (isMain) {
   console.log(`baseline @deepseek-ai/dsh-client-ui-theme@${baseline.pkg.version}`)
   console.log(`tokens written: ${Object.keys(tokens).length} (ramps ${baseline.ramps.length}, semantic ${baseline.semantic.length})`)
   console.log(`readability: ${pass} PASS / ${inherited} INHERITED / ${result.failures.length} BROKEN over ${result.pairs.length} pairs`)
+  console.log(`reading surface: ${prose.contrast.length - prose.failures.length} PASS / ${prose.failures.length} BROKEN over ${prose.contrast.length} tinted rows`)
+  for (const f of prose.failures) console.log(`  BROKEN ${f.mode} ${f.fg} on ${f.on} = ${f.ratio.toFixed(2)} (floor ${f.floor})`)
   for (const f of result.failures) console.log(`  BROKEN ${f.mode} ${f.fg ?? f.token} on ${f.bg ?? 'code-block'} = ${f.ratio.toFixed(2)}`)
   for (const f of result.pairs.filter((p) => p.status === 'INHERITED')) {
     console.log(`  INHERITED ${f.mode} ${f.fg} on ${f.bg} = ${f.ratio.toFixed(2)} (baseline also below ${f.floor})`)
@@ -954,5 +963,5 @@ if (isMain) {
   console.log('lowest ratios:')
   for (const p of worst) console.log(`  ${p.ratio.toFixed(2)}  ${p.mode} ${p.why}`)
   console.log(`max luminance drift (ramps): light ${drift.light[0]?.drift.toFixed(4)} / dark ${drift.dark[0]?.drift.toFixed(4)}`)
-  if (result.failures.length > 0) process.exitCode = 1
+  if (result.failures.length > 0 || prose.failures.length > 0) process.exitCode = 1
 }
