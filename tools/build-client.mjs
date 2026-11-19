@@ -30,6 +30,8 @@
  *   7. **A paper layer** — a fractal-noise tile on message rows and warm
  *      versions of the host's three elevation shadows, derived in
  *      tools/paper.mjs.
+ *   8. **A finish layer** — scrollbar pointer states, task-list checkboxes,
+ *      keyboard keys, defined in tools/details.mjs.
  *
  * `localStorage` now holds only whether 朱砂 is on; the scheme lives in the
  * settings document. The old package's switch, and its pre-0.4 `choice` key,
@@ -39,6 +41,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { glassCss } from './glass.mjs'
+import { detailsCss } from './details.mjs'
 import { motionCss, motionVariables } from './motion.mjs'
 import { derivePaper, paperCss, paperVariables } from './paper.mjs'
 import { proseCss, proseVariables } from './prose.mjs'
@@ -152,6 +155,16 @@ if (PAPER_CSS.includes('`') || PAPER_CSS.includes('${')) {
 }
 const PAPER_VARS = paperVariables(derivePaper(tokens))
 
+/**
+ * The finish layer: scrollbar pointer states, task-list checkboxes, keyboard
+ * keys. Small enough to ship as its own literal, and it carries no colours of
+ * its own — the mixes are built from variable references.
+ */
+const DETAILS_CSS = detailsCss()
+if (DETAILS_CSS.includes('`') || DETAILS_CSS.includes('${')) {
+  throw new Error('details CSS must not contain a backtick or ${ — it is embedded as a template literal')
+}
+
 /** One scheme's tokens, as a flat `--name: value` map. */
 const schemeRows = (mode) =>
   Object.entries(tokens)
@@ -177,12 +190,12 @@ const source = [
   ' *',
   ` * ${pkg.description}`,
   ' *',
-  ' * Eight mounts: one token layer over the built-in light/dark themes, one',
+  ' * Nine mounts: one token layer over the built-in light/dark themes, one',
   ' * settings row (switch + scheme chips + entrance switch), a liquid-glass',
   ' * material, an optional background-image layer, a first-load curtain, the',
   ' * live-session accent the sidebar rows are marked for, the reading surface',
-  ' * the message rows are typeset with, and the paper grain and warm elevation',
-  ' * under it.',
+  ' * the message rows are typeset with, the paper grain and warm elevation',
+  ' * under it, and the scrollbar and input controls.',
   ' * See applyPalette for why the palette is a layer rather than a theme id.',
   ' */',
   'window.__ModuleLoader__.load({',
@@ -246,6 +259,13 @@ const source = [
   `${T}${T} */`,
   `${T}${T}const PAPER_VARIABLES = ${q(PAPER_VARS)};`,
   `${T}${T}const PAPER_CSS = \`${PAPER_CSS}\`;`,
+  '',
+  `${T}${T}/**`,
+  `${T}${T} * The finish layer: scrollbar hover/active in cinnabar, task-list`,
+  `${T}${T} * checkboxes on the accent, and a keycap for raw-HTML kbd. It restates no`,
+  `${T}${T} * geometry — the host's 5px pill and its clip stay exactly as they are.`,
+  `${T}${T} */`,
+  `${T}${T}const DETAILS_CSS = \`${DETAILS_CSS}\`;`,
   '',
   `${T}${T}/**`,
   `${T}${T} * The two palettes. Each is a full set of resolved values for ONE colour`,
@@ -612,7 +632,7 @@ const source = [
   `${T}${T}${T}// cleanup path retracts all of them.`,
   `${T}${T}${T}const style = document.createElement("style");`,
   `${T}${T}${T}style.dataset.plugin = SOURCE;`,
-  `${T}${T}${T}style.textContent = MOTION_VARIABLES + MOTION_CSS + GLASS_CSS + RUNNING_CSS + PROSE_VARIABLES + PROSE_CSS + PAPER_VARIABLES + PAPER_CSS;`,
+  `${T}${T}${T}style.textContent = MOTION_VARIABLES + MOTION_CSS + GLASS_CSS + RUNNING_CSS + PROSE_VARIABLES + PROSE_CSS + PAPER_VARIABLES + PAPER_CSS + DETAILS_CSS;`,
   `${T}${T}${T}style.disabled = !readEnabled();`,
   `${T}${T}${T}document.head.appendChild(style);`,
   `${T}${T}${T}styleElement = style;`,

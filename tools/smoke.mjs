@@ -293,6 +293,11 @@ verify(
   freshStyle.textContent.includes('paper grain') && freshStyle.textContent.includes('--cinnabar-grain') && freshStyle.textContent.includes('--cinnabar-shadow-soft'),
   'grain tile + warm elevation variables are in the same <style>',
 )
+verify(
+  'ships the finish layer in that stylesheet',
+  freshStyle.textContent.includes('scrollbar-thumb:hover') && freshStyle.textContent.includes('accent-color'),
+  'scrollbar pointer states and control accents are in the same <style>',
+)
 
 const veils = (mounted) => mounted.document.body.children.filter((node) => node.className === 'cinnabar-boot')
 const marks = (mounted) => mounted.document.body.children.filter((node) => node.className === 'cinnabar-boot-mark')

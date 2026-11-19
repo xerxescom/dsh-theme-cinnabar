@@ -14,6 +14,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { contrast, parseColor } from './color.mjs'
 import { GLASS, GLASS_LIGHT, glassCss } from './glass.mjs'
+import { detailsCss } from './details.mjs'
 import { bootEntranceCss } from './motion.mjs'
 import { derivePaper, paperCss, paperVariables } from './paper.mjs'
 import { deriveProse, proseCss, proseVariables } from './prose.mjs'
@@ -54,6 +55,9 @@ const paperPreviewCss = paperCss()
   .replaceAll('body:not([data-dsh-cinnabar-bg]) [data-chat-turn]', '.mode:not([data-dsh-cinnabar-bg]) [data-chat-turn]')
   .replaceAll('body [data-chat-turn]', '.mode [data-chat-turn]')
   .replaceAll('body,\nbody *', '[data-mode],\n[data-mode] *')
+
+/** The finish layer: page scrollbar pseudo-elements stay global; controls are card-scoped. */
+const detailsPreviewCss = detailsCss().replaceAll('body [data-chat-turn]', '.mode [data-chat-turn]')
 
 /**
  * @param {string} name
@@ -136,6 +140,8 @@ ${prosePreviewCss}
 ${paperPreviewVars}
 
 ${paperPreviewCss}
+
+${detailsPreviewCss}
 
 /* Preview-only scaffolding for the prose demo: the host draws its own table
    rules, so the card supplies them and the prose layer adds the ledger. */
@@ -349,6 +355,7 @@ ${bootEntranceCss()}
           <tr><td>表格斑马</td><td>${proseRow('light', '--dsw-alias-label-secondary', 'zebra').ratio.toFixed(2)}:1</td><td>—</td></tr>
         </tbody>
       </table>
+      <p style="margin:0 0 8px">快捷键 <kbd>Ctrl</kbd> + <kbd>K</kbd>；任务 <input type="checkbox" checked> 已完成，<input type="checkbox"> 待办。</p>
       <hr>
       <p class="caption" style="margin-top:12px">那道短线是分隔线，不是新组件。</p>
     </div>
@@ -440,6 +447,7 @@ ${bootEntranceCss()}
           <tr><td>表格斑马</td><td>${proseRow('dark', '--dsw-alias-label-secondary', 'zebra').ratio.toFixed(2)}:1</td><td>—</td></tr>
         </tbody>
       </table>
+      <p style="margin:0 0 8px">快捷键 <kbd>Ctrl</kbd> + <kbd>K</kbd>；任务 <input type="checkbox" checked> 已完成，<input type="checkbox"> 待办。</p>
       <hr>
       <p class="caption" style="margin-top:12px">标题短线、斑马行、短分隔线，都是同一层。</p>
     </div>
