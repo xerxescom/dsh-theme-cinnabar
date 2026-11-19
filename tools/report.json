@@ -1,9 +1,10 @@
 {
-	"generatedFrom": "@deepseek-ai/dsh-client-ui-theme@0.2.2-rc.1",
+	"generatedFrom": "@deepseek-ai/dsh-client-ui-theme@0.2.2-rc.5",
+	"baselineSource": "desktop app.asar",
 	"counts": {
-		"tokens": 149,
+		"tokens": 165,
 		"ramps": 82,
-		"semantic": 119,
+		"semantic": 146,
 		"shiki": 9
 	},
 	"surface": {
@@ -17,7 +18,7 @@
 	"motion": {
 		"selection": {
 			"light": "#ffbfb4",
-			"dark": "#753930"
+			"dark": "#884a40"
 		},
 		"selectionText": {
 			"light": "#12110e",
@@ -25,7 +26,7 @@
 		},
 		"focusHalo": {
 			"light": "color-mix(in srgb, #c41002 28%, transparent)",
-			"dark": "color-mix(in srgb, #db6150 28%, transparent)"
+			"dark": "color-mix(in srgb, #f07461 28%, transparent)"
 		},
 		"contrast": [
 			{
@@ -35,7 +36,7 @@
 			},
 			{
 				"pair": "selection-text on selection (dark)",
-				"ratio": 8.40267909561173,
+				"ratio": 6.46195960693284,
 				"floor": 4.5
 			}
 		]
@@ -52,11 +53,11 @@
 		},
 		"dark": {
 			"quoteBg": "#1d1b18",
-			"quoteRule": "#884439",
+			"quoteRule": "#944e42",
 			"zebra": "#2e2b27",
 			"zebraHover": "#34312d",
-			"headRule": "#693930",
-			"codeEdge": "#392822",
+			"headRule": "#714036",
+			"codeEdge": "#3c2a24",
 			"imageShadow": "rgba(0, 0, 0, 0.55)"
 		},
 		"contrast": [
@@ -128,7 +129,7 @@
 				"mode": "dark",
 				"fg": "--dsw-alias-link",
 				"on": "quoteBg",
-				"ratio": 4.776391294169457,
+				"ratio": 6.03484968738222,
 				"floor": 4.5,
 				"why": "引用块"
 			},
@@ -249,7 +250,7 @@
 			"floor": 4.5,
 			"why": "链接",
 			"mode": "dark",
-			"ratio": 4.508463522844028,
+			"ratio": 5.696329719598586,
 			"status": "PASS"
 		},
 		{
@@ -451,6 +452,114 @@
 			"status": "PASS"
 		},
 		{
+			"fg": "--dsw-alias-toast-action",
+			"bg": "--dsw-alias-toast-bg",
+			"floor": 4.5,
+			"why": "Toast 动作",
+			"mode": "light",
+			"ratio": 4.994315176949496,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-toast-action",
+			"bg": "--dsw-alias-toast-bg",
+			"floor": 4.5,
+			"why": "Toast 动作",
+			"mode": "dark",
+			"ratio": 5.006910138310415,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-tooltip-label",
+			"bg": "--dsw-alias-tooltip-bg",
+			"floor": 4.5,
+			"why": "提示框文字",
+			"mode": "light",
+			"ratio": 13.07271632027037,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-tooltip-label",
+			"bg": "--dsw-alias-tooltip-bg",
+			"floor": 4.5,
+			"why": "提示框文字",
+			"mode": "dark",
+			"ratio": 9.259015026936241,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-hovercard-label-primary",
+			"bg": "--dsw-alias-hovercard-bg",
+			"floor": 7,
+			"why": "浮卡正文",
+			"mode": "light",
+			"ratio": 13.07271632027037,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-hovercard-label-primary",
+			"bg": "--dsw-alias-hovercard-bg",
+			"floor": 7,
+			"why": "浮卡正文",
+			"mode": "dark",
+			"ratio": 11.876148523220563,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-hovercard-label-secondary",
+			"bg": "--dsw-alias-hovercard-bg",
+			"floor": 4.5,
+			"why": "浮卡次级",
+			"mode": "light",
+			"ratio": 8.873349713829494,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-hovercard-label-secondary",
+			"bg": "--dsw-alias-hovercard-bg",
+			"floor": 4.5,
+			"why": "浮卡次级",
+			"mode": "dark",
+			"ratio": 8.091365261752767,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-hovercard-label-tertiary",
+			"bg": "--dsw-alias-hovercard-bg",
+			"floor": 4.5,
+			"why": "浮卡辅助",
+			"mode": "light",
+			"ratio": 4.974025442369246,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-hovercard-label-tertiary",
+			"bg": "--dsw-alias-hovercard-bg",
+			"floor": 4.5,
+			"why": "浮卡辅助",
+			"mode": "dark",
+			"ratio": 5.556469528719446,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-label-primary-foreground",
+			"bg": "--dsw-alias-button-primary-fill",
+			"floor": 4.5,
+			"why": "主按钮文字",
+			"mode": "light",
+			"ratio": 18.88081026386287,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-label-primary-foreground",
+			"bg": "--dsw-alias-button-primary-fill",
+			"floor": 4.5,
+			"why": "主按钮文字",
+			"mode": "dark",
+			"ratio": 18.003833680161165,
+			"status": "PASS"
+		},
+		{
 			"fg": "--dsw-alias-state-business-primary",
 			"bg": "--dsw-alias-bg-base",
 			"floor": 4.5,
@@ -465,7 +574,7 @@
 			"floor": 4.5,
 			"why": "业务色（链接/按钮）",
 			"mode": "dark",
-			"ratio": 4.508463522844028,
+			"ratio": 5.696329719598586,
 			"status": "PASS"
 		},
 		{
@@ -654,7 +763,7 @@
 			},
 			{
 				"name": "--dsw-static-deepseek-400",
-				"drift": 0.15918381335892337
+				"drift": 0.08227911175096814
 			},
 			{
 				"name": "--dsw-static-deepseek-50",
@@ -737,6 +846,7 @@
 		"--dsw-alias-bg-module-platform": "semantic:alias",
 		"--dsw-alias-bg-multi-select": "semantic:alias",
 		"--dsw-alias-bg-overlay": "semantic:alias",
+		"--dsw-alias-border-selected": "semantic:alias",
 		"--dsw-alias-brand-primary": "semantic:alias",
 		"--dsw-alias-brand-primary-invert": "semantic:alias",
 		"--dsw-alias-brand-text": "semantic:alias",
@@ -752,6 +862,16 @@
 		"--dsw-alias-button-primary-dimmed": "semantic:alias",
 		"--dsw-alias-button-primary-fill": "semantic:alias",
 		"--dsw-alias-button-primary-hover": "semantic:alias",
+		"--dsw-alias-card-fill": "semantic:alias",
+		"--dsw-alias-card-fill-hover": "semantic:alias",
+		"--dsw-alias-chart-messages": "semantic:alias",
+		"--dsw-alias-chart-system": "semantic:alias",
+		"--dsw-alias-chart-tools": "semantic:alias",
+		"--dsw-alias-hovercard-bg": "semantic:alias",
+		"--dsw-alias-hovercard-label-primary": "semantic:alias",
+		"--dsw-alias-hovercard-label-secondary": "semantic:alias",
+		"--dsw-alias-hovercard-label-tertiary": "pair:contrast",
+		"--dsw-alias-hovercard-state-done": "semantic:alias",
 		"--dsw-alias-illustration-background": "semantic:alias",
 		"--dsw-alias-illustration-backing": "semantic:alias",
 		"--dsw-alias-illustration-detail": "semantic:alias",
@@ -762,6 +882,7 @@
 		"--dsw-alias-label-caption": "foreground:contrast",
 		"--dsw-alias-label-dimmed": "semantic:alias",
 		"--dsw-alias-label-document-preview": "semantic:alias",
+		"--dsw-alias-label-on-color": "semantic:alias",
 		"--dsw-alias-label-primary": "semantic:alias",
 		"--dsw-alias-label-primary-bluish": "semantic:alias",
 		"--dsw-alias-label-primary-dimmed": "semantic:alias",
@@ -788,11 +909,15 @@
 		"--dsw-alias-state-done-primary": "semantic:alias",
 		"--dsw-alias-state-idle-primary": "semantic:alias",
 		"--dsw-alias-switch-thumb": "semantic:alias",
+		"--dsw-alias-toast-action": "pair:contrast",
 		"--dsw-alias-toast-bg": "semantic:alias",
 		"--dsw-alias-toast-label": "semantic:alias",
 		"--dsw-alias-tooltip-bg": "semantic:alias",
+		"--dsw-alias-tooltip-label": "semantic:alias",
+		"--dsw-alias-trajectory-accent": "semantic:alias",
 		"--dsw-specific-bubble": "semantic:alias",
 		"--dsw-specific-bubble-highlight": "semantic:alias",
+		"--dsw-specific-guide-hero": "semantic:alias",
 		"--dsw-specific-input-major": "semantic:alias",
 		"--dsw-specific-login-input": "semantic:alias",
 		"--dsw-specific-selector": "semantic:alias",

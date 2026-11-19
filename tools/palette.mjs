@@ -186,7 +186,16 @@ const PAIRS = [
   // Floating surfaces.
   { fg: '--dsw-alias-label-primary', bg: '--dsw-alias-menu-group-header-fill', floor: 7.0, why: '菜单分组标题' },
   { fg: '--dsw-alias-toast-label', bg: '--dsw-alias-toast-bg', floor: 4.5, why: 'Toast 文字' },
+  { fg: '--dsw-alias-toast-action', bg: '--dsw-alias-toast-bg', floor: 4.5, why: 'Toast 动作' },
   { fg: '--dsw-alias-tooltip-label', bg: '--dsw-alias-tooltip-bg', floor: 4.5, why: '提示框文字' },
+  // rc.5's hovercard is a dark card in BOTH schemes, so its three text roles are
+  // measured against the card, not against the reading surface.
+  { fg: '--dsw-alias-hovercard-label-primary', bg: '--dsw-alias-hovercard-bg', floor: 7.0, why: '浮卡正文' },
+  { fg: '--dsw-alias-hovercard-label-secondary', bg: '--dsw-alias-hovercard-bg', floor: 4.5, why: '浮卡次级' },
+  { fg: '--dsw-alias-hovercard-label-tertiary', bg: '--dsw-alias-hovercard-bg', floor: 4.5, why: '浮卡辅助' },
+  // rc.5's primary button (the send button) puts the inverted label on the
+  // brand fill, not on the contrast fill.
+  { fg: '--dsw-alias-label-primary-foreground', bg: '--dsw-alias-button-primary-fill', floor: 4.5, why: '主按钮文字' },
   // States.
   { fg: '--dsw-alias-state-business-primary', bg: '--dsw-alias-bg-base', floor: 4.5, why: '业务色（链接/按钮）' },
   { fg: '--dsw-alias-state-error-primary', bg: '--dsw-alias-bg-base', floor: 4.5, why: '错误色' },
@@ -258,13 +267,16 @@ const TARGETS = {
   // Cinnabar accent. Two separate corrections:
   //   - light mode solved at 5.6: at the 4.5 floor the ratio forces saturation
   //     down until the red reads as "dark red", not vermilion;
-  //   - dark mode gets an explicit lightness ceiling. Solving 5.6 on a
-  //     0.06-luminance surface asks for a 0.74+ OKLCH lightness, which at this
-  //     chroma turns into a neon coral — the hue is right, the volume is not.
-  //     At 0.64 the colour is #e55745: vermilion, not salmon.
-  '--dsw-static-deepseek-500': { target: 5.6, maxLightness: { light: 0.52, dark: 0.64 } },
-  '--dsw-static-deepseek-450': { target: 5.6, maxLightness: { light: 0.52, dark: 0.64 } },
-  '--dsw-static-deepseek-400': { target: 5.6, maxLightness: { light: 0.52, dark: 0.64 } },
+  //   - dark mode gets an explicit lightness ceiling. The 5.6 target is only
+  //     reachable by lightening the salmon: at 0.64 it lands on #db6150 and
+  //     measures 4.51:1 on the ink surface — technically above the 4.5 floor,
+  //     but with 0.01 of headroom and short of the target the theme declares.
+  //     0.70 is the smallest cap that actually reaches ~5.7:1 here; the hue and
+  //     chroma are unchanged (C 0.157), so it stays a vermilion coral rather
+  //     than a neon pink.
+  '--dsw-static-deepseek-500': { target: 5.6, maxLightness: { light: 0.52, dark: 0.70 } },
+  '--dsw-static-deepseek-450': { target: 5.6, maxLightness: { light: 0.52, dark: 0.70 } },
+  '--dsw-static-deepseek-400': { target: 5.6, maxLightness: { light: 0.52, dark: 0.70 } },
   '--dsw-static-red-600': { target: 5.2 },
   '--dsw-static-red-400': { target: 5.2 },
 }
@@ -768,6 +780,35 @@ export function generate() {
     provenance[name] = 'pair:fixed'
   }
 
+  // 8b. Foregrounds whose background is not the reading surface. rc.5 added the
+  //     toast and the hovercard as *dark cards in both schemes*, so a value
+  //     solved against the page lands on the wrong side of their fill: the light
+  //     scheme produced a dark red toast action on a dark toast (2.01:1) and a
+  //     tertiary hovercard label at 4.06:1. Each is re-solved against the fill it
+  //     is actually typed on, keeping its hue.
+  const PAIR_FIXES = [
+    { token: '--dsw-alias-toast-action', bgToken: '--dsw-alias-toast-bg', floor: 4.5 },
+    { token: '--dsw-alias-hovercard-label-primary', bgToken: '--dsw-alias-hovercard-bg', floor: 7.0 },
+    { token: '--dsw-alias-hovercard-label-secondary', bgToken: '--dsw-alias-hovercard-bg', floor: 4.5 },
+    { token: '--dsw-alias-hovercard-label-tertiary', bgToken: '--dsw-alias-hovercard-bg', floor: 4.5 },
+  ]
+  for (const fix of PAIR_FIXES) {
+    const bgEntry = tokens[fix.bgToken]
+    const entry = tokens[fix.token]
+    if (bgEntry === undefined || entry === undefined) continue
+    let changed = false
+    for (const mode of /** @type {const} */ (['light', 'dark'])) {
+      const seed = entry[mode]
+      if (!isColor(seed)) continue
+      const fixed = recolourPair(seed, { floor: fix.floor, bgToken: fix.bgToken }, tokens, mode)
+      if (fixed !== null && fixed !== seed) {
+        entry[mode] = fixed
+        changed = true
+      }
+    }
+    if (changed) provenance[fix.token] = 'pair:contrast'
+  }
+
   // 9. Typography and shape (not colours; kept in a separate map so the colour
   //    functions never see them).
   return { baseline, tokens, provenance, typography: TYPOGRAPHY, radius: RADIUS }
@@ -924,6 +965,7 @@ if (isMain) {
 
   const report = {
     generatedFrom: `@deepseek-ai/dsh-client-ui-theme@${baseline.pkg.version}`,
+    baselineSource: baseline.pkg.source,
     counts: {
       tokens: Object.keys(tokens).length,
       ramps: baseline.ramps.length,

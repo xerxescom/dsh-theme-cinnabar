@@ -288,6 +288,11 @@ verify(
   freshStyle.textContent.includes('reading surface') && freshStyle.textContent.includes('--cinnabar-prose-quote-bg') && freshStyle.textContent.includes('[data-chat-turn]'),
   'prose variables + scoped rules are in the same <style>',
 )
+verify(
+  'ships the paper layer in that stylesheet',
+  freshStyle.textContent.includes('paper grain') && freshStyle.textContent.includes('--cinnabar-grain') && freshStyle.textContent.includes('--cinnabar-shadow-soft'),
+  'grain tile + warm elevation variables are in the same <style>',
+)
 
 const veils = (mounted) => mounted.document.body.children.filter((node) => node.className === 'cinnabar-boot')
 const marks = (mounted) => mounted.document.body.children.filter((node) => node.className === 'cinnabar-boot-mark')

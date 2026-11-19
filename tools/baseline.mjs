@@ -3,13 +3,21 @@
  * Harness, so the palette is always derived from the running design system
  * rather than from a copy that rots in this repository.
  *
+ * **Which install counts.** The desktop application ships its own DSH inside
+ * `resources/app.asar`, and that is the build whose UI a theme actually paints.
+ * `DSH_INSTALL_DIR` (set by the desktop host for every tool process) points
+ * inside that archive, so it is tried first; the npm-global CLI install is only
+ * a fallback for machines without the desktop app. `DSH_UI_THEME_DIR` still
+ * wins outright so CI can point at the exact package under test.
+ *
  * The baseline is inlined as JS string literals in
  * `dsh-client-ui-theme/lib/client.js`; the `STYLES` table at the bottom of that
  * bundle names the sheets, and each name maps to a `var <role>_css_default = "…"`
  * literal above it. The loader:
  *
- *   1. locates the package (env override → known install roots),
- *   2. reads the bundle and the STYLES table,
+ *   1. locates the package (env override → desktop asar → known install roots),
+ *   2. reads the bundle and the STYLES table — through `tools/asar.mjs` when the
+ *      package lives inside `app.asar`, because plain `fs` cannot cross it,
  *   3. cuts each sheet into blocks with brace matching (not a regex: the
  *      strings contain nested at-rules),
  *   4. merges the `body` / `:root` blocks into one light map and
@@ -18,8 +26,8 @@
  * Every step fails loudly. A silent "no tokens found" is the one outcome that
  * would produce a broken palette which still passes its own checks.
  */
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { listDirSmart, readTextSmart } from './asar.mjs'
 
 const PKG = '@deepseek-ai/dsh-client-ui-theme'
 const BUNDLE = join('lib', 'client.js')
@@ -28,35 +36,46 @@ const BUNDLE = join('lib', 'client.js')
 const SHEET_FILES = ['base.css', 'design-platform.css', 'shiki.css']
 
 /**
- * Candidate install locations, most specific first. `DSH_UI_THEME_DIR` wins so a
- * CI job or a non-standard install can point at the bundle it actually ships.
- * @returns {string[]}
+ * Candidate install locations, most specific first.
+ *
+ * The desktop entry is derived from `DSH_INSTALL_DIR`, which the desktop host
+ * points at `<app>/resources/app.asar/dsh/node_modules/@deepseek-ai/dsh`. The
+ * package directory itself is its sibling; every read goes through the asar
+ * reader, so a path containing `app.asar` is handled the same as a real one.
+ * @returns {{ dir: string, source: string }[]}
  */
 function candidateRoots() {
+  /** @type {{ dir: string, source: string }[]} */
   const roots = []
-  if (process.env.DSH_UI_THEME_DIR) roots.push(process.env.DSH_UI_THEME_DIR)
-  if (process.env.DSH_INSTALL_DIR) roots.push(join(process.env.DSH_INSTALL_DIR, 'node_modules', PKG))
+  if (process.env.DSH_UI_THEME_DIR) roots.push({ dir: process.env.DSH_UI_THEME_DIR, source: 'DSH_UI_THEME_DIR' })
+  if (process.env.DSH_DESKTOP_ASAR) {
+    roots.push({ dir: join(process.env.DSH_DESKTOP_ASAR, 'dsh', 'node_modules', '@deepseek-ai', PKG), source: 'DSH_DESKTOP_ASAR' })
+  }
+  if (process.env.DSH_INSTALL_DIR) {
+    roots.push({ dir: join(process.env.DSH_INSTALL_DIR, '..', 'dsh-client-ui-theme'), source: 'desktop app.asar' })
+    roots.push({ dir: join(process.env.DSH_INSTALL_DIR, 'node_modules', PKG), source: 'DSH_INSTALL_DIR' })
+  }
   if (process.env.APPDATA) {
     const npmGlobal = join(process.env.APPDATA, 'npm', 'node_modules')
-    roots.push(join(npmGlobal, '@deepseek-ai', 'dsh', 'node_modules', PKG))
-    roots.push(join(npmGlobal, PKG))
+    roots.push({ dir: join(npmGlobal, '@deepseek-ai', 'dsh', 'node_modules', PKG), source: 'npm global CLI' })
+    roots.push({ dir: join(npmGlobal, PKG), source: 'npm global' })
   }
-  if (process.env.DSH_HOME) roots.push(join(process.env.DSH_HOME, 'profiles', 'web', 'node_modules', PKG))
+  if (process.env.DSH_HOME) roots.push({ dir: join(process.env.DSH_HOME, 'profiles', 'web', 'node_modules', PKG), source: 'web profile' })
   return roots
 }
 
 /**
  * Locate the installed `dsh-client-ui-theme` package.
- * @returns {{ dir: string, version: string }}
+ * @returns {{ dir: string, version: string, source: string }}
  */
 export function locateThemePackage() {
   const tried = []
-  for (const root of candidateRoots()) {
-    tried.push(root)
-    const bundle = join(root, BUNDLE)
-    const manifest = join(root, 'package.json')
-    if (!existsSync(bundle) || !existsSync(manifest)) continue
-    return { dir: root, version: JSON.parse(readFileSync(manifest, 'utf8')).version }
+  for (const { dir, source } of candidateRoots()) {
+    tried.push(`${dir} (${source})`)
+    const bundle = readTextSmart(join(dir, BUNDLE))
+    const manifest = readTextSmart(join(dir, 'package.json'))
+    if (bundle === null || manifest === null) continue
+    return { dir, version: JSON.parse(manifest).version, source }
   }
   throw new Error(
     `cannot find ${PKG} (looked in:\n  ${tried.join('\n  ')}\n) — set DSH_UI_THEME_DIR to the package directory`,
@@ -157,26 +176,33 @@ export function resolveToken(name, mode) {
 
 /**
  * Pull the stylesheet literal a STYLES entry refers to.
+ *
+ * Two literal forms ship across supported builds: a double-quoted string (the
+ * CLI-era bundle) and a template literal (the desktop build, minified without
+ * spaces around `=`). Both are plain text with `\"` / `\\` escapes; a template
+ * literal cannot contain `${` because the sheet is CSS, and the caller would
+ * see a broken parse rather than a silent wrong value if it did.
+ *
  * @param {string} source Bundle source.
  * @param {string} identifier JS identifier, e.g. `design_platform_css_default`.
  * @returns {string}
  */
 function readSheetLiteral(source, identifier) {
-  const anchor = `${identifier} = "`
-  const at = source.indexOf(anchor)
-  if (at < 0) throw new Error(`stylesheet literal ${identifier} not found — the bundle layout changed`)
-  const start = at + anchor.length
+  const match = new RegExp(`${identifier.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*=\\s*(["'\`])`).exec(source)
+  if (match === null) throw new Error(`stylesheet literal ${identifier} not found — the bundle layout changed`)
+  const quote = match[1]
+  const start = match.index + match[0].length
   let out = ''
   for (let i = start; i < source.length; i++) {
     const ch = source[i]
     if (ch === '\\') {
-      // Only \" and \\ occur in CSS; anything else is kept verbatim.
+      // Only \<quote> and \\ occur in CSS; anything else is kept verbatim.
       const next = source[i + 1]
-      out += next === '"' || next === '\\' ? next : `\\${next}`
+      out += next === quote || next === '\\' ? next : `\\${next}`
       i += 1
       continue
     }
-    if (ch === '"') return out
+    if (ch === quote) return out
     out += ch
   }
   throw new Error(`unterminated stylesheet literal ${identifier}`)
@@ -216,7 +242,8 @@ function modeDeclarations(blocks, mode) {
  */
 export function readBaseline() {
   const pkg = locateThemePackage()
-  const source = readFileSync(join(pkg.dir, BUNDLE), 'utf8')
+  const source = readTextSmart(join(pkg.dir, BUNDLE))
+  if (source === null) throw new Error(`baseline bundle unreadable: ${join(pkg.dir, BUNDLE)}`)
 
   const sheets = {}
   for (const file of SHEET_FILES) {
@@ -260,13 +287,16 @@ export function nodeModulesRoot(installRoot) {
 
 /**
  * Read one installed client package's bundle, or null when absent.
+ *
+ * `installRoot` may name a directory inside `app.asar`; the asar reader handles
+ * that, so the same call works for the desktop build and a plain CLI install.
  * @param {string} installRoot
  * @param {string} pkgName
  * @returns {string | null}
  */
 export function readClientBundle(installRoot, pkgName) {
   const file = join(nodeModulesRoot(installRoot), '@deepseek-ai', pkgName, BUNDLE)
-  return existsSync(file) ? readFileSync(file, 'utf8') : null
+  return readTextSmart(file)
 }
 
 /**
@@ -274,11 +304,7 @@ export function readClientBundle(installRoot, pkgName) {
  * @returns {string[]}
  */
 export function clientPackages(installRoot) {
-  try {
-    return readdirSync(join(nodeModulesRoot(installRoot), '@deepseek-ai'))
-      .filter((name) => name.startsWith('dsh-client-'))
-      .sort()
-  } catch {
-    return []
-  }
+  const names = listDirSmart(join(nodeModulesRoot(installRoot), '@deepseek-ai'))
+  if (names === null) return []
+  return names.filter((name) => name.startsWith('dsh-client-')).sort()
 }

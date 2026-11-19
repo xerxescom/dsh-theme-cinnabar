@@ -27,6 +27,9 @@
  *   6. **A reading surface** — heading rules, a washed quote, ledger tables,
  *      a short divider, picture hairlines — scoped to `[data-chat-turn]`, with
  *      every tint derived and gated in tools/prose.mjs.
+ *   7. **A paper layer** — a fractal-noise tile on message rows and warm
+ *      versions of the host's three elevation shadows, derived in
+ *      tools/paper.mjs.
  *
  * `localStorage` now holds only whether 朱砂 is on; the scheme lives in the
  * settings document. The old package's switch, and its pre-0.4 `choice` key,
@@ -37,6 +40,7 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { glassCss } from './glass.mjs'
 import { motionCss, motionVariables } from './motion.mjs'
+import { derivePaper, paperCss, paperVariables } from './paper.mjs'
 import { proseCss, proseVariables } from './prose.mjs'
 import { WHALE_PATH as BOOT_WHALE_PATH, WHALE_VIEWBOX as BOOT_WHALE_VIEWBOX } from './whale.mjs'
 import { runningCss } from './running.mjs'
@@ -137,6 +141,17 @@ if (PROSE_CSS.includes('`') || PROSE_CSS.includes('${')) {
 }
 const PROSE_VARS = proseVariables(prose)
 
+/**
+ * The paper layer: grain on message rows and warm elevation under every floating
+ * surface. Its colours are derived from tokens at build time, so the sheet only
+ * carries variables.
+ */
+const PAPER_CSS = paperCss()
+if (PAPER_CSS.includes('`') || PAPER_CSS.includes('${')) {
+  throw new Error('paper CSS must not contain a backtick or ${ — it is embedded as a template literal')
+}
+const PAPER_VARS = paperVariables(derivePaper(tokens))
+
 /** One scheme's tokens, as a flat `--name: value` map. */
 const schemeRows = (mode) =>
   Object.entries(tokens)
@@ -162,11 +177,12 @@ const source = [
   ' *',
   ` * ${pkg.description}`,
   ' *',
-  ' * Seven mounts: one token layer over the built-in light/dark themes, one',
+  ' * Eight mounts: one token layer over the built-in light/dark themes, one',
   ' * settings row (switch + scheme chips + entrance switch), a liquid-glass',
   ' * material, an optional background-image layer, a first-load curtain, the',
-  ' * live-session accent the sidebar rows are marked for, and the reading',
-  ' * surface the message rows are typeset with.',
+  ' * live-session accent the sidebar rows are marked for, the reading surface',
+  ' * the message rows are typeset with, and the paper grain and warm elevation',
+  ' * under it.',
   ' * See applyPalette for why the palette is a layer rather than a theme id.',
   ' */',
   'window.__ModuleLoader__.load({',
@@ -221,6 +237,15 @@ const source = [
   `${T}${T} */`,
   `${T}${T}const PROSE_VARIABLES = ${q(PROSE_VARS)};`,
   `${T}${T}const PROSE_CSS = \`${PROSE_CSS}\`;`,
+  '',
+  `${T}${T}/**`,
+  `${T}${T} * The paper layer: a noise tile on message rows (a background image, so it`,
+  `${T}${T} * never blurs glyphs) and warm versions of the host's three elevation shadows.`,
+  `${T}${T} * The shadow override restates the host's own \`body, body *\` selector because`,
+  `${T}${T} * the design system declares those variables per element, not by inheritance.`,
+  `${T}${T} */`,
+  `${T}${T}const PAPER_VARIABLES = ${q(PAPER_VARS)};`,
+  `${T}${T}const PAPER_CSS = \`${PAPER_CSS}\`;`,
   '',
   `${T}${T}/**`,
   `${T}${T} * The two palettes. Each is a full set of resolved values for ONE colour`,
@@ -587,7 +612,7 @@ const source = [
   `${T}${T}${T}// cleanup path retracts all of them.`,
   `${T}${T}${T}const style = document.createElement("style");`,
   `${T}${T}${T}style.dataset.plugin = SOURCE;`,
-  `${T}${T}${T}style.textContent = MOTION_VARIABLES + MOTION_CSS + GLASS_CSS + RUNNING_CSS + PROSE_VARIABLES + PROSE_CSS;`,
+  `${T}${T}${T}style.textContent = MOTION_VARIABLES + MOTION_CSS + GLASS_CSS + RUNNING_CSS + PROSE_VARIABLES + PROSE_CSS + PAPER_VARIABLES + PAPER_CSS;`,
   `${T}${T}${T}style.disabled = !readEnabled();`,
   `${T}${T}${T}document.head.appendChild(style);`,
   `${T}${T}${T}styleElement = style;`,

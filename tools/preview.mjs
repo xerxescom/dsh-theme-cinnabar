@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url'
 import { contrast, parseColor } from './color.mjs'
 import { GLASS, GLASS_LIGHT, glassCss } from './glass.mjs'
 import { bootEntranceCss } from './motion.mjs'
+import { derivePaper, paperCss, paperVariables } from './paper.mjs'
 import { deriveProse, proseCss, proseVariables } from './prose.mjs'
 import { WHALE_PATH, WHALE_VIEWBOX } from './whale.mjs'
 
@@ -39,6 +40,20 @@ const prosePreviewVars = proseVariables(prose)
   .replaceAll('body {', '[data-mode="light"] {')
 const prosePreviewCss = proseCss().replaceAll('body [data-chat-turn]', '.mode [data-chat-turn]')
 const proseRow = (mode, fg, on) => prose.contrast.find((row) => row.mode === mode && row.fg === fg && row.on === on)
+
+/**
+ * The paper layer, re-scoped from `<body>` to the cards: the grain applies to
+ * the `[data-chat-turn]` demos below, and the elevation variables are scoped to
+ * each card so the menu and panels show the warm shadow.
+ */
+const paper = derivePaper(tokens)
+const paperPreviewVars = paperVariables(paper)
+  .replaceAll('body[data-ds-dark-theme]', '[data-mode="dark"]')
+  .replaceAll('body {', '[data-mode="light"] {')
+const paperPreviewCss = paperCss()
+  .replaceAll('body:not([data-dsh-cinnabar-bg]) [data-chat-turn]', '.mode:not([data-dsh-cinnabar-bg]) [data-chat-turn]')
+  .replaceAll('body [data-chat-turn]', '.mode [data-chat-turn]')
+  .replaceAll('body,\nbody *', '[data-mode],\n[data-mode] *')
 
 /**
  * @param {string} name
@@ -110,6 +125,17 @@ ${cssBlock('dark')}
 ${prosePreviewVars}
 
 ${prosePreviewCss}
+
+/* The paper layer: grain on the message-row demos, warm elevation on every
+   card/menu below. Re-scoped from body to the cards. The stroke variable is a
+   host primitive the shipped design system defines; the preview has no host
+   CSS, so it is supplied here or the shadow value would be invalid. */
+[data-mode] {
+  --dsw-elevation-stroke: 0 0 0 .5px var(--dsw-alias-border-l1, rgba(0, 0, 0, 0.08));
+}
+${paperPreviewVars}
+
+${paperPreviewCss}
 
 /* Preview-only scaffolding for the prose demo: the host draws its own table
    rules, so the card supplies them and the prose layer adds the ledger. */
@@ -303,7 +329,7 @@ ${bootEntranceCss()}
 <span class="tok-x">}</span></pre>
       </div>
       <div class="status">
-        <span class="pill ok">38 组配对全过</span>
+        <span class="pill ok">${report.pairs.length} 组配对全过</span>
         <span class="pill warn">警告文字 3.1:1</span>
         <span class="pill info">代码 9 色</span>
         <span class="pill bad">无破口</span>
@@ -424,7 +450,7 @@ ${bootEntranceCss()}
     <div class="caption">填充 ${Math.round(GLASS.fill * 100)}% + ${GLASS.blurPx}px 模糊 + 顶部高光；正文即使叠在纯白背景上也还有 ${glassWorstCase.toFixed(1)}:1。菜单的雾面是 DSH 自带的，主题没有改它。</div>
     <div class="glass-demo">
       <div class="glass-under" aria-hidden="true">
-        <p>… 上一轮：38 组配对已经全过门禁 …</p>
+        <p>… 上一轮：${report.pairs.length} 组配对已经全过门禁 …</p>
         <p>… 再往下是代码块和引用块 …</p>
         <p>… 面板浮在会话上面，文字从背后滚过 …</p>
         <p>… 顶部 1px 白色描边是光源的方向 …</p>

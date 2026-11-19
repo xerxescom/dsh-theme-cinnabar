@@ -23,6 +23,7 @@ import { readBaseline, readClientBundle } from './baseline.mjs'
 import { contrast, isColor, parseColor, toOklch } from './color.mjs'
 import { GLASS, GLASS_LIGHT, GLASS_WORST_CASE, GLASS_WORST_CASE_LIGHT, glassCss } from './glass.mjs'
 import { gate, generate } from './palette.mjs'
+import { PAPER, derivePaper, paperCss, paperVariables } from './paper.mjs'
 import { deriveProse, proseCss, proseVariables } from './prose.mjs'
 import { runningCss } from './running.mjs'
 import { WHALE_PATH } from './whale.mjs'
@@ -127,6 +128,20 @@ check(
   'report.json is from this baseline',
   !reportStale,
   reportStale ? `report says ${report.generatedFrom}, installed is @${baseline.pkg.version}` : report.generatedFrom,
+)
+
+// The desktop app ships its own DSH inside `app.asar`, and that is the build a
+// theme actually paints. A silent fallback to the npm-global CLI install would
+// make every number in this run describe a build nobody is looking at, so the
+// *source* is asserted too: when the desktop profile is running, the baseline
+// must have come through the asar reader from `app.asar`.
+const desktopExpected = process.env.DSH_PROFILE === 'desktop' && typeof process.env.DSH_INSTALL_DIR === 'string'
+const baselineFromDesktop = !desktopExpected || baseline.pkg.source === 'desktop app.asar'
+const sourceAgrees = report.baselineSource === undefined || report.baselineSource === baseline.pkg.source
+check(
+  'baseline comes from the running build',
+  baselineFromDesktop && sourceAgrees,
+  `${baseline.pkg.source} · @${baseline.pkg.version}${baselineFromDesktop ? '' : ' — desktop profile but not app.asar'}`,
 )
 
 check(
@@ -511,6 +526,69 @@ check(
   proseWired ? 'same <style>, same cleanup path' : 'PROSE_CSS is defined but never injected',
 )
 
+// --------------------------------------------------------------------------
+// 5e. Paper grain and warm elevation
+// --------------------------------------------------------------------------
+// This layer paints a background image and overrides the host's elevation
+// variables, so two failure modes matter: an external URL (the theme must stay a
+// self-contained bundle) and a selector that reaches content other than a
+// message row. Text is never painted here, so the gate does not apply.
+const paperSource = paperCss()
+const embeddedPaper = /const PAPER_CSS = `([\s\S]*?)`;/.exec(clientSource)?.[1]
+check(
+  'paper layer matches its generator',
+  embeddedPaper !== undefined && normalise(embeddedPaper) === normalise(paperSource),
+  embeddedPaper === undefined
+    ? 'PAPER_CSS template literal not found in lib/client.js'
+    : normalise(embeddedPaper) === normalise(paperSource)
+      ? `${paperSource.length} bytes of material`
+      : 'stale: run node tools/build-client.mjs',
+)
+
+const embeddedPaperVars = (() => {
+  const raw = /const PAPER_VARIABLES = ("(?:[^"\\]|\\.)*");/.exec(clientSource)?.[1]
+  if (raw === undefined) return null
+  try {
+    return JSON.parse(raw)
+  } catch {
+    return null
+  }
+})()
+check(
+  'paper colours match the generator',
+  embeddedPaperVars !== null && embeddedPaperVars === paperVariables(derivePaper(tokens)),
+  embeddedPaperVars === null ? 'PAPER_VARIABLES not found' : embeddedPaperVars === paperVariables(derivePaper(tokens)) ? 'derived variables are byte-identical to tools/paper.mjs' : 'stale: run node tools/build-client.mjs',
+)
+
+const paperWired = /PROSE_VARIABLES \+ PROSE_CSS \+ PAPER_VARIABLES \+ PAPER_CSS/.test(clientSource)
+check(
+  'paper layer ships in the injected stylesheet',
+  paperWired,
+  paperWired ? 'same <style>, same cleanup path' : 'PAPER_CSS is defined but never injected',
+)
+
+const paperRules = [...paperSource.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)]
+  .map((match) => match[1].trim())
+  .filter((selector) => selector.length > 0 && !selector.startsWith('@'))
+const paperReachesContent = paperRules.filter((selector) => !selector.includes('[data-chat-turn]') && !selector.includes('body *') && selector !== 'body')
+const paperExternal = /url\(\s*["']?(?!data:)/.test(paperSource)
+check(
+  'paper layer stays on message rows and stays offline',
+  paperReachesContent.length === 0 && !paperExternal,
+  paperReachesContent.length > 0
+    ? `unexpected selector: ${paperReachesContent.slice(0, 2).join(' | ')}`
+    : paperExternal
+      ? 'grain must be an inline data: URI — the bundle carries no external asset'
+      : `${PAPER.grain.light * 100}% / ${PAPER.grain.dark * 100}% grain, ${Object.keys(PAPER.shadows).length} shadows`,
+)
+
+const paperDegrades = /prefers-reduced-transparency: reduce/.test(paperSource) && /data-dsh-cinnabar-bg/.test(paperSource)
+check(
+  'paper layer steps aside for transparency and pictures',
+  paperDegrades,
+  paperDegrades ? 'grain off under reduced transparency and with a background image' : 'grain must be opt-out-safe',
+)
+
 const factorySignature = /factory:\s*\(\s*require\s*\)\s*=>/.test(clientSource)
 check(
   "factory accepts require",
@@ -557,6 +635,7 @@ const wiring = [
   ['background layer is retractable', /style\.remove\(\)/.test(clientSource)],
   ['style layer is present', /MOTION_CSS/.test(clientSource)],
   ['reading surface ships', /PROSE_CSS/.test(clientSource) && /PROSE_VARIABLES/.test(clientSource)],
+  ['paper layer ships', /PAPER_CSS/.test(clientSource) && /PAPER_VARIABLES/.test(clientSource)],
   ['crossfades theme switches', /function withThemeFade/.test(clientSource) && /startViewTransition/.test(clientSource) && /data-dsh-vt-freeze/.test(clientSource) && /cinnabar-vt-bg/.test(clientSource) && /body\[data-dsh-theme-fade\]/.test(clientSource)],
   ['plays the curtain after styling', /step\("boot entrance", \(\) => playBoot\(ctx\)\)/.test(clientSource)],
   ['remembers the curtain switch', /function writeMotion\(on\)/.test(clientSource) && /writeMotion\(next\)/.test(clientSource)],
