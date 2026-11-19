@@ -9,12 +9,13 @@
  * material:
  *
  *   1. **Grain.** A tiled fractal-noise tile painted as the *background image*
- *      of each message row. Because it is a background layer it sits under the
- *      text, so it cannot blur glyphs and cannot change what a `backdrop-filter`
- *      samples. The tile is baked at a strength that measures ~12 levels of
- *      luminance variation on paper / ~8 on ink: enough to feel like fibre when
- *      a long answer scrolls, quiet enough that the contrast gate's solid
- *      surface still describes what the eye sees.
+ *      of the conversation scroller. Because it is a background layer it sits
+ *      under the text, so it cannot blur glyphs and cannot change what a
+ *      `backdrop-filter` samples. The tile is baked at a strength that measures
+ *      a handful of luminance levels: enough to feel like fibre when a long
+ *      answer scrolls, quiet enough that the contrast gate's solid surface still
+ *      describes what the eye sees. It covers the whole reading area on purpose
+ *      (a per-row patch would draw a rectangle around the message column).
  *   2. **Warm elevation.** DSH prints its own shadows from three CSS variables
  *      (`--dsw-elevation-soft|panel|prominent`) that begin with a hairline and
  *      two near-black blur passes. They are re-stated here with a warm shadow
@@ -52,10 +53,13 @@ export const PAPER = {
   /**
    * Noise strength per scheme, applied as the SVG rect's own opacity. These
    * read high compared with a CSS `opacity` because feTurbulence's alpha is
-   * itself sparse: 0.22 of it measures about 12 levels of variation on paper
-   * (222–246) and about 8 on ink — visible as fibre, not as dial noise.
+   * itself sparse. The tile is painted on the whole scrolling surface, not on
+   * each message row: a row-sized patch darkens its own column by a few levels
+   * and leaves the page beside it plain, which reads as a rectangular seam
+   * (measured at 22%: 6.5 levels — visible in a long session). On the full
+   * surface the same tone shift lands on the panel's natural edges instead.
    */
-  grain: { light: 0.22, dark: 0.16 },
+  grain: { light: 0.16, dark: 0.12 },
   /** Tile size of the noise, in CSS pixels. Small tiles repeat visibly, so keep
    *  the tile larger than one line of text. */
   grainTilePx: 180,
@@ -180,19 +184,23 @@ export function paperVariables(paper) {
 export function paperCss() {
   return /* css */ `
 /* ---- paper grain -------------------------------------------------------
-   A neutral fractal-noise tile painted as the message row's background image.
-   Because it is a background layer it sits under the glyphs and inside the
-   row's own background box, so it neither blurs text nor changes what a
-   backdrop-filter samples. Turned off with the optional background picture
-   (that layer already supplies the paper) and under reduced transparency. */
-body:not([data-dsh-cinnabar-bg]) [data-chat-turn] {
+   A neutral fractal-noise tile painted as the scroller's background image.
+   It is deliberately NOT per message row: a row-sized patch darkens its own
+   column by a few levels while the page beside it stays plain, and that edge
+   reads as a rectangular seam down the whole conversation. Painted on the
+   scrolling surface, the texture covers the reading area edge to edge and the
+   only boundary is the panel's own. Because it is a background layer it sits
+   under the glyphs and inside the scroller's background box, so it neither
+   blurs text nor changes what a backdrop-filter samples. Turned off with the
+   optional background picture and under reduced transparency. */
+body:not([data-dsh-cinnabar-bg]) [data-conversation-scroll] {
   background-image: var(--cinnabar-grain);
   background-repeat: repeat;
   background-size: var(--cinnabar-grain-tile) var(--cinnabar-grain-tile);
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  body [data-chat-turn] {
+  body [data-conversation-scroll] {
     background-image: none;
   }
 }

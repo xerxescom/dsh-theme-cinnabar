@@ -52,8 +52,10 @@ const paperPreviewVars = paperVariables(paper)
   .replaceAll('body[data-ds-dark-theme]', '[data-mode="dark"]')
   .replaceAll('body {', '[data-mode="light"] {')
 const paperPreviewCss = paperCss()
-  .replaceAll('body:not([data-dsh-cinnabar-bg]) [data-chat-turn]', '.mode:not([data-dsh-cinnabar-bg]) [data-chat-turn]')
-  .replaceAll('body [data-chat-turn]', '.mode [data-chat-turn]')
+  // In the app the texture rides the scroller; the preview has no scroller, so
+  // it is re-scoped to the message-row demo blocks.
+  .replaceAll('body:not([data-dsh-cinnabar-bg]) [data-conversation-scroll]', '.mode:not([data-dsh-cinnabar-bg]) [data-chat-turn]')
+  .replaceAll('body [data-conversation-scroll]', '.mode [data-chat-turn]')
   .replaceAll('body,\nbody *', '[data-mode],\n[data-mode] *')
 
 /** The finish layer: page scrollbar pseudo-elements stay global; controls are card-scoped. */

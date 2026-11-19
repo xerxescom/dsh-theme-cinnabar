@@ -572,10 +572,10 @@ check(
 const paperRules = [...paperSource.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)]
   .map((match) => match[1].trim())
   .filter((selector) => selector.length > 0 && !selector.startsWith('@'))
-const paperReachesContent = paperRules.filter((selector) => !selector.includes('[data-chat-turn]') && !selector.includes('body *') && selector !== 'body')
+const paperReachesContent = paperRules.filter((selector) => !selector.includes('[data-conversation-scroll]') && !selector.includes('body *') && selector !== 'body')
 const paperExternal = /url\(\s*["']?(?!data:)/.test(paperSource)
 check(
-  'paper layer stays on message rows and stays offline',
+  'paper layer stays on the reading surface and stays offline',
   paperReachesContent.length === 0 && !paperExternal,
   paperReachesContent.length > 0
     ? `unexpected selector: ${paperReachesContent.slice(0, 2).join(' | ')}`

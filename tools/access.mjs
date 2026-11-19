@@ -67,7 +67,7 @@ export function accessCss() {
    decoration that can survive as itself is the paper grain — and an image
    fighting a system palette is exactly the thing to drop. */
 @media (forced-colors: active) {
-  body:not([data-dsh-cinnabar-bg]) [data-chat-turn] {
+  body:not([data-dsh-cinnabar-bg]) [data-conversation-scroll] {
     background-image: none;
   }
 }
