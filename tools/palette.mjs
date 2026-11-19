@@ -921,6 +921,84 @@ export function deriveMotion(tokens) {
 }
 
 /**
+ * The `prefers-contrast: more` palette.
+ *
+ * High contrast is not a different theme: it is the same theme with the floors
+ * raised. The four text roles that sit below AAA on the reading surface are
+ * re-solved against it (the raised contrast is only worth anything if it is
+ * measured), and the two hairline borders are lifted to the 3:1 non-text floor
+ * so a border does not disappear for a user who asked for more contrast.
+ *
+ * The values are applied by `tools/access.mjs` inside the media query, with
+ * `!important`, because the theme runtime publishes the normal layer on the
+ * same `body` element: an important declaration is what survives no matter
+ * whether the runtime uses a stylesheet or inline properties.
+ *
+ * @param {Record<string, { light: string, dark: string }>} tokens
+ * @returns {{
+ *   light: Record<string, string>, dark: Record<string, string>,
+ *   contrast: { mode: string, token: string, ratio: number, floor: number, why: string }[],
+ *   failures: object[],
+ * }}
+ */
+export function deriveAccess(tokens) {
+  const surface = '--dsw-alias-bg-base'
+  /** @type {Record<'light' | 'dark', Record<string, string>>} */
+  const modes = { light: {}, dark: {} }
+  const rows = []
+
+  const TEXT = [
+    ['--dsw-alias-label-secondary', 7.0, '次级文字'],
+    ['--dsw-alias-label-tertiary', 5.5, '辅助文字'],
+    ['--dsw-alias-label-caption', 4.5, '说明文字'],
+    ['--dsw-alias-link', 7.0, '链接'],
+  ]
+
+  for (const mode of /** @type {const} */ (['light', 'dark'])) {
+    const bg = parseColor(tokens[surface][mode])
+    const ink = parseColor(tokens['--dsw-alias-label-primary'][mode])
+
+    for (const [token, floor, why] of TEXT) {
+      const seed = tokens[token]?.[mode]
+      if (seed === undefined) continue
+      // recolourPair keeps the hue and only moves luminance; a value that
+      // already passes comes back unchanged.
+      const fixed = recolourPair(seed, { floor, bgToken: surface }, tokens, mode)
+      if (fixed === null) continue
+      modes[mode][token.replace('--dsw-alias-', '')] = fixed
+      const ratio = contrast(parseColor(fixed), bg)
+      rows.push({ mode, token, ratio, floor, why })
+    }
+
+    // Borders: the smallest alpha of ink over the surface that clears the
+    // floor. l2 keeps its stronger role from the normal layer, so it is solved
+    // higher than l1 instead of both landing on the 3:1 minimum.
+    for (const [name, key, floor] of [
+      ['--dsw-alias-border-l1', 'border-l1', 3.0],
+      ['--dsw-alias-border-l2', 'border-l2', 4.2],
+    ]) {
+      let chosen = null
+      for (let alpha = 0.18; alpha <= 0.7; alpha += 0.02) {
+        const rgba = [ink[0], ink[1], ink[2], alpha]
+        if (contrast(rgba, bg) >= floor) {
+          chosen = toHex([ink[0], ink[1], ink[2], alpha])
+          break
+        }
+      }
+      if (chosen === null) continue
+      modes[mode][key] = chosen
+      rows.push({ mode, token: name, ratio: contrast(parseColor(chosen), bg), floor, why: '边框' })
+    }
+  }
+
+  return {
+    ...modes,
+    contrast: rows,
+    failures: rows.filter((row) => row.ratio < row.floor),
+  }
+}
+
+/**
  * Report whether every ramp keeps its baseline relative luminance, which is the
  * invariant that makes "readability first" hold for tokens this theme never saw.
  * @param {Record<string, { light: string, dark: string }>} tokens
@@ -962,6 +1040,7 @@ if (isMain) {
   // paint time, so their gate rows travel with the palette into report.json and
   // check.mjs re-measures them from tokens.json on every run.
   const prose = deriveProse(tokens)
+  const access = deriveAccess(tokens)
 
   const report = {
     generatedFrom: `@deepseek-ai/dsh-client-ui-theme@${baseline.pkg.version}`,
@@ -975,6 +1054,7 @@ if (isMain) {
     surface: SURFACE,
     overlay: OVERLAY,
     motion: deriveMotion(tokens),
+    access: deriveAccess(tokens),
     prose,
     pairs: result.pairs,
     shiki: result.shiki,
@@ -1005,5 +1085,5 @@ if (isMain) {
   console.log('lowest ratios:')
   for (const p of worst) console.log(`  ${p.ratio.toFixed(2)}  ${p.mode} ${p.why}`)
   console.log(`max luminance drift (ramps): light ${drift.light[0]?.drift.toFixed(4)} / dark ${drift.dark[0]?.drift.toFixed(4)}`)
-  if (result.failures.length > 0 || prose.failures.length > 0) process.exitCode = 1
+  if (result.failures.length > 0 || prose.failures.length > 0 || access.failures.length > 0) process.exitCode = 1
 }

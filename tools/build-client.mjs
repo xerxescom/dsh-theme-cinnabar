@@ -32,6 +32,9 @@
  *      tools/paper.mjs.
  *   8. **A finish layer** — scrollbar pointer states, task-list checkboxes,
  *      keyboard keys, defined in tools/details.mjs.
+ *   9. **An accessibility layer** — raised contrast floors under
+ *      `prefers-contrast: more` and a grain opt-out under forced colors,
+ *      defined in tools/access.mjs.
  *
  * `localStorage` now holds only whether 朱砂 is on; the scheme lives in the
  * settings document. The old package's switch, and its pre-0.4 `choice` key,
@@ -40,6 +43,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { accessCss, accessVariables } from './access.mjs'
 import { glassCss } from './glass.mjs'
 import { detailsCss } from './details.mjs'
 import { motionCss, motionVariables } from './motion.mjs'
@@ -78,6 +82,16 @@ const prose = (() => {
   }
 })()
 if (prose === null) throw new Error('report.json has no prose block — run `node tools/palette.mjs` first')
+
+/** The high-contrast variants, derived by the generator. */
+const access = (() => {
+  try {
+    return JSON.parse(readFileSync(join(HERE, 'report.json'), 'utf8')).access ?? null
+  } catch {
+    return null
+  }
+})()
+if (access === null) throw new Error('report.json has no access block — run `node tools/palette.mjs` first')
 
 if (Object.keys(tokens).length === 0) throw new Error('tokens.json has no tokens')
 
@@ -164,6 +178,17 @@ const DETAILS_CSS = detailsCss()
 if (DETAILS_CSS.includes('`') || DETAILS_CSS.includes('${')) {
   throw new Error('details CSS must not contain a backtick or ${ — it is embedded as a template literal')
 }
+
+/**
+ * The accessibility layer: raised floors under `prefers-contrast: more` and the
+ * one forced-colors concession. Its values come from report.json, so the
+ * stylesheet only carries variable references.
+ */
+const ACCESS_CSS = accessCss()
+if (ACCESS_CSS.includes('`') || ACCESS_CSS.includes('${')) {
+  throw new Error('access CSS must not contain a backtick or ${ — it is embedded as a template literal')
+}
+const ACCESS_VARS = accessVariables(access)
 
 /** One scheme's tokens, as a flat `--name: value` map. */
 const schemeRows = (mode) =>
@@ -266,6 +291,14 @@ const source = [
   `${T}${T} * geometry — the host's 5px pill and its clip stay exactly as they are.`,
   `${T}${T} */`,
   `${T}${T}const DETAILS_CSS = \`${DETAILS_CSS}\`;`,
+  '',
+  `${T}${T}/**`,
+  `${T}${T} * The accessibility layer: raised floors under prefers-contrast: more and`,
+  `${T}${T} * the grain opt-out under forced-colors. !important is structural — the`,
+  `${T}${T} * normal layer is published on this same body element.`,
+  `${T}${T} */`,
+  `${T}${T}const ACCESS_VARIABLES = ${q(ACCESS_VARS)};`,
+  `${T}${T}const ACCESS_CSS = \`${ACCESS_CSS}\`;`,
   '',
   `${T}${T}/**`,
   `${T}${T} * The two palettes. Each is a full set of resolved values for ONE colour`,
@@ -632,7 +665,7 @@ const source = [
   `${T}${T}${T}// cleanup path retracts all of them.`,
   `${T}${T}${T}const style = document.createElement("style");`,
   `${T}${T}${T}style.dataset.plugin = SOURCE;`,
-  `${T}${T}${T}style.textContent = MOTION_VARIABLES + MOTION_CSS + GLASS_CSS + RUNNING_CSS + PROSE_VARIABLES + PROSE_CSS + PAPER_VARIABLES + PAPER_CSS + DETAILS_CSS;`,
+  `${T}${T}${T}style.textContent = MOTION_VARIABLES + MOTION_CSS + GLASS_CSS + RUNNING_CSS + PROSE_VARIABLES + PROSE_CSS + PAPER_VARIABLES + PAPER_CSS + DETAILS_CSS + ACCESS_VARIABLES + ACCESS_CSS;`,
   `${T}${T}${T}style.disabled = !readEnabled();`,
   `${T}${T}${T}document.head.appendChild(style);`,
   `${T}${T}${T}styleElement = style;`,

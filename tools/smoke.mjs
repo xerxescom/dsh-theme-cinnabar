@@ -298,6 +298,11 @@ verify(
   freshStyle.textContent.includes('scrollbar-thumb:hover') && freshStyle.textContent.includes('accent-color'),
   'scrollbar pointer states and control accents are in the same <style>',
 )
+verify(
+  'ships the accessibility layer in that stylesheet',
+  freshStyle.textContent.includes('prefers-contrast: more') && freshStyle.textContent.includes('--cinnabar-hc-label-secondary'),
+  'contrast mapping and its derived variables are in the same <style>',
+)
 
 const veils = (mounted) => mounted.document.body.children.filter((node) => node.className === 'cinnabar-boot')
 const marks = (mounted) => mounted.document.body.children.filter((node) => node.className === 'cinnabar-boot-mark')

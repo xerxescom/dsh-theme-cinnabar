@@ -41,6 +41,111 @@
 			}
 		]
 	},
+	"access": {
+		"light": {
+			"label-secondary": "#52504c",
+			"label-tertiary": "#676460",
+			"label-caption": "#787166",
+			"link": "#aa1307",
+			"border-l1": "#12110e75",
+			"border-l2": "#12110e8f"
+		},
+		"dark": {
+			"label-secondary": "#d6d5d2",
+			"label-tertiary": "#b4b1ac",
+			"label-caption": "#958e82",
+			"link": "#fe9381",
+			"border-l1": "#fef9f157",
+			"border-l2": "#fef9f175"
+		},
+		"contrast": [
+			{
+				"mode": "light",
+				"token": "--dsw-alias-label-secondary",
+				"ratio": 7.527511588153077,
+				"floor": 7,
+				"why": "次级文字"
+			},
+			{
+				"mode": "light",
+				"token": "--dsw-alias-label-tertiary",
+				"ratio": 5.506889785942088,
+				"floor": 5.5,
+				"why": "辅助文字"
+			},
+			{
+				"mode": "light",
+				"token": "--dsw-alias-label-caption",
+				"ratio": 4.5149097976223835,
+				"floor": 4.5,
+				"why": "说明文字"
+			},
+			{
+				"mode": "light",
+				"token": "--dsw-alias-link",
+				"ratio": 7.004733603715288,
+				"floor": 7,
+				"why": "链接"
+			},
+			{
+				"mode": "light",
+				"token": "--dsw-alias-border-l1",
+				"ratio": 3.080594180725744,
+				"floor": 3,
+				"why": "边框"
+			},
+			{
+				"mode": "light",
+				"token": "--dsw-alias-border-l2",
+				"ratio": 4.2415138100786,
+				"floor": 4.2,
+				"why": "边框"
+			},
+			{
+				"mode": "dark",
+				"token": "--dsw-alias-label-secondary",
+				"ratio": 11.049690603498117,
+				"floor": 7,
+				"why": "次级文字"
+			},
+			{
+				"mode": "dark",
+				"token": "--dsw-alias-label-tertiary",
+				"ratio": 7.587998706514316,
+				"floor": 5.5,
+				"why": "辅助文字"
+			},
+			{
+				"mode": "dark",
+				"token": "--dsw-alias-label-caption",
+				"ratio": 4.9963430740991015,
+				"floor": 4.5,
+				"why": "说明文字"
+			},
+			{
+				"mode": "dark",
+				"token": "--dsw-alias-link",
+				"ratio": 7.494876543759094,
+				"floor": 7,
+				"why": "链接"
+			},
+			{
+				"mode": "dark",
+				"token": "--dsw-alias-border-l1",
+				"ratio": 3.018972436153559,
+				"floor": 3,
+				"why": "边框"
+			},
+			{
+				"mode": "dark",
+				"token": "--dsw-alias-border-l2",
+				"ratio": 4.336464787896525,
+				"floor": 4.2,
+				"why": "边框"
+			}
+		],
+		"failures": []
+	},
 	"prose": {
 		"light": {
 			"quoteBg": "#f7e9e4",
