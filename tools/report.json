@@ -721,6 +721,82 @@
 			"mode": "dark",
 			"ratio": 18.003833680161165,
 			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-label-caption",
+			"bg": "--dsw-alias-bg-layer-1",
+			"floor": 3,
+			"why": "禁用控件文字",
+			"mode": "light",
+			"ratio": 3.2084180471542627,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-label-caption",
+			"bg": "--dsw-alias-bg-layer-1",
+			"floor": 3,
+			"why": "禁用控件文字",
+			"mode": "dark",
+			"ratio": 3.594870684739668,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-label-caption",
+			"bg": "--dsw-specific-input-major",
+			"floor": 3,
+			"why": "禁用输入框文字",
+			"mode": "light",
+			"ratio": 3.2084180471542627,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-label-caption",
+			"bg": "--dsw-specific-input-major",
+			"floor": 3,
+			"why": "禁用输入框文字",
+			"mode": "dark",
+			"ratio": 3.2062843144327213,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-state-business-primary",
+			"bg": "--dsw-alias-bg-base",
+			"floor": 3,
+			"why": "焦点环 · 页面",
+			"indicator": true,
+			"mode": "light",
+			"ratio": 5.742381647097735,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-state-business-primary",
+			"bg": "--dsw-alias-bg-base",
+			"floor": 3,
+			"why": "焦点环 · 页面",
+			"indicator": true,
+			"mode": "dark",
+			"ratio": 5.696329719598586,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-state-business-primary",
+			"bg": "--dsw-specific-input-major",
+			"floor": 3,
+			"why": "焦点环 · 输入框",
+			"indicator": true,
+			"mode": "light",
+			"ratio": 5.757104520497785,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-state-business-primary",
+			"bg": "--dsw-specific-input-major",
+			"floor": 3,
+			"why": "焦点环 · 输入框",
+			"indicator": true,
+			"mode": "dark",
+			"ratio": 4.171255654711123,
+			"status": "PASS"
 		}
 	],
 	"shiki": [

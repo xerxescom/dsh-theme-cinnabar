@@ -1,0 +1,265 @@
+# 开发、验证与调色
+
+工具链、门禁、运行时冒烟与真实 DOM 验证。设计取舍见 [design.md](design.md)，
+安装与切换见 [install.md](install.md)，与基线的差异见 [limitations.md](limitations.md)。
+
+## 开发
+
+```sh
+node tools/palette.mjs        # 读基线 → 求解配色 → 跑门禁 → 写 tokens.json / report.json
+node tools/build-client.mjs   # tokens.json → lib/client.js
+node tools/check.mjs          # 62 项产物检查
+node tools/smoke.mjs          # 44 项运行时冒烟（vm 里加载真实 bundle）
+node tools/preview.mjs        # → preview.html
+node tools/render-preview.mjs # → preview.png（Node 自绘 PNG，不经过浏览器）
+node tools/live-check.mjs     # 对着运行中的客户端验证真实 DOM（需要调试端口）
+npm run verify                # 前六步全部
+```
+
+**没有打包步骤。** 纯配色主题用不到 React / JSX / 样式表导入，所以 `lib/client.js`
+由 `tools/build-client.mjs` 拼装生成，签入仓库。
+
+**改完 `lib/client.js` 要不要重启，取决于构建。** DSH 有 `client-hmr`：它每 500ms
+轮询插件 bundle 的 mtime，一变就通过 `/plugins/events` 推 `rebuilt` 帧，浏览器侧调
+`entries.reload(id, rev)` 把这个模块重跑一遍。但**在这台桌面构建上实测没有发生**
+（控制台诊断显示样式仍没注入），所以现在得**重启客户端**才拿得到新 bundle。
+宿主半侧（`lib/index.js`）的改动任何情况下都要重启；装/卸插件同理（层栈在启动时读一次）。
+
+判断到底是"没加载"还是"太淡"，一行就够：
+
+```js
+[...document.querySelectorAll('style')].some(s => s.textContent?.includes('liquid glass'))
+```
+
+`false` = bundle 还是旧的；`true` 但看不出效果 = 材质需要调强，改 `tools/glass.mjs`
+里的数字再重新构建。
+
+### 产物与计数约定
+
+四个生成物**签入仓库**，不是缓存——`check.mjs` 拿它们当基准比对，删掉就等于自废检查：
+
+| 文件 | 谁写 | 为什么签入 |
+|---|---|---|
+| `tools/tokens.json` | `palette.mjs` | 全部 165 个 token 的唯一真值，`client.js` 与报告都从它派生 |
+| `tools/report.json` | `palette.mjs` | 门禁明细与基线来源；`check.mjs` 逐项核对是否来自当前安装 |
+| `tools/preview.json` | `render-preview.mjs` | `tokens.json` 与 `preview.png` 的 sha256，用来判断预览图是否过期 |
+| `preview.png` | `render-preview.mjs` | README 里的配色卡，由真实 token 值绘制 |
+
+`preview.json` 是这条链的补丁：改了调色板却忘了重绘预览图时，`check.mjs` 会直接红，
+而不是让 README 长期挂着一张旧图。
+
+**数量写在文档里会烂。** 所以 `docs` 不靠人肉同步两个数字，而是各放一个标记，由脚本自己核对：
+
+<!-- check-count: 62 -->
+<!-- smoke-count: 49 -->
+
+`check.mjs` 断言 `check-count` 等于本次实际跑了多少项，`smoke.mjs` 断言 `smoke-count`；
+加一条检查却没更新标记，构建就红。
+
+### 为什么没有"样式段注册表"
+
+`tools/` 下有十个模块各自生成一段 CSS（动效、玻璃、阅读面、纸纹、细节、系统适配、运行中竖条…），
+`build-client.mjs` 把它们按固定顺序拼进同一个 `<style>`。有人会想抽一张注册表，让模块自己登记。
+没有做的原因：
+
+- **拼接顺序本身是语义。** 系统适配的 `!important` 必须压在普通层之后，阅读面和细节都依赖
+  同名变量的先后；注册表要么把顺序也写进配置，要么就悄悄改变层叠结果——两者都不比现在这行
+  显式拼接更清楚。
+- **每一段都有独立的逐字节比对。** `check.mjs` 对每层各有一条"与生成器一致"的断言，注册表
+  不会让这条更强，只会让"哪一层变了"更难定位。
+- **收益是零散件数，成本是一次全链路回归。** 除非以后要支持第三方往样式表里加段（那时候
+  注册表才有明确需求），否则维持显式列表。
+
+### 真实 DOM 验证
+
+`check.mjs` 证明磁盘上的产物自洽，`smoke.mjs` 证明 bundle 在桩宿主里能跑；两者都不证明
+**屏幕上那一眼**：配色有没有真的落上去、玻璃配方是不是现场这一套、阅读面有没有画出来。
+以前这靠把四段代码贴进控制台人工看，现在交给 `tools/live-check.mjs`。
+
+前提是客户端带调试端口启动（Electron 参数，不是 DSH 参数）：
+
+```sh
+"DeepSeek Harness.exe" --remote-debugging-port=9222
+node tools/live-check.mjs                      # 自动发现 127.0.0.1:9222 的页面
+node tools/live-check.mjs --port 9333
+node tools/live-check.mjs --url ws://127.0.0.1:9222/devtools/page/<id>
+```
+
+它通过 CDP 在页面里跑一次求值，核对八件事：token 层是否装入、链接色、引用块底色与边线、
+输入框玻璃配方、纸纹是不是内联 SVG、暖阴影变量、入场幕布是否已回收、样式表里是否有阅读面。
+期望值全部从 `tokens.json` / `report.json` / `tools/glass.mjs` 读，不在脚本里写死。
+
+退出码：`0` 全过，`1` 有探针失败，`2` 连不上调试端口（客户端没开着调试端口，不是仓库的问题）。
+Node 22+ 才有内置 `WebSocket`，更低版本会明确报出来。阅读面那一项需要会话里至少有一条引用块，
+没有就报"先发一条带 > 引用的消息"——**这是唯一需要人先准备数据的地方**，其余都是设备无关的。
+
+### 重新调色
+
+改 `tools/palette.mjs` 顶部的常量，然后重跑 `palette` + `build:client`：
+
+| 常量 | 作用 |
+|---|---|
+| `FAMILIES` | 各色族的目标 OKLCH 色相、彩度系数、`minChroma`、`lightnessCap` |
+| `PRESERVED_FAMILIES` | 保持基线原样的色族（绿/琥珀/红：改状态色是改含义，不是主题化） |
+| `TARGETS` | 每个种子要解的对比度比值，可带 `maxLightness`（按模式的明度上限） |
+| `SURFACE` | 阅读表面（浅 `#faf7f2` / 深 `#23201c`），也是遮罩色 |
+| `OVERLAY` | 背景遮罩强度（浅 0.82 / 深 0.88） |
+| `PAIRS` | 门禁配对与下限 |
+| `PAIR_FIXES` | 背景不是阅读表面的前景（rc.5 的 Toast 动作、浮卡三层文字）：按各自的底色重新求解 |
+| `TYPOGRAPHY` / `RADIUS` | 字体栈与圆角 |
+
+**基线从哪来。** 默认按 `DSH_UI_THEME_DIR` → `DSH_DESKTOP_ASAR` / `DSH_INSTALL_DIR`（桌面端
+`app.asar`）→ npm 全局 CLI → `DSH_HOME/profiles/web` 的顺序找；在桌面端里跑时第一条命中的就是
+`app.asar` 里的 rc.5。要对着别的安装调色，设 `DSH_UI_THEME_DIR` 指向那个
+`dsh-client-ui-theme` 目录即可，其余步骤不变。
+
+**换一个强调色时的顺序**（朱砂就是这么调出来的，换成别的色相同理）：
+
+1. 在 `FAMILIES` 里改色相，先给一个偏低的 `minChroma`（0.1 左右）看基线会产出什么；
+2. 跑一次 `palette`，记下强调色在浅/深两侧的实测对比度；
+3. 若浅色偏暗（彩度被压掉）→ 提高 `target`；若深色偏荧光 → 降 `maxLightness`；
+4. 两者都调到满意，再把 `minChroma` 抬到目标色相在 sRGB 里放得下的值。
+
+彩度上限受色域限制：明度越高，同色相能放下的彩度越小。深色强调色永远比浅色淡一档，
+这是几何决定的，不是没调好。
+
+### `check.mjs` 查什么
+
+60 项，只证明磁盘上的产物互相自洽、且与已安装的 DSH 一致；玻璃和阅读面两组会重算颜色：
+
+**基线来源**
+
+桌面端把整套 DSH 打进 `resources/app.asar`（当前 0.2.2-rc.5），工具链通过 `tools/asar.mjs`
+直接读这份归档——**不是** npm 全局的 CLI 安装。profile 是 `desktop` 且 `DSH_INSTALL_DIR`
+指向 asar 时，基线必须来自 `desktop app.asar`，否则这一项直接红；`report.json` 里的
+`baselineSource` 也一并核对，防止用旧基线生成的报告冒充当前构建。
+
+**产物自洽**
+
+1. `tokens.json` 名字合法、无重复键、每项都有 light/dark；
+2. `tokens.json` 与当前生成器输出逐 token 一致；
+3. `lib/client.js` 的两份调色板都与 `tokens.json` 完全一致；
+4. `package.json` / `cordis.patch.yml` / bundle id 三者同名；
+5. `exports` 指向的文件存在。
+
+**与已安装 DSH 一致**
+
+6. 每个 token 在已安装的 DSH 里仍然存在（升级后第一时间发现）；
+7. 背景层依赖的四个 DOM 属性仍在对话包里；
+8. 被清空背景的容器默认仍是 `var(--dsw-alias-bg-base)`；
+9. 玻璃依赖的 `data-composer-card`、`--dsw-specific-menu`、`--dsw-menu-backdrop-filter`
+   仍被对话包消费。
+
+**运行时契约**（这几条都是踩过坑补上的）
+
+10. `factory` 接收 `require`（否则整页崩）；
+11. `apply` 的每一步都隔离（失败不波及宿主）；
+12. 配色是 `overrideTokens` 的一层、不是第三方主题 id（第三方 id 是会话级的，重启会被 adopt 覆盖）；
+13. 客户端 inject 了 `theme` 与 `slots`，装 token 层 + 设置行，记开关，写内置深浅偏好，
+    迁移旧包开关与 pre-0.4 的 `choice` 键，chip 跟随实时偏好，样式表跟随开关；
+14. 切换主题时优先走 View Transition（不支持才挂过渡并强制刷新）；`setTheme` 的包装在卸载时还原；
+15. 宿主半侧仍是无副作用的空 `apply()`。
+
+**可读性与动效**
+
+16. 50 组会话配对全 PASS，且报告来自当前基线；
+17. 选区色对文字的对比度过 4.5 下限；
+18. 动效全部置于 `prefers-reduced-motion` 守卫内；
+19. 入场动画不保留填充状态（幕布是唯一例外：它淡出后由 `animationend` 移除）；
+20. 菜单/对话框规则里没有 `animation`（浮层材质归宿主，主题一碰就透字）；
+21. 启动幕布只在页面加载时播一次（模块级 `bootPlayed`），且 `animationend` 与 2.6s 兜底两条回收路径都在；
+22. 幕布同时遵守主题开关、启动动画开关与 reduced-motion；
+23. 样式层可回收。
+
+**液态玻璃**
+
+24. `lib/client.js` 里的玻璃样式与 `tools/glass.mjs` 生成的一致（防手改漂移）；
+25. 玻璃确实拼进了那个 `<style>`；
+26. 每条玻璃规则都限定在明确配色下：暗色带 `data-ds-dark-theme`，浅色带 `:not([data-ds-dark-theme])` 且排除背景图；
+27. 有 `@supports` 与 `prefers-reduced-transparency` 两条退路；
+28. 两套填充各自叠在最坏底色上（暗色纯白 / 浅色纯黑）后，正文仍 ≥7:1、次级文字仍 ≥4.5:1；
+29. 玻璃依赖的输入框钩子（`data-composer-card` / `data-composer-seat` /
+    `data-conversation-region`）仍被对话包消费；
+30. 玻璃样式里没有出现菜单材质变量（不重写 DSH 自己的雾面菜单）。
+
+**暗表面**
+
+31. 暗色阅读表面「是墨不是黑」（L ≥ 0.24 且有暖色彩度）；
+32. 暗色层级栈每一步都拉开 ≥0.025 明度。
+
+**阅读面**
+
+33. `lib/client.js` 里的阅读面样式与 `tools/prose.mjs` 生成的一致（防手改漂移）；
+34. 每个选择器都带 `[data-chat-turn]`（不泄漏到设置、菜单、输入框）；
+35. 样式表里不出现菜单/对话框/输入框/`backdrop-filter`/菜单材质变量；
+36. 不重写 `--dsw-font-*`（字号阶梯归另一个决定，见 [design.md 的阅读面一节](design.md#阅读面排版)）；
+37. 唯一的过渡落在 `prefers-reduced-motion: no-preference` 守卫里；
+38. 12 组着色面（深浅 × 引用块正文/次级/链接、斑马行正文/次级、悬停行正文）全部过门禁，
+    且行由本次从 `tokens.json` 重算得出，不信任 `report.json` 里的旧值；
+39. 派生颜色变量与生成器逐字节一致，且确实拼进了那个 `<style>`。
+
+**纸纹与暖阴影**
+
+40. `lib/client.js` 里的纸纹样式与 `tools/paper.mjs` 生成的一致；
+41. 派生变量（噪点 data URI、三档阴影）与生成器逐字节一致；
+42. 纸纹只落在 `[data-chat-turn]`，加上宿主自己的 `body` / `body *` 选择器，没有别的落点；
+43. 噪点必须是内联 `data:` URI，不出现外部 `url()`；
+44. 有 `prefers-reduced-transparency: reduce` 与背景图两条退场路径。
+
+**滚动条与细节**
+
+45. `lib/client.js` 里的细节样式与 `tools/details.mjs` 生成的一致；
+46. 确实拼进了同一个 `<style>`；
+47. 滚动条规则只改指针态颜色，不重述 `width` / `height` / `border` /
+    `border-radius` / `background-clip` / `margin`；
+48. 勾选框与 `kbd` 只在 `[data-chat-turn]` 内，且细节层不出现浮层/输入框选择器；
+49. 拇指悬停的混色对表面 ≥3:1（滚动条是非文字控件）。
+
+**系统适配**
+
+50. `lib/client.js` 里的适配样式与 `tools/access.mjs` 生成的一致；
+51. 高对比派生值与生成器逐字节一致，且确实拼进了同一个 `<style>`；
+52. 高对比的 12 行（深浅 × 次级/辅助/说明/链接/边框×2）全部达到各自下限，
+    且行由本次从 token 重算得出；
+53. 映射确实带 `!important`（否则会被发布的普通层盖掉）；
+54. `forced-colors: active` 下确实撤掉纸纹。
+
+**产物新鲜度与文档一致**
+
+55. `preview.png` 与 `tools/preview.json` 的两个哈希都还对得上当前的 `tokens.json`
+    （改了调色板却没重绘预览图就红）；
+56. 本文档里的 `check-count` 标记等于本次实际跑了多少项检查。
+
+（其余为上面的产物/契约检查，合计 62 项。）
+
+`node tools/smoke.mjs` 另跑 44 项运行时断言，`check.mjs` 看不到的那类问题归它：它用 Node 的
+`vm` 加载**真实的** `lib/client.js`，配一份会像 `ThemeRuntime` 一样 `adopt()` 持久化偏好的桩，
+验证 token 层装上、adopt 之后不被撤掉、开关真的能撤层和停样式表、点「深色」写的是内置偏好、
+旧 key 迁移一次，以及卸载后 `<style>` 和层都收回。启动幕布那 9 条也在里面：节点挂上、带官方
+鲸鱼路径、`animationend` 收得掉、关掉开关不挂、减少动效不挂、重新打开当场预览、卸载时一起撤走。
+另有一条盯阅读面、一条盯纸纹、一条盯细节、一条盯系统适配：四块 CSS 和它们的变量必须真在
+同一张样式表里，而不是定义完忘了拼进去。最后一条核对自己头上的 `smoke-count` 标记。
+
+
+## 开发时容易踩的三件事
+
+**一、`factory` 必须接收 `require`。** 模块表把 `require` 作为 factory 的参数传进来；
+写成 `factory: () => {}` 再在内部调用 `require("react")` 会抛 `ReferenceError`，
+而这次异常发生在 `apply` 期间，**直接把整个页面拖垮了**。
+
+```js
+// 对
+factory: (require) => { const React = require("react"); ... }
+// 错——require 不存在
+factory: () => { const React = require("react"); ... }
+```
+
+**二、`apply` 的每一步都要异常隔离。** 主题是装饰，设置行挂不上也不该让应用起不来。
+`apply` 里用 `step(label, fn)` 包住每一段，失败只 `console.warn`。
+
+**三、`ctx.effect` 的返回值才是清理函数。** 它**现在**就执行回调，把回调的返回当作 disposer；
+写成 `ctx.effect(() => { style.remove() })` 会在样式注入的同一帧又把它删掉。
+本仓库的样式层曾经就是这个写法，玻璃和动效其实一直没上过屏，很容易误判成 HMR 没生效。
+
+前两条由 `tools/check.mjs` 守着（"factory accepts require" / "apply steps are isolated"），
+第三条由 `tools/smoke.mjs` 里「unmount removes the stylesheet」守着。

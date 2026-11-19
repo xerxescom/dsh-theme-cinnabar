@@ -203,6 +203,21 @@ const PAIRS = [
   { fg: '--dsw-alias-state-success-primary', bg: '--dsw-alias-bg-base', floor: 3.0, why: '成功色', inherited: true },
   // Contrast button.
   { fg: '--dsw-alias-label-primary-foreground', bg: '--dsw-alias-button-contrast-fill', floor: 4.5, why: '反色按钮', inherited: true },
+  // Disabled controls. The host paints a disabled control as
+  // `:disabled{background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-caption)}`
+  // (see dsh-client-ui-theme), so the caption floor has to hold on the disabled
+  // *surface*, not just on the page — and a disabled field keeps the composer
+  // fill, which is the other place the same pair can land.
+  { fg: '--dsw-alias-label-caption', bg: '--dsw-alias-bg-layer-1', floor: 3.0, why: '禁用控件文字' },
+  { fg: '--dsw-alias-label-caption', bg: '--dsw-specific-input-major', floor: 3.0, why: '禁用输入框文字' },
+  // Focus ring. The host draws it as
+  // `outline: solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary))`,
+  // i.e. the accent on whatever surface the control sits on. A ring is a
+  // non-text indicator, so it carries the 3:1 floor rather than 4.5:1 — but it
+  // has to be *measured*, because the accent is the one colour this theme
+  // re-solves against the page and a ring can land on the composer instead.
+  { fg: '--dsw-alias-state-business-primary', bg: '--dsw-alias-bg-base', floor: 3.0, why: '焦点环 · 页面', indicator: true },
+  { fg: '--dsw-alias-state-business-primary', bg: '--dsw-specific-input-major', floor: 3.0, why: '焦点环 · 输入框', indicator: true },
 ]
 
 /** Code-highlight pairs: same gate, measured against the code block. */

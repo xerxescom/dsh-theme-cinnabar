@@ -9,6 +9,7 @@
  * (stored blocks only), which keeps this dependency-free.
  */
 import { deflateSync } from 'node:zlib'
+import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -207,6 +208,23 @@ fillRect(canvas, columnWidth - 1, 0, 2, ROWS, [128, 128, 128, 90])
 
 const png = encodePng(canvas)
 writeFileSync(join(ROOT, 'preview.png'), png)
+
+// Record what this picture was drawn from. `check.mjs` compares both hashes, so
+// a palette edit that was never re-rendered — the case where the README keeps
+// showing last week's colours — fails the build instead of looking fine.
+writeFileSync(
+  join(HERE, 'preview.json'),
+  `${JSON.stringify(
+    {
+      tokensSha256: createHash('sha256').update(readFileSync(join(HERE, 'tokens.json'))).digest('hex'),
+      pngSha256: createHash('sha256').update(png).digest('hex'),
+      bytes: png.length,
+      tokens: Object.keys(tokens).length,
+    },
+    null,
+    2,
+  )}\n`,
+)
 
 const headline = report.pairs.filter((p) => p.mode === 'light').slice(0, 1)[0]
 const linkRatio = contrast(parseColor(tokens['--dsw-alias-link'].light), parseColor(tokens['--dsw-alias-bg-base'].light))

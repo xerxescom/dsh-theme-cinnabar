@@ -1,3 +1,10 @@
 node_modules/
 *.log
 .DS_Store
+
+# 本地环境与草稿：IDE 工程、盘点/调试产物。tmp/ 按 AGENTS.md 只放这类东西，
+# 不参与仓库正文，也不进包（package.json 的 files 是白名单）。
+.idea/
+.tmp/
+tmp/
+debug.log

@@ -1,0 +1,137 @@
+# 安装与切换
+
+装到哪个 profile、怎么确认生效、怎么切深浅。设计取舍见 [design.md](design.md)。
+
+## 安装
+
+> **先确认目标 profile。** 桌面客户端（Electron）读的是 `desktop`，CLI 默认的 `web` 是另一套。
+> 装错 profile 的症状很难查：服务端完全正常（层栈、软链、patch 全对），但界面毫无变化。
+>
+> 下文用 `<检出目录>` 指代本地检出。本机当前是 `E:\github_own\dsh-theme-inkstone`
+> （目录名可以随时改成 `dsh-theme-cinnabar`，包 id 只认 `package.json`）。
+
+**桌面端（`desktop` profile）**——该 profile 被 Electron 独占，CLI 会直接拒绝：
+
+```sh
+dsh plugin --profile desktop add <检出目录>
+# error: profile "desktop" is managed exclusively by the Electron application
+```
+
+实测可行的做法是**不经过 pnpm 重装**，只改清单 + 建软链：
+
+1. 编辑 `$DSH_HOME/profiles/desktop/package.json`：
+   - `dependencies` 里加 `"dsh-theme-cinnabar": "link:<检出目录>"`
+   - `dsh.profile.bundles` 末尾加 `"dsh-theme-cinnabar"`
+2. 在该 profile 的 `node_modules/` 下建一条软链指向本地检出：
+   `ln -s <检出目录> node_modules/dsh-theme-cinnabar`
+   （Windows 下用 `mklink /D`，或 Git Bash 的 `ln -s`）
+3. 重启桌面客户端。
+
+**不要运行 `pnpm install`。** 改了清单后 pnpm 会判定 `node_modules` 需要重建
+（`hoisted` 模式下会清空整个目录），这个 profile 装着几十个插件，重装失败会导致客户端
+起不来——而本地链接根本不需要重装，软链一步就够了。
+
+**命令行 profile（`web`）**：
+
+```sh
+dsh plugin --profile web add <检出目录>
+```
+
+`dsh plugin` 是 pnpm 的转发器；装完它把包名加进该 profile 的 `dsh.profile.bundles` 层栈。
+**重启对应进程后生效**——运行中的进程不会重读层栈。
+
+卸载：`dsh plugin --profile <name> remove dsh-theme-cinnabar`，`ctx.effect` 精确回收两层。
+desktop profile 同样要走界面或 pnpm。
+
+## 从旧版本升级
+
+逐版的变化见 [CHANGELOG.md](../CHANGELOG.md)。升级时只需要注意两件事：
+
+- **0.5 改过包名**（`inkstone` → `cinnabar`）。已经装进 profile 的，要把依赖名和软链换成
+  新包名，步骤见上文「安装」一节。旧的 `localStorage` 开关
+  （`dsh-theme-inkstone:enabled`）和 pre-0.4 的 `choice` 键会在首次启动时迁移一次；
+  背景图的旧全局名 `__INKSTONE_BACKGROUND__` 仍然可用。
+- **0.11 起基线以桌面端 `app.asar` 里的 rc.5 为准。** 如果你换上的是别的 DSH 版本，
+  先跑 `node tools/check.mjs`：token 消失会直接报出来，并给出改名候选。
+
+## 怎么切换
+
+设置 → 通用 里有一行「朱砂 · 主题」，标题前有一枚 12px 的朱砂方印（浅深跟随强调色）：
+
+- **开关**：打开即用朱砂，关闭立刻回到 DSH 自带外观（token 层撤掉，动效/玻璃那张样式表整块停用）
+- **浅色 / 深色**：开关打开时出现。点它写的就是 DSH 自己的主题偏好，和上方「外观」行是**同一个值**——
+  两边谁点都同步，副标题随之显示「已启用「朱砂 · 深色」」
+- **启动动画**：开关打开时出现（默认开）。关掉后下次启动直接进入界面；重新打开会当场播一次预览，
+  因为它的效果要到下次启动才看得见
+- **背景图**：开关打开时出现。填 `http(s)` / `file` / `data:` 地址后点「应用」，图片就铺到会话后面
+  （上面永远盖一层同色遮罩，所以文字对比度不受影响）；点「清除」回到纯色纸面。地址记在本地，
+  重启还在
+- 偏好是「跟随系统」时两个 chip 都不高亮，副标题写「已启用「朱砂」· 深浅跟随系统」
+
+**装上默认就是开启。** 深浅不由朱砂自己记：DSH 的设置文档只持久化 `light` / `dark` / `system`，
+所以朱砂把配色做成 token 层跟着这个偏好走，**选一次深色，之后每次启动都是深色**。
+
+为什么不能像普通主题那样注册 `cinnabar-dark` 再 `setTheme()`：第三方 id 不写进设置文档，
+`ThemeRuntime.adopt()` 每次拿到持久化快照都会把 preference 改回 `light`/`dark`/`system`，
+启动时切过去的 id 几百毫秒后就被宿主覆盖回来——这就是「每次进来都要重新选」的根因。
+
+## 装好之后怎么确认
+
+控制台执行：
+
+```js
+getComputedStyle(document.body).getPropertyValue('--dsw-alias-bg-base')
+```
+
+- `#faf7f2`（浅色）/ `#23201c`（深色）→ 生效
+- `#fff` / `#151517` → 未生效，先查是不是装错了 profile
+
+再查链接色 `--dsw-alias-link`：生效时是 `#c41002`（浅）/ `#db6150`（深），
+未生效时是基线的 `#4176e6` / `#7aaaff`。
+
+启动动画查这两个节点：启动后约 1.5 秒内 `document.querySelectorAll('.cinnabar-boot, .cinnabar-boot-mark')`
+应该从有到无（纸层和鲸鱼层）。一直是空 = 开关关了、系统开了「减少动效」，或者样式层没生效（先看下面那行判断）。
+
+两套玻璃都查输入框：
+
+```js
+getComputedStyle(document.querySelector('[data-composer-card]')).backdropFilter
+```
+
+- 深色：`blur(26px) saturate(1.6) brightness(0.94)` → 墨玻璃生效
+- 浅色：`blur(22px) saturate(1.3)` → 宣纸玻璃生效
+- 浅色 + 背景图，或未启用朱砂：`none`
+
+浮层（打开任一菜单/下拉后）查它的材质层：
+
+```js
+getComputedStyle(document.querySelector('[data-menu-material] > div[aria-hidden]')).backdropFilter
+```
+
+- `blur(40px) saturate(1.5)` → 浮层雾面正常，背后的列表不会透字
+- `none` → 浮层又被挂了动画（或宿主改了材质），先跑 `node tools/check.mjs`
+
+阅读面查一个引用块（会话里先发一条带 `> 引用` 的消息）：
+
+```js
+const quote = document.querySelector('[data-chat-turn] blockquote')
+getComputedStyle(quote).backgroundColor + ' / ' + getComputedStyle(quote).borderLeftColor
+```
+
+- 浅色：`rgb(247, 233, 228)` / `rgb(220, 120, 110)` → 纸色洗 + 朱砂边
+- 深色：`rgb(29, 27, 24)` / `rgb(136, 68, 57)` → 向内收墨 + 朱砂边
+- `rgba(0, 0, 0, 0)` / 基线的灰色 → 阅读面没生效，先确认样式表里有 `reading surface`：
+
+```js
+[...document.querySelectorAll('style')].some(s => s.textContent?.includes('reading surface'))
+```
+
+纸纹与暖阴影查两行：
+
+```js
+getComputedStyle(document.querySelector('[data-conversation-scroll]')).backgroundImage.startsWith('url("data:image/svg+xml')
+getComputedStyle(document.body).getPropertyValue('--cinnabar-shadow-panel').includes('var(--dsw-elevation-stroke)')
+```
+
+- `true` / `true` → 生效
+- `false` → 样式表还是旧的（重启客户端），或这张表被关掉了

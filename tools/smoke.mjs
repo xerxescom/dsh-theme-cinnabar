@@ -23,7 +23,7 @@
  * Everything is a stub: no DOM, no React, no theme service. Node's `vm` runs
  * the bundle exactly as shipped.
  */
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
@@ -169,6 +169,7 @@ const createTheme = () => {
 const react = {
   createElement: (type, props, ...children) => ({ type, props: { ...(props ?? {}), children } }),
   useReducer: () => [0, () => {}],
+  useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
   useEffect: (fn) => {
     fn()
   },
@@ -218,7 +219,7 @@ const mount = ({ storage = {}, theme = createTheme(), viewTransition, reducedMot
     removeItem: (key) => map.delete(key),
   }
   const matchMedia = (query) => ({ matches: reducedMotion && /prefers-reduced-motion:\s*reduce/.test(query) })
-  const sandbox = { console, document, localStorage, queueMicrotask, setTimeout, clearTimeout, matchMedia }
+  const sandbox = { console, document, localStorage, queueMicrotask, setTimeout, clearTimeout, matchMedia, URL }
   sandbox.window = sandbox
   sandbox.globalThis = sandbox
   let entry = null
@@ -356,6 +357,47 @@ verify('switch on restores the layer', fresh.theme.layers.size === 1, `${fresh.t
 verify('switch on re-enables the stylesheet', freshStyle.disabled === false, `disabled=${freshStyle.disabled}`)
 
 // --------------------------------------------------------------------------
+// 3a. The optional picture — the row owns what used to be a console-only global
+// --------------------------------------------------------------------------
+
+const bgTree = fresh.registration.component(rowProps(fresh))
+const bgField = find(bgTree, (node) => node.props?.['aria-label'] === '背景图地址')
+verify(
+  'settings row offers a background field',
+  bgField !== null && bgField.type === 'input',
+  bgField === null ? 'no field' : 'text input for the picture URL',
+)
+
+const picture = 'https://example.com/ink.jpg'
+rowProps(fresh).setBackground(picture)
+verify(
+  'applying a picture paints the page',
+  fresh.document.body.attributes.has('data-dsh-cinnabar-bg')
+    && fresh.document.body.style.getPropertyValue('--cinnabar-bg-image').includes('ink.jpg'),
+  `${fresh.document.body.style.getPropertyValue('--cinnabar-bg-image') || '(none)'}`,
+)
+verify(
+  'applying a picture is remembered',
+  fresh.localStorage.getItem('dsh-theme-cinnabar:background') === picture,
+  fresh.localStorage.getItem('dsh-theme-cinnabar:background') ?? 'null',
+)
+
+rowProps(fresh).setBackground('javascript:alert(1)')
+verify(
+  'refuses a scheme a stylesheet cannot paint',
+  fresh.document.body.style.getPropertyValue('--cinnabar-bg-image').includes('ink.jpg'),
+  'kept the last valid picture',
+)
+
+rowProps(fresh).setBackground('')
+verify(
+  'clearing the picture retracts it',
+  !fresh.document.body.attributes.has('data-dsh-cinnabar-bg')
+    && fresh.localStorage.getItem('dsh-theme-cinnabar:background') === null,
+  `attribute=${fresh.document.body.attributes.has('data-dsh-cinnabar-bg')}, stored=${fresh.localStorage.getItem('dsh-theme-cinnabar:background') ?? 'null'}`,
+)
+
+// --------------------------------------------------------------------------
 // 3b. The first-load curtain
 // --------------------------------------------------------------------------
 
@@ -484,6 +526,28 @@ verify(
 const setThemeAfter = Object.getOwnPropertyDescriptor(fresh.theme, 'setTheme')
 verify('theme switch patch is removed on unmount', setThemeAfter?.value === fresh.setThemeBefore?.value, setThemeAfter === undefined ? 'no own method' : 'restored')
 verify('unmount clears the crossfade flag', fresh.document.body.attributes.has('data-dsh-theme-fade') === false, `flag=${fresh.document.body.attributes.has('data-dsh-theme-fade')}`)
+
+// --------------------------------------------------------------------------
+// The documented smoke count has to match what actually ran — same reason as
+// the check count in check.mjs: a number repeated in prose rots silently.
+// --------------------------------------------------------------------------
+
+const DEV_DOC = join(ROOT, 'docs', 'development.md')
+const SMOKE_MARKER = /<!--\s*smoke-count:\s*(\d+)\s*-->/
+const documented = existsSync(DEV_DOC) ? SMOKE_MARKER.exec(readFileSync(DEV_DOC, 'utf8')) : null
+// The marker describes the total this run prints, which includes this row.
+const totalSmoke = results.length + 1
+const documentedOk = documented !== null && Number(documented[1]) === totalSmoke
+results.push({
+  ok: documentedOk,
+  name: 'documented smoke count matches this run',
+  detail:
+    documented === null
+      ? 'docs/development.md has no <!-- smoke-count: N --> marker'
+      : documentedOk
+        ? `${totalSmoke} checks`
+        : `docs say ${documented[1]}, this run ran ${totalSmoke} — update the marker`,
+})
 
 // --------------------------------------------------------------------------
 // Report

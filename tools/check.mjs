@@ -17,6 +17,7 @@
  *      bundle id.
  */
 import { existsSync, readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readBaseline, readClientBundle } from './baseline.mjs'
@@ -98,6 +99,30 @@ check(
     ? `baseline @deepseek-ai/dsh-client-ui-theme@${baseline.pkg.version}, ${known.size} names`
     : `gone upstream: ${missing.slice(0, 6).join(', ')}`,
 )
+
+// A failed upgrade usually surfaces as "some tokens vanished", which is correct
+// but useless on its own: the fix is to find what they were renamed to. When a
+// token is gone, print the baseline names that share a long prefix with it —
+// that is what a rename looks like — so the repair starts from a candidate
+// instead of from a full 228-name diff.
+if (missing.length > 0) {
+  const longestSharedPrefix = (a, b) => {
+    let i = 0
+    while (i < a.length && i < b.length && a[i] === b[i]) i++
+    return i
+  }
+  console.log('\n── baseline drift ─────────────────────────────────────────────')
+  console.log(`  installed @deepseek-ai/dsh-client-ui-theme@${baseline.pkg.version}`)
+  console.log(`  ${missing.length} token(s) this theme writes no longer exist upstream:`)
+  for (const name of missing) {
+    const candidates = [...known]
+      .filter((other) => !(other in tokens) && longestSharedPrefix(other, name) >= 10)
+      .slice(0, 3)
+    console.log(`    ${name}${candidates.length ? `  →  ${candidates.join(' | ')}` : ''}`)
+  }
+  console.log('  ↳ 先确认改名目标，再改 tools/palette.mjs 的 FAMILIES / TARGETS，然后重跑 palette。')
+  console.log('───────────────────────────────────────────────────────────────\n')
+}
 
 // --------------------------------------------------------------------------
 // 3. report.json describes the current tokens.json, and the gate is clean
@@ -761,6 +786,7 @@ const wiring = [
   ['crossfades theme switches', /function withThemeFade/.test(clientSource) && /startViewTransition/.test(clientSource) && /data-dsh-vt-freeze/.test(clientSource) && /cinnabar-vt-bg/.test(clientSource) && /body\[data-dsh-theme-fade\]/.test(clientSource)],
   ['plays the curtain after styling', /step\("boot entrance", \(\) => playBoot\(ctx\)\)/.test(clientSource)],
   ['remembers the curtain switch', /function writeMotion\(on\)/.test(clientSource) && /writeMotion\(next\)/.test(clientSource)],
+  ['remembers the picture', /function writeBackground\(url\)/.test(clientSource) && /BACKGROUND_KEY/.test(clientSource) && /applyBackgroundImage\(next\)/.test(clientSource)],
 ]
 const wiringFailures = wiring.filter(([, ok]) => !ok).map(([name]) => name)
 check('client half wiring', wiringFailures.length === 0, wiringFailures.join('; ') || wiring.length + ' checks')
@@ -856,6 +882,51 @@ check(
   conversationRootPaintsSurface
     ? 'conversation root defaults to var(--dsw-alias-bg-base)'
     : 'conversation root no longer defaults to the surface — re-check the background layer',
+)
+
+// --------------------------------------------------------------------------
+// 10. Preview freshness, and the documented counts stay honest
+// --------------------------------------------------------------------------
+
+// `preview.png` is the picture in the README. It is drawn from `tokens.json` by
+// `tools/render-preview.mjs`, which also records both hashes in
+// `tools/preview.json`. Comparing them is the difference between "the palette
+// changed" and "the palette changed and the README still shows the old one".
+const previewMetaPath = join(HERE, 'preview.json')
+const previewPngPath = join(ROOT, 'preview.png')
+let previewOk = false
+let previewDetail = 'tools/preview.json missing — run node tools/render-preview.mjs'
+if (existsSync(previewMetaPath) && existsSync(previewPngPath)) {
+  const meta = JSON.parse(readFileSync(previewMetaPath, 'utf8'))
+  const tokensHash = createHash('sha256').update(readFileSync(join(HERE, 'tokens.json'))).digest('hex')
+  const pngHash = createHash('sha256').update(readFileSync(previewPngPath)).digest('hex')
+  previewOk = meta.tokensSha256 === tokensHash && meta.pngSha256 === pngHash
+  previewDetail =
+    meta.tokensSha256 !== tokensHash
+      ? 'preview.png predates the current tokens.json — run node tools/render-preview.mjs'
+      : meta.pngSha256 !== pngHash
+        ? 'preview.png was replaced by hand — re-render it instead'
+        : `${meta.bytes} bytes from ${meta.tokens} tokens`
+}
+check('preview.png is current', previewOk, previewDetail)
+
+// The check count is repeated in prose, and prose rots. Rather than trusting a
+// human to update "60 项" after adding a check, the doc carries a marker that
+// this run has to agree with.
+const DEV_DOC = join(ROOT, 'docs', 'development.md')
+const CHECK_MARKER = /<!--\s*check-count:\s*(\d+)\s*-->/
+const documented = existsSync(DEV_DOC) ? CHECK_MARKER.exec(readFileSync(DEV_DOC, 'utf8')) : null
+// +1 for the check being added on the next line: the marker describes the total
+// this run prints, not the total before this row existed.
+const totalChecks = checks.length + 1
+check(
+  'documented check count matches this run',
+  documented !== null && Number(documented[1]) === totalChecks,
+  documented === null
+    ? 'docs/development.md has no <!-- check-count: N --> marker'
+    : Number(documented[1]) === totalChecks
+      ? `${totalChecks} checks`
+      : `docs say ${documented[1]}, this run ran ${totalChecks} — update the marker`,
 )
 
 // --------------------------------------------------------------------------
