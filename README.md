@@ -74,7 +74,7 @@ npm run live                  # 对着运行中的桌面端核对真实 DOM（�
 | [docs/design.md](docs/design.md) | 每一层做了什么、为什么这样做、实测数字 |
 | [docs/development.md](docs/development.md) | 工具链、重新调色、门禁查什么、真实 DOM 验证 |
 | [docs/limitations.md](docs/limitations.md) | 与基线的差异、已知限制、为什么某些地方没做 |
-| [docs/roadmap.md](docs/roadmap.md) | 后续样式开发计划：为什么现在显得普通、候选方向、分阶段顺序 |
+| [docs/roadmap.md](docs/roadmap.md) | 后续开发计划：真实客户端验收、0.16 发版、升级维护与工具调用行候选 |
 | [docs/release.md](docs/release.md) | 发版前的检查清单 |
 | [CHANGELOG.md](CHANGELOG.md) | 逐版变化 |
 | [NOTICE](NOTICE) | 鲸鱼标记的商标说明 |
