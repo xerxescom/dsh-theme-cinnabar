@@ -112,6 +112,7 @@ const themeSheet = [
   'PROSE_CSS',
   'IDENTITY_CSS',
   'STAMP_CSS',
+  'CODEBLOCK_CSS',
   'PAPER_VARIABLES',
   'PAPER_CSS',
   'DETAILS_CSS',
@@ -164,6 +165,20 @@ ${themeSheet}
      <div style="padding:14px 24px;display:flex;gap:28px"><span>对话</span><span>轨迹</span><span>上下文</span><span>编队</span></div>
      <div data-conversation-scroll data-conversation-session style="flex:1;overflow:auto;display:flex;justify-content:center">
        <div style="width:720px">
+         <div data-chat-turn><div class="_block_kjs70_4" data-code-wrap="false" style="margin:14px 0;border:0.5px solid var(--dsw-alias-border-l1);border-radius:10px;overflow:hidden">
+           <div class="_banner_kjs70_24" data-code-block-banner style="background:var(--dsw-alias-markdown-code-block-banner);display:flex;justify-content:space-between;align-items:center;padding:9px 14px;gap:12px">
+             <div style="display:flex;gap:8px;align-items:center"><span>ts</span><span style="color:var(--dsw-alias-label-tertiary);font-size:11px">gate.mjs</span></div>
+             <div style="display:flex;gap:10px;font-size:11px;color:var(--dsw-alias-label-tertiary)"><button style="all:unset;cursor:pointer">复制</button><button style="all:unset;cursor:pointer">换行</button></div>
+           </div>
+           <pre style="margin:0;padding:14px 16px;background:var(--shiki-background);color:var(--shiki-foreground);font-family:var(--ds-font-family-code);font-size:12px;line-height:20px"><code>const ok = contrast(fg, bg) >= 4.5</code></pre>
+         </div></div>
+         <div data-chat-turn><div class="_block_kjs70_4" data-code-wrap="false" style="margin:14px 0;border:0.5px solid var(--dsw-alias-border-l1);border-radius:10px;overflow:hidden">
+           <div class="_banner_kjs70_24" data-code-block-banner style="background:var(--dsw-alias-markdown-code-block-banner);display:flex;justify-content:space-between;align-items:center;padding:9px 14px;gap:12px">
+             <div style="display:flex;gap:8px;align-items:center"><span>ts</span><span style="color:var(--dsw-alias-label-tertiary);font-size:11px">聚焦/悬停时（操作出现）</span></div>
+             <div style="display:flex;gap:10px;font-size:11px;color:var(--dsw-alias-label-tertiary)"><button autofocus style="all:unset;cursor:pointer">复制</button><button style="all:unset;cursor:pointer">换行</button></div>
+           </div>
+           <pre style="margin:0;padding:14px 16px;background:var(--shiki-background);color:var(--shiki-foreground);font-family:var(--ds-font-family-code);font-size:12px;line-height:20px"><code>const ok = contrast(fg, bg) >= 4.5</code></pre>
+         </div></div>
          <div data-chat-turn><div style="display:flex;justify-content:flex-end"><div class="_bubble_1sgyj_1" data-message-bubble data-text-interaction-source>这张图用来检查纸张、玻璃和正文的实际观感。</div></div></div>
          ${turn('助手', '这一段是回答正文，用来观察行高、字重与底色层次是否读得舒服。')}
          ${richTurn()}

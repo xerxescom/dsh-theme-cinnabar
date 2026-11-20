@@ -27,6 +27,7 @@ import { GLASS, GLASS_LIGHT, GLASS_WORST_CASE, GLASS_WORST_CASE_LIGHT, glassCss 
 import { DETAILS, detailsCss } from './details.mjs'
 import { identityCss } from './identity.mjs'
 import { stampCss } from './stamp.mjs'
+import { codeblockCss } from './codeblock.mjs'
 import { deriveAccess, gate, generate } from './palette.mjs'
 import { PAPER, derivePaper, paperCss, paperVariables } from './paper.mjs'
 import { deriveProse, proseCss, proseVariables } from './prose.mjs'
@@ -219,6 +220,7 @@ check(
       ? lightEmbedded.size + ' light + ' + darkEmbedded.size + ' dark'
       : 'light missing ' + missingLight.length + ', dark missing ' + missingDark.length + ', extra ' + (extraLight.length + extraDark.length),
 )
+
 
 // --------------------------------------------------------------------------
 // 6. Client wiring
@@ -607,7 +609,7 @@ check(
       : 'stale: run node tools/build-client.mjs',
 )
 
-const stampWired = /IDENTITY_CSS \+ STAMP_CSS \+ PAPER_VARIABLES/.test(clientSource)
+const stampWired = /IDENTITY_CSS \+ STAMP_CSS \+ CODEBLOCK_CSS/.test(clientSource)
 check(
   'state stamps ship in the injected stylesheet',
   stampWired,
@@ -626,6 +628,45 @@ check(
     ? `reaches outside a message row: ${stampLeaks[0]}`
     : `${stampRules.length} rules, kinds: ${stampKinds.join(', ')}`,
 )
+
+// --------------------------------------------------------------------------
+// 5e-sedies. Code-block banner
+// --------------------------------------------------------------------------
+const codeblockSource = codeblockCss()
+const embeddedCodeblock = /const CODEBLOCK_CSS = `([\s\S]*?)`;/.exec(clientSource)?.[1]
+check(
+  'code-block layer matches its generator',
+  embeddedCodeblock !== undefined && normalise(embeddedCodeblock) === normalise(codeblockSource),
+  embeddedCodeblock === undefined
+    ? 'CODEBLOCK_CSS template literal not found in lib/client.js'
+    : normalise(embeddedCodeblock) === normalise(codeblockSource)
+      ? `${codeblockSource.length} bytes of stationery`
+      : 'stale: run node tools/build-client.mjs',
+)
+
+const codeblockWired = /IDENTITY_CSS \+ STAMP_CSS \+ CODEBLOCK_CSS/.test(clientSource)
+check(
+  'code-block layer ships in the injected stylesheet',
+  codeblockWired,
+  codeblockWired ? 'same <style>, same cleanup path' : 'CODEBLOCK_CSS is defined but never injected',
+)
+
+const codeblockRules = [...codeblockSource.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)]
+  .map((match) => match[1].trim())
+  .filter((selector) => selector.length > 0 && !selector.startsWith('@'))
+const codeblockLeaks = codeblockRules.filter(
+  (selector) => !selector.startsWith('body [data-chat-turn]') || !/data-code-block-banner/.test(selector),
+)
+check(
+  'code-block layer only addresses the banner inside a message',
+  codeblockLeaks.length === 0,
+  codeblockLeaks.length === 0
+    ? `${codeblockRules.length} rules, all on [data-code-block-banner]`
+    : `unexpected: ${codeblockLeaks[0]}`,
+)
+
+// --------------------------------------------------------------------------
+// 5e-sedies. Code-block banner
 
 // --------------------------------------------------------------------------
 // 5e. Paper grain and warm elevation
@@ -661,7 +702,7 @@ check(
   embeddedPaperVars === null ? 'PAPER_VARIABLES not found' : embeddedPaperVars === paperVariables(derivePaper(tokens)) ? 'derived variables are byte-identical to tools/paper.mjs' : 'stale: run node tools/build-client.mjs',
 )
 
-const paperWired = /IDENTITY_CSS \+ STAMP_CSS \+ PAPER_VARIABLES \+ PAPER_CSS/.test(clientSource)
+const paperWired = /STAMP_CSS \+ CODEBLOCK_CSS \+ PAPER_VARIABLES \+ PAPER_CSS/.test(clientSource)
 check(
   'paper layer ships in the injected stylesheet',
   paperWired,
