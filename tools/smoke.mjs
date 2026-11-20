@@ -311,6 +311,11 @@ verify(
   'scrollbar pointer states and control accents are in the same <style>',
 )
 verify(
+  'ships the sidebar pane in that stylesheet',
+  freshStyle.textContent.includes("[data-slot='sidebar']") && freshStyle.textContent.includes('--dsw-specific-sidebar-fill'),
+  'the column joins the picture wash at a gated alpha',
+)
+verify(
   'ships the accessibility layer in that stylesheet',
   freshStyle.textContent.includes('prefers-contrast: more') && freshStyle.textContent.includes('--cinnabar-hc-label-secondary'),
   'contrast mapping and its derived variables are in the same <style>',

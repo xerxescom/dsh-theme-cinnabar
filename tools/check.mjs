@@ -21,7 +21,7 @@ import { createHash } from 'node:crypto'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readBaseline, readClientBundle } from './baseline.mjs'
-import { contrast, isColor, parseColor, toOklch } from './color.mjs'
+import { contrast, composite, isColor, parseColor, toOklch } from './color.mjs'
 import { accessCss, accessVariables } from './access.mjs'
 import { GLASS, GLASS_LIGHT, GLASS_WORST_CASE, GLASS_WORST_CASE_LIGHT, glassCss } from './glass.mjs'
 import { DETAILS, detailsCss } from './details.mjs'
@@ -461,6 +461,64 @@ check(
   !reimplementsMenus,
   reimplementsMenus ? 'glass must not restate the design system\'s menu material' : 'composer only; menus keep the host material',
 )
+
+// --------------------------------------------------------------------------
+// 5c-bis. The sidebar joins the picture's wash
+// --------------------------------------------------------------------------
+// With a picture on, the sidebar column stops being an opaque slab: it takes the
+// same fill at a reduced alpha so the photo continues behind it. That alpha is a
+// readability decision, not a taste one, so it is re-measured here against the
+// worst backdrop the picture can produce — pure black or pure white behind the
+// surface wash.
+
+// The motion sheet is embedded as a JSON string (escaped newlines), so it is
+// parsed once here rather than pattern-matched against backslash-n.
+const embeddedMotion = /const MOTION_CSS = ("(?:[^"\\]|\\.)*");/.exec(clientSource)?.[1]
+const motionCssText = embeddedMotion === undefined ? '' : JSON.parse(embeddedMotion)
+
+const sidebarRule = /body\[data-dsh-cinnabar-bg\] \[data-slot='sidebar'\] > \*\s*\{([^}]*)\}/.exec(motionCssText)
+const sidebarAlpha = sidebarRule === null ? Number.NaN : Number(/(\d+)%/.exec(sidebarRule[1].split('--dsw-specific-sidebar-fill)')[1] ?? '')?.[1])
+const sidebarGlassRows = []
+if (Number.isFinite(sidebarAlpha)) {
+  for (const mode of ['light', 'dark']) {
+    const surface = parseColor(tokens['--dsw-alias-bg-base'][mode])
+    const fill = parseColor(tokens['--dsw-specific-sidebar-fill'][mode])
+    for (const photo of ['#000000', '#ffffff']) {
+      const wash = mode === 'light' ? report.overlay.light : report.overlay.dark
+      const washed = composite([...surface.slice(0, 3), wash], parseColor(photo))
+      const pane = composite([...fill.slice(0, 3), sidebarAlpha / 100], washed)
+      for (const [fgToken, floor] of [
+        ['--dsw-alias-label-primary', 7.0],
+        ['--dsw-alias-label-secondary', 4.5],
+      ]) {
+        sidebarGlassRows.push({
+          pair: `${mode} ${fgToken.replace('--dsw-alias-', '')} over ${photo}`,
+          ratio: contrast(parseColor(tokens[fgToken][mode]), pane),
+          floor,
+        })
+      }
+    }
+  }
+}
+const sidebarGlassBroken = sidebarGlassRows.filter((row) => row.ratio < row.floor)
+check(
+  'sidebar glass keeps the picture and the text',
+  Number.isFinite(sidebarAlpha) && sidebarAlpha < 100 && sidebarGlassRows.length === 8 && sidebarGlassBroken.length === 0,
+  !Number.isFinite(sidebarAlpha)
+    ? "no [data-dsh-cinnabar-bg] [data-slot='sidebar'] > * rule with a fill percentage"
+    : sidebarGlassBroken.length === 0
+      ? `${sidebarAlpha}% fill, all 8 rows pass (weakest ${Math.min(...sidebarGlassRows.map((row) => row.ratio)).toFixed(2)}:1)`
+      : sidebarGlassBroken.map((row) => `${row.pair} ${row.ratio.toFixed(2)}:1`).join(', '),
+)
+
+const sidebarExits = /prefers-reduced-transparency:\s*reduce[\s\S]{0,400}?data-slot='sidebar'/.test(motionCssText)
+  && /@supports not \(\(backdrop-filter[^{]*\{[\s\S]{0,400}?data-slot='sidebar'/.test(motionCssText)
+check(
+  'sidebar glass steps aside when blur or transparency is unavailable',
+  sidebarExits,
+  sidebarExits ? 'solid fill under reduced transparency and without backdrop-filter' : 'a translucent column needs both exits',
+)
+
 
 // --------------------------------------------------------------------------
 // 5d. Reading surface

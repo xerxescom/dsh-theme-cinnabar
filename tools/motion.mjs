@@ -249,6 +249,39 @@ body[data-dsh-cinnabar-bg] [data-chat-turn] {
   background-color: transparent;
 }
 
+/* The sidebar column paints its own fill (--dsw-specific-sidebar-fill), so with
+   a picture on, the photo would stop dead at its edge. The column joins the
+   wash instead: same fill at 72%, blurred, so the picture continues behind it
+   rather than starting at a seam.
+
+   Scoped to the picture frame on purpose. With no picture the host fill is
+   untouched — this is not a permanent reskin of the sidebar, it is the picture
+   layer being consistent with itself.
+
+   The selector is the slot anchor's only child, because the column's own class
+   is a CSS Module hash. div[data-slot="sidebar"] is display:contents, so that
+   child IS the column (dsh-client-ui-sidebar's SidebarRoot). */
+body[data-dsh-cinnabar-bg] [data-slot='sidebar'] > * {
+  background-color: color-mix(in srgb, var(--dsw-specific-sidebar-fill) 72%, transparent);
+  backdrop-filter: blur(18px) saturate(120%);
+}
+
+/* Same two exits as the composer's material: an engine without backdrop-filter
+   gets the opaque fill back, and a user who asked for less transparency gets it
+   back everywhere. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  body[data-dsh-cinnabar-bg] [data-slot='sidebar'] > * {
+    background-color: var(--dsw-specific-sidebar-fill);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  body[data-dsh-cinnabar-bg] [data-slot='sidebar'] > * {
+    background-color: var(--dsw-specific-sidebar-fill);
+    backdrop-filter: none;
+  }
+}
+
 /* ---- motion ------------------------------------------------------------- */
 @media (prefers-reduced-motion: no-preference) {
   @keyframes cinnabar-fade-in {

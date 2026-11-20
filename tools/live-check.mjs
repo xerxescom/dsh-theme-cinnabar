@@ -205,6 +205,17 @@ function probeSource(expect) {
     add('纸纹是内联 SVG', image.startsWith('url("data:image/svg+xml'), image.slice(0, 48) || '(none)')
   }
 
+  // 4b. The sidebar column joins the picture's wash — and only when there is one.
+  const column = document.querySelector("[data-slot='sidebar'] > *")
+  if (column === null) {
+    add('侧栏列', false, "找不到 [data-slot='sidebar'] > *（锚点结构可能变了）")
+  } else {
+    const filter = getComputedStyle(column).backdropFilter
+    const picture = body.hasAttribute('data-dsh-cinnabar-bg')
+    const expected = picture ? 'blur(18px) saturate(1.2)' : 'none'
+    add('侧栏只在有图时铺材质', filter === expected, filter + '，期望 ' + expected + (picture ? '（已开启背景图）' : '（未开启背景图）'))
+  }
+
   // 5. Warm elevation.
   const shadow = getComputedStyle(body).getPropertyValue('--cinnabar-shadow-panel').trim()
   add('暖阴影已接管', shadow.includes('var(--dsw-elevation-stroke)'), shadow || '(none)')

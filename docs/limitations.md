@@ -43,21 +43,12 @@
 - **背景图存在 `localStorage`，不在 DSH 的设置文档里。** 设置行能填地址、能清除、重启后还在，
   但它是本地偏好而不是 DSH 的配置项：换一台机器要重填，也不随 profile 同步。做成设置文档项
   需要先确认 DSH 对字符串型设置的读取接口（现在只用到 `light`/`dark`/`system` 这个枚举）。
-- **侧栏玻璃仍然没做。** 运行时槽位目录里有 `sidebar`（single、root 作用域），它在 DOM 里渲染成
-  `div[data-slot="sidebar"]`，而那个锚点是 `display: contents` 的空壳；真正的列是它的子元素
-  （`dsh-client-ui-sidebar` 里的 `SidebarRoot`，哈希类名，填充走 `--dsw-specific-sidebar-fill`）。
-  `[data-slot="sidebar"] > *` 能选中它，但还有两件没法在静态分析里确认：一是那一列自己的
-  滚动容器和 `footArea` 怎么嵌套（玻璃铺错会整列糊一层），二是它作为抽屉时带 `role="dialog"`，
-  与设置弹窗的 `role=dialog` 撞在同一条选择器语义上。做之前先在控制台跑：
-
-  ```js
-  const col = document.querySelector('[data-slot="sidebar"] > *')
-  getComputedStyle(col).backgroundColor + ' / ' + getComputedStyle(col).overflow
-  ```
-
-  看它是不是 `--dsw-specific-sidebar-fill`、以及 `overflow` 是否已经是 `hidden`，再决定。
-- **设置弹窗也没有材质。** `role=dialog` 在 DSH 里既可能是侧面板也可能是全屏遮罩（侧栏抽屉本身就
-  是 `role=dialog`），猜错的代价是整页糊一层；等有确定性的钩子再加。
+- **侧栏玻璃只在开启背景图时出场。** 没有背景图时侧栏仍是宿主那一层不透明的
+  `--dsw-specific-sidebar-fill`：那是设计系统的层级差（侧栏本来就比纸面深一档），
+  把它改成半透明会抹平这层关系。伪元素与 `role` 都没有用到，落点是 `[data-slot='sidebar'] > *`
+  ——只在槽位锚点结构变的时候才会失效。
+- **设置弹窗仍然没有材质。** `role=dialog` 在 DSH 里既可能是侧面板也可能是全屏遮罩
+  （侧栏抽屉本身就是 `role=dialog`），猜错的代价是整页糊一层；等有确定性的钩子再加。
 - **系统跟随的切换没有交叉淡入。** 交叉淡入挂在 `setTheme`（用户主动写偏好）上；系统
   配色翻转走的是 `publish()`，到我们手里时已经画完了。宿主若把 `setTheme` 设成不可写，
   包装会安静退回无过渡切换，不影响功能。
