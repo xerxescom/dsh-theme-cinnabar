@@ -133,6 +133,18 @@ node tools/live-check.mjs --url ws://127.0.0.1:9222/devtools/page/<id>
 `2` 连不上调试端口（客户端没开着调试端口，不是仓库的问题）。
 Node 22+ 才有内置 `WebSocket`，更低版本会明确报出来。
 
+**两条来自第一次真机运行的教训。**
+
+1. **边框宽度按设备像素取整。** Chromium 会把边框落到整数设备像素；2px 的批注线在
+   `devicePixelRatio` 1.75 的屏上实测是 `1.71429px`（3 个设备像素）。这是渲染结果，
+   不是设计偏差，所以探针按「一个设备像素内」判定，而不是比字符串。
+2. **自定义属性里的 `var()` 会被提前解析。** `--cinnabar-shadow-panel` 写作
+   `var(--dsw-elevation-stroke), 0 3px 8px …`，但页面读到的 computed value 里已经换成宿主
+   解析后的描边值（`0 0 0 .5px #fff3, …`）。探针不能找字面量 `var(...)`，而是拿
+   `derivePaper()` 派生出的两段墨色模糊层去比对结尾。
+
+这两条都只在真实客户端里暴露：`new Script` 只证明探针能编译，不证明它问对了问题。
+
 ### 重新调色
 
 改 `tools/palette.mjs` 顶部的常量，然后重跑 `palette` + `build:client`：

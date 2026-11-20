@@ -35,6 +35,7 @@ import { Script } from 'node:vm'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { GLASS, GLASS_LIGHT } from './glass.mjs'
+import { derivePaper } from './paper.mjs'
 import { IDENTITY } from './identity.mjs'
 import { STAMP } from './stamp.mjs'
 import { CODEBLOCK } from './codeblock.mjs'
@@ -45,6 +46,13 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 
 const { tokens } = JSON.parse(readFileSync(join(HERE, 'tokens.json'), 'utf8'))
 const report = JSON.parse(readFileSync(join(HERE, 'report.json'), 'utf8'))
+
+// The warm elevation as the page ends up rendering it. A custom property that
+// references `var(--dsw-elevation-stroke)` is substituted at computed-value
+// time, so the live value carries the host's resolved hairline instead of the
+// literal `var(...)`; the theme's own two blur passes are what we compare.
+const paper = derivePaper(tokens)
+const shadowLayers = (mode) => paper[mode].shadows.panel.replace(/^var\(--dsw-elevation-stroke\),\s*/, '')
 
 // ---------------------------------------------------------------------------
 // What the page should look like, taken from the artefacts rather than typed in
@@ -64,6 +72,10 @@ const EXPECT = {
     dark: tokens['--dsw-alias-state-business-primary'].dark,
   },
   prose: report.prose,
+  paperPanel: {
+    light: shadowLayers('light'),
+    dark: shadowLayers('dark'),
+  },
   glass: {
     // The recipe as CSS serialises it: what `getComputedStyle().backdropFilter`
     // returns for the composer card.
@@ -186,7 +198,8 @@ function probeSource(expect) {
   const body = document.body
   const dark = body.hasAttribute('data-ds-dark-theme')
   const mode = dark ? 'dark' : 'light'
-  pass('正在运行的配色', mode)
+  const dpr = window.devicePixelRatio || 1
+  pass('正在运行的配色', mode + ' · DPR ' + dpr)
 
   const hexToRgb = (hex) => {
     const h = hex.replace('#', '')
@@ -241,10 +254,11 @@ function probeSource(expect) {
       : fail('纸纹是内联 SVG', image.slice(0, 48) || '(none)')
   }
 
-  // 5. Warm elevation.
+  // 5. Warm elevation. The host's hairline resolves to its own colour, so the
+  // theme's contribution is the two blur passes at the end of the value.
   const shadow = getComputedStyle(body).getPropertyValue('--cinnabar-shadow-panel').trim()
-  shadow.includes('var(--dsw-elevation-stroke)')
-    ? pass('暖阴影已接管', shadow)
+  shadow.endsWith(expect.paperPanel[mode])
+    ? pass('暖阴影已接管', '两段墨色模糊层与生成器一致')
     : fail('暖阴影已接管', shadow || '(none)')
 
   // 6. The entrance animation cleaned up after itself.
@@ -273,7 +287,13 @@ function probeSource(expect) {
     } else {
       const ts = getComputedStyle(turn)
       const before = getComputedStyle(turn, '::before').content
-      if (ts.borderLeftWidth !== expect.identity.rulePx + 'px') problems.push('左侧线宽 ' + ts.borderLeftWidth)
+      // Chromium floors border widths to whole device pixels, so at DPR 1.75 a
+      // 2px rule measures 1.71429px (3 device pixels). One device pixel of
+      // tolerance separates "rendered thinner" from "the rule is wrong".
+      const usedBorder = parseFloat(ts.borderLeftWidth)
+      if (!(Math.abs(usedBorder - expect.identity.rulePx) <= 1 / dpr + 1e-6)) {
+        problems.push('左侧线宽 ' + ts.borderLeftWidth + '（设计 ' + expect.identity.rulePx + 'px，DPR ' + dpr + '）')
+      }
       if (ts.borderLeftColor !== hexToRgb(expect.prose[mode].quoteRule)) problems.push('左侧线色 ' + ts.borderLeftColor)
       if (before !== 'none') problems.push('::before 仍在渲染 ' + before)
     }
