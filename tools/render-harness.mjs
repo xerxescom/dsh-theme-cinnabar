@@ -47,7 +47,9 @@ const opt = (name, fallback) => {
 const modes = opt('mode') === undefined ? ['light', 'dark'] : [opt('mode')]
 const width = Number(opt('width', 1600))
 const height = Number(opt('height', 1000))
-const optionsMode = args.includes('--options')
+const optionsArg = args.indexOf('--options')
+const optionsKind = optionsArg >= 0 ? (args[optionsArg + 1] && !args[optionsArg + 1].startsWith('--') ? args[optionsArg + 1] : 'messages') : null
+const optionsMode = optionsKind !== null
 
 // ---------------------------------------------------------------------------
 // Host CSS — the real thing, out of the installed asar
@@ -181,14 +183,19 @@ ${themeSheet}
 // Option boards — two design candidates, same conversation, side by side
 // ---------------------------------------------------------------------------
 
-const { MESSAGE_OPTIONS } = await import('./message-options.mjs')
+const OPTION_BOARDS = {
+  messages: (await import('./message-options.mjs')).MESSAGE_OPTIONS,
+  code: (await import('./code-options.mjs')).CODE_OPTIONS,
+}
+const board = optionsMode ? OPTION_BOARDS[optionsKind] : undefined
+if (optionsMode && board === undefined) throw new Error(`--options ${optionsKind}: expected one of ${Object.keys(OPTION_BOARDS).join(', ')}`)
 
 const optionsPage = (mode) => `<!doctype html><html lang="zh" data-windows-titlebar data-platform="win32"><head><meta charset="utf-8"><style>
 ${hostSheets.join('\n')}
 ${pageCss}
 ${palette(mode)}
 ${themeSheet}
-${MESSAGE_OPTIONS.map((o) => o.css).join('\n')}
+${board.map((o) => o.css).join('\n')}
 body { background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary);
        font-family: var(--dsh-font-family-text-default); }
 .cx-board { width: 760px; margin: 0 auto; padding: 28px 0 8px; }
@@ -200,7 +207,7 @@ body { background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primar
 </style></head>
 <body ${mode === 'dark' ? 'data-ds-dark-theme' : ''}>
 <div id="root"><div class="cx-board">
-${MESSAGE_OPTIONS.map(
+${board.map(
   (o) => `<section class="cx-band">
   <div class="cx-title">${o.label}</div>
   <div class="cx-note-line">${o.note}</div>
@@ -224,7 +231,7 @@ mkdirSync(OUT_DIR, { recursive: true })
 
 const written = []
 for (const mode of modes) {
-  const name = optionsMode ? `options-${mode}` : mode
+  const name = optionsMode ? `options-${optionsKind}-${mode}` : mode
   const htmlPath = join(OUT_DIR, `${name}.html`)
   const pngPath = join(OUT_DIR, `${name}.png`)
   writeFileSync(htmlPath, optionsMode ? optionsPage(mode) : page(mode))
