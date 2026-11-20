@@ -23,7 +23,6 @@ import { accessCss, accessVariables } from './access.mjs'
 import { detailsCss } from './details.mjs'
 import { glassCss } from './glass.mjs'
 import { identityCss } from './identity.mjs'
-import { letterheadCss } from './letterhead.mjs'
 import { motionCss, motionVariables } from './motion.mjs'
 import { derivePaper, paperCss, paperVariables } from './paper.mjs'
 import { proseCss, proseVariables } from './prose.mjs'
@@ -90,7 +89,6 @@ const values = {
   __PROSE_CSS__: template(proseCss(), 'reading-surface CSS'),
   __IDENTITY_CSS__: template(identityCss(), 'message-identity CSS'),
   __STAMP_CSS__: template(stampCss(), 'state-stamp CSS'),
-  __LETTERHEAD_CSS__: template(letterheadCss(), 'composer-letterhead CSS'),
   __PAPER_VARIABLES__: q(paperVariables(derivePaper(tokens))),
   __PAPER_CSS__: template(paperCss(), 'paper CSS'),
   __DETAILS_CSS__: template(detailsCss(), 'details CSS'),

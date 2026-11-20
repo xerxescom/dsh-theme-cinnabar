@@ -27,7 +27,6 @@ import { GLASS, GLASS_LIGHT, GLASS_WORST_CASE, GLASS_WORST_CASE_LIGHT, glassCss 
 import { DETAILS, detailsCss } from './details.mjs'
 import { identityCss } from './identity.mjs'
 import { stampCss } from './stamp.mjs'
-import { letterheadCss } from './letterhead.mjs'
 import { deriveAccess, gate, generate } from './palette.mjs'
 import { PAPER, derivePaper, paperCss, paperVariables } from './paper.mjs'
 import { deriveProse, proseCss, proseVariables } from './prose.mjs'
@@ -608,7 +607,7 @@ check(
       : 'stale: run node tools/build-client.mjs',
 )
 
-const stampWired = /IDENTITY_CSS \+ STAMP_CSS \+ LETTERHEAD_CSS/.test(clientSource)
+const stampWired = /IDENTITY_CSS \+ STAMP_CSS \+ PAPER_VARIABLES/.test(clientSource)
 check(
   'state stamps ship in the injected stylesheet',
   stampWired,
@@ -626,47 +625,6 @@ check(
   stampLeaks.length > 0
     ? `reaches outside a message row: ${stampLeaks[0]}`
     : `${stampRules.length} rules, kinds: ${stampKinds.join(', ')}`,
-)
-
-// --------------------------------------------------------------------------
-// 5e-quinquies. Composer letterhead
-// --------------------------------------------------------------------------
-const letterheadSource = letterheadCss()
-const embeddedLetterhead = /const LETTERHEAD_CSS = `([\s\S]*?)`;/.exec(clientSource)?.[1]
-check(
-  'composer letterhead matches its generator',
-  embeddedLetterhead !== undefined && normalise(embeddedLetterhead) === normalise(letterheadSource),
-  embeddedLetterhead === undefined
-    ? 'LETTERHEAD_CSS template literal not found in lib/client.js'
-    : normalise(embeddedLetterhead) === normalise(letterheadSource)
-      ? `${letterheadSource.length} bytes of paper rule`
-      : 'stale: run node tools/build-client.mjs',
-)
-
-const letterheadWired = /IDENTITY_CSS \+ STAMP_CSS \+ LETTERHEAD_CSS/.test(clientSource)
-check(
-  'composer letterhead ships in the injected stylesheet',
-  letterheadWired,
-  letterheadWired ? 'same <style>, same cleanup path' : 'LETTERHEAD_CSS is defined but never injected',
-)
-
-// The glass layer paints the composer rim on ::before with a mask-composite, and
-// the theme must not add layout to a surface the caret measures.
-const letterheadRules = [...letterheadSource.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)]
-  .map((match) => match[1].trim())
-  .filter((selector) => selector.length > 0 && !selector.startsWith('@'))
-const letterheadLeaks = letterheadRules.filter(
-  (selector) =>
-    !selector.startsWith('body [data-composer-card]') ||
-    /::before/.test(selector) ||
-    /\b(margin|padding|height)\s*:/.test(letterheadSource),
-)
-check(
-  'composer letterhead rides ::after without touching layout',
-  letterheadLeaks.length === 0,
-  letterheadLeaks.length === 0
-    ? `${letterheadRules.length} rules, ::after only`
-    : `unexpected: ${letterheadLeaks[0]}`,
 )
 
 // --------------------------------------------------------------------------
@@ -703,7 +661,7 @@ check(
   embeddedPaperVars === null ? 'PAPER_VARIABLES not found' : embeddedPaperVars === paperVariables(derivePaper(tokens)) ? 'derived variables are byte-identical to tools/paper.mjs' : 'stale: run node tools/build-client.mjs',
 )
 
-const paperWired = /STAMP_CSS \+ LETTERHEAD_CSS \+ PAPER_VARIABLES \+ PAPER_CSS/.test(clientSource)
+const paperWired = /IDENTITY_CSS \+ STAMP_CSS \+ PAPER_VARIABLES \+ PAPER_CSS/.test(clientSource)
 check(
   'paper layer ships in the injected stylesheet',
   paperWired,
