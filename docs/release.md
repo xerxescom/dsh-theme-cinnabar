@@ -20,7 +20,10 @@ npm run verify        # hygiene → palette → build:client → hygiene → pre
 - [ ] `tools/preview.json` 与当前 `tokens.json` 哈希一致（`check.mjs` 的 "preview.png is current"）
 - [ ] `preview.html` / `preview.png` 都重绘过（`verify` 会自动重绘，别手工改图）
 
-## 3. 真实客户端
+## 3. 真实客户端（桌面端 desktop profile）
+
+浏览器里的 Web GUI 不作为验收对象：它跑的是 `web` profile，没有安装本主题。
+
 
 ```sh
 "DeepSeek Harness.exe" --remote-debugging-port=9222

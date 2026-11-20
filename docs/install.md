@@ -2,13 +2,21 @@
 
 装到哪个 profile、怎么确认生效、怎么切深浅。设计取舍见 [design.md](design.md)。
 
-## 安装
+## 唯一的目标：`desktop` profile
 
-> **先确认目标 profile。** 桌面客户端（Electron）读的是 `desktop`，CLI 默认的 `web` 是另一套。
-> 装错 profile 的症状很难查：服务端完全正常（层栈、软链、patch 全对），但界面毫无变化。
->
-> 下文用 `<检出目录>` 指代本地检出。本机当前是 `E:\github_own\dsh-theme-inkstone`
-> （目录名可以随时改成 `dsh-theme-cinnabar`，包 id 只认 `package.json`）。
+**本项目只以桌面端（Electron）的 `desktop` profile 为准。** 这不是偏好，是约定：
+
+- 视觉验收、渲染截图、`tools/live-check.mjs` 的调试端口，全都对着桌面端做；
+- **不要装进 `web` profile**，也不要用浏览器里的 GUI 判断效果——那里没有这个主题，
+  看到的是 DSH 原生外观，很容易误判成"改了没生效"；
+- 桌面端每次都要**重启**才读新 bundle（`lib/client.js`），运行时不会重读。
+
+装错 profile 的症状很难查：服务端完全正常（层栈、软链、patch 全对），但界面毫无变化。
+
+下文用 `<检出目录>` 指代本地检出。本机当前是 `E:\github_own\dsh-theme-inkstone`
+（目录名可以随时改成 `dsh-theme-cinnabar`，包 id 只认 `package.json`）。
+
+## 安装
 
 **桌面端（`desktop` profile）**——该 profile 被 Electron 独占，CLI 会直接拒绝：
 
@@ -31,7 +39,7 @@ dsh plugin --profile desktop add <检出目录>
 （`hoisted` 模式下会清空整个目录），这个 profile 装着几十个插件，重装失败会导致客户端
 起不来——而本地链接根本不需要重装，软链一步就够了。
 
-**命令行 profile（`web`）**：
+**命令行 profile（`web`）——不是本项目的目标，仅作说明**：
 
 ```sh
 dsh plugin --profile web add <检出目录>

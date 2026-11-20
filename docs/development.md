@@ -105,6 +105,8 @@ node tools/render-harness.mjs --mode dark --width 1440 --height 900
 
 ### 真实 DOM 验证
 
+验证一律对着 **桌面端（`desktop` profile）** 做；浏览器里的 Web GUI 没装本主题，不在验收范围内。
+
 `check.mjs` 证明磁盘上的产物自洽，`smoke.mjs` 证明 bundle 在桩宿主里能跑；两者都不证明
 **屏幕上那一眼**：配色有没有真的落上去、玻璃配方是不是现场这一套、阅读面有没有画出来。
 以前这靠把四段代码贴进控制台人工看，现在交给 `tools/live-check.mjs`。

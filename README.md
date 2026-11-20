@@ -42,15 +42,21 @@ DeepSeek Harness Web 客户端的主题插件。配色方向是**暖墨加一点
 为什么不用第三方主题 id、为什么玻璃不碰菜单、为什么深色引用块是"收墨"而不是"洗色"，
 都在 [docs/design.md](docs/design.md) 里逐条写了理由和实测数字。
 
+## 目标平台
+
+**只支持桌面端（Electron）的 `desktop` profile。** 浏览器里的 Web GUI 读的是另一套 profile
+（`web`），本项目不装进去；在那里看永远是 DSH 原生外观，不能用来判断效果。
+桌面端启动时才读 bundle，所以改完要重启客户端。
+详见 [docs/install.md](docs/install.md#唯一的目标desktop-profile)。
+
 ## 快速开始
 
 ```sh
 # 装进桌面端 profile（手工改清单 + 软链，不要跑 pnpm install）
 # 步骤和坑见 docs/install.md
-node tools/check.mjs          # 62 项产物检查
-node tools/smoke.mjs          # 44 项运行时冒烟
-npm run verify                # 调色 → 构建 → 预览 → 两项检查
-node tools/live-check.mjs     # 对着运行中的客户端验证真实 DOM（需调试端口）
+npm run verify                # 卫生检查 → 调色 → 构建 → 预览 → 产物检查 → 冒烟
+npm run render                # 出浅/深两张渲染图，不启动客户端也能看观感
+npm run live                  # 对着运行中的桌面端核对真实 DOM（需调试端口）
 ```
 
 装好之后确认生效，以及怎么切深浅：见 [docs/install.md](docs/install.md)。
