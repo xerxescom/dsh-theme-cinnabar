@@ -24,6 +24,7 @@
   },
   "files": [
     "lib",
+    "src",
     "cordis.patch.yml",
     "README.md",
     "CHANGELOG.md",
@@ -62,7 +63,9 @@
     "check": "node tools/check.mjs",
     "smoke": "node tools/smoke.mjs",
     "live": "node tools/live-check.mjs",
-    "verify": "node tools/palette.mjs && node tools/build-client.mjs && node tools/preview.mjs && node tools/render-preview.mjs && node tools/check.mjs && node tools/smoke.mjs"
+    "verify": "node tools/syntax.mjs && node tools/palette.mjs && node tools/build-client.mjs && node tools/syntax.mjs && node tools/preview.mjs && node tools/render-preview.mjs && node tools/check.mjs && node tools/smoke.mjs",
+    "hygiene": "node tools/syntax.mjs",
+    "render": "node tools/render-harness.mjs"
   },
   "repository": {
     "type": "git",

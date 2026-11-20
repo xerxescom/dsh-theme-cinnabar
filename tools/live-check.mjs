@@ -21,6 +21,7 @@
  * client is not running with a debug port — not a repository problem).
  */
 import { readFileSync } from 'node:fs'
+import { Script } from 'node:vm'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { GLASS, GLASS_LIGHT } from './glass.mjs'
@@ -58,11 +59,12 @@ const EXPECT = {
 // ---------------------------------------------------------------------------
 
 function parseArgs(argv) {
-  const out = { port: Number(process.env.DSH_CDP_PORT ?? 9222), url: process.env.DSH_CDP_URL ?? null }
+  const out = { port: Number(process.env.DSH_CDP_PORT ?? 9222), url: process.env.DSH_CDP_URL ?? null, checkOnly: false }
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
     if (arg === '--port') out.port = Number(argv[++i])
     else if (arg === '--url') out.url = argv[++i]
+    else if (arg === '--check-only') out.checkOnly = true
     else if (arg === '--help' || arg === '-h') out.help = true
   }
   return out
@@ -228,6 +230,23 @@ function probeSource(expect) {
 const args = parseArgs(process.argv.slice(2))
 if (args.help) {
   usage()
+  process.exit(0)
+}
+
+// The probes are a string evaluated in the page, so a typo inside them would
+// only surface once a client is connected — the worst time to find out. Compile
+// it here: `--check-only` (and every real run) refuses to proceed otherwise.
+const probeText = probeSource(EXPECT)
+try {
+  new Script(probeText, { filename: 'live-probes.js' })
+} catch (error) {
+  console.error('探针源码自己就有语法错误（还没连客户端）：')
+  console.error(`  ${error.message}`)
+  process.exit(1)
+}
+if (args.checkOnly) {
+  console.log(`  ok   探针源码可编译（${probeText.split('\n').length} 行，${(probeText.match(/add\(/g) ?? []).length} 处 add()）`)
+  console.log('  ok   期望值来自 tokens.json / report.json / glass.mjs，未连接任何客户端')
   process.exit(0)
 }
 

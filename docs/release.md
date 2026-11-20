@@ -12,10 +12,11 @@
 ## 2. 产物一致性
 
 ```sh
-npm run verify        # palette → build:client → preview → render-preview → check → smoke
+npm run verify        # hygiene → palette → build:client → hygiene → preview → render-preview → check → smoke
 ```
 
-- [ ] `62 项`级产物检查全过（数量以实际输出为准，文档里的标记会替你核对）
+- [ ] 卫生检查全过（`lib/client.js` 能编译、全树 LF）
+- [ ] 产物检查全过（条数以实际输出为准，文档里的 `check-count` 标记会替你核对）
 - [ ] `tools/preview.json` 与当前 `tokens.json` 哈希一致（`check.mjs` 的 "preview.png is current"）
 - [ ] `preview.html` / `preview.png` 都重绘过（`verify` 会自动重绘，别手工改图）
 
@@ -26,8 +27,10 @@ npm run verify        # palette → build:client → preview → render-preview 
 node tools/live-check.mjs
 ```
 
-- [ ] 八项探针全过；阅读面那一项需要会话里至少一条引用块，没有就先发一条
+- [ ] 探针全过；阅读面那一项需要会话里至少一条引用块，没有就先发一条
 - [ ] 手动看一眼：启动入场、输入框玻璃、侧栏运行中竖条、滚动条悬停、菜单背后不透字
+- [ ] 跑一次渲染还原，留一对浅/深截图作为这一版的视觉记录：
+  `node tools/render-harness.mjs`（需要能起 Chrome；沙箱里会以退出码 2 结束并给出 HTML 路径）
 
 ## 4. 安装与升级
 

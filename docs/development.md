@@ -6,18 +6,33 @@
 ## 开发
 
 ```sh
+node tools/syntax.mjs         # 卫生检查：lib/client.js 能否编译 + 行尾是否都是 LF
 node tools/palette.mjs        # 读基线 → 求解配色 → 跑门禁 → 写 tokens.json / report.json
-node tools/build-client.mjs   # tokens.json → lib/client.js
-node tools/check.mjs          # 62 项产物检查
-node tools/smoke.mjs          # 44 项运行时冒烟（vm 里加载真实 bundle）
+node tools/build-client.mjs   # src/client.js + 占位符 → lib/client.js
+node tools/check.mjs          # 产物检查（条数见下方 check-count 标记）
+node tools/smoke.mjs          # 运行时冒烟（vm 里加载真实 bundle）
 node tools/preview.mjs        # → preview.html
 node tools/render-preview.mjs # → preview.png（Node 自绘 PNG，不经过浏览器）
+node tools/render-harness.mjs # → tmp/harness/{light,dark}.png（宿主真实 CSS + 无头 Chrome）
 node tools/live-check.mjs     # 对着运行中的客户端验证真实 DOM（需要调试端口）
-npm run verify                # 前六步全部
+npm run verify                # 前六步全部（含两次 hygiene）
+npm run hygiene               # 只跑卫生检查
+npm run render                # 只跑渲染还原
 ```
 
-**没有打包步骤。** 纯配色主题用不到 React / JSX / 样式表导入，所以 `lib/client.js`
-由 `tools/build-client.mjs` 拼装生成，签入仓库。
+**没有打包步骤，但客户端不再是"拼字符串"出来的。** 浏览器半侧的真实代码在
+`src/client.js`，文件头有一份说明；`tools/build-client.mjs` 只做一件事：把
+`__PALETTE_LIGHT__` / `__MOTION_CSS__` 这类占位符换成 `tokens.json` 与各生成器产出的值，
+写到 `lib/client.js`。
+
+以前的写法是在 `build-client.mjs` 里用一个字符串数组 + `${T}${T}` 缩进前缀拼出整个客户端，
+代价是每一个括号都是猜的：少一个逗号会在**生成物**里报 `SyntaxError`，行号对不上生成器，
+一个下午踩了五次。现在 `src/client.js` 是能直接 `node --check` 的普通 JS，占位符是合法标识符，
+所以错误行号就是真实行号。
+
+**注入规则只有一条：值必须能原样往返。** 字符串走 `JSON.stringify`；CSS 走模板字面量，
+因此那些样式表被断言不含反引号与 `${`，否则构建直接报错——这也是为什么 CSS 注释里
+不能出现反引号（踩过三次，报错是"Unexpected identifier"，指在散文上）。
 
 **改完 `lib/client.js` 要不要重启，取决于构建。** DSH 有 `client-hmr`：它每 500ms
 轮询插件 bundle 的 mtime，一变就通过 `/plugins/events` 推 `rebuilt` 帧，浏览器侧调
@@ -70,6 +85,24 @@ npm run verify                # 前六步全部
 - **收益是零散件数，成本是一次全链路回归。** 除非以后要支持第三方往样式表里加段（那时候
   注册表才有明确需求），否则维持显式列表。
 
+### 渲染还原（视觉验证，不需要真实客户端）
+
+`tools/render-harness.mjs` 把**宿主自己的样式表**（从已安装的 `app.asar` 里抠出来，哈希类名
+原样保留）与本主题**已发布的样式表**（变量 + 各层 CSS，和 bundle 里逐字节相同）拼成一个页面，
+配一个骨架 DOM，在本机 Chrome 里无头截图：
+
+```sh
+node tools/render-harness.mjs              # 浅色 + 深色 → tmp/harness/
+node tools/render-harness.mjs --mode dark --width 1440 --height 900
+```
+
+它存在的原因很具体：两次背景图的实现都是"读源码推断"出来的，两次都错，而**渲染一次就看清了**。
+它查的是样式（纸张、玻璃、阅读面、纸纹、行尾竖条），不查行为；数据和插件驱动的部分仍要
+真实客户端。
+
+前提：需要能起 Chrome 子进程（文件沙箱会拒绝，报 `EPERM` 并以退出码 2 结束——此时 HTML 已经
+生成，可以直接在浏览器里打开）。浏览器缺失时同样退出 2，不会假装成功。
+
 ### 真实 DOM 验证
 
 `check.mjs` 证明磁盘上的产物自洽，`smoke.mjs` 证明 bundle 在桩宿主里能跑；两者都不证明
@@ -85,7 +118,7 @@ node tools/live-check.mjs --port 9333
 node tools/live-check.mjs --url ws://127.0.0.1:9222/devtools/page/<id>
 ```
 
-它通过 CDP 在页面里跑一次求值，核对八件事：token 层是否装入、链接色、引用块底色与边线、
+它通过 CDP 在页面里跑一次求值，核对的事：token 层是否装入、链接色、引用块底色与边线、
 输入框玻璃配方、纸纹是不是内联 SVG、暖阴影变量、入场幕布是否已回收、样式表里是否有阅读面。
 期望值全部从 `tokens.json` / `report.json` / `tools/glass.mjs` 读，不在脚本里写死。
 
@@ -125,7 +158,8 @@ Node 22+ 才有内置 `WebSocket`，更低版本会明确报出来。阅读面�
 
 ### `check.mjs` 查什么
 
-60 项，只证明磁盘上的产物互相自洽、且与已安装的 DSH 一致；玻璃和阅读面两组会重算颜色：
+只证明磁盘上的产物互相自洽、且与已安装的 DSH 一致（条数以运行时输出为准，本文的
+`check-count` 标记与它逐次核对）；玻璃和阅读面两组会重算颜色：
 
 **基线来源**
 
@@ -162,7 +196,7 @@ Node 22+ 才有内置 `WebSocket`，更低版本会明确报出来。阅读面�
 
 **可读性与动效**
 
-16. 50 组会话配对全 PASS，且报告来自当前基线；
+16. 全部会话配对 PASS（组数见 `report.json` 的 `pairs`），且报告来自当前基线；
 17. 选区色对文字的对比度过 4.5 下限；
 18. 动效全部置于 `prefers-reduced-motion` 守卫内；
 19. 入场动画不保留填充状态（幕布是唯一例外：它淡出后由 `animationend` 移除）；
