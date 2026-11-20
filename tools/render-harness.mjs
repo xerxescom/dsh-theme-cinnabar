@@ -109,6 +109,7 @@ const themeSheet = [
   'PROSE_VARIABLES',
   'PROSE_CSS',
   'IDENTITY_CSS',
+  'STAMP_CSS',
   'PAPER_VARIABLES',
   'PAPER_CSS',
   'DETAILS_CSS',
@@ -165,6 +166,8 @@ ${themeSheet}
          ${turn('助手', '这一段是回答正文，用来观察行高、字重与底色层次是否读得舒服。')}
          ${richTurn()}
          ${turn('助手', '行内代码 <code>accept="image/*"</code> 与次级信息也要保持清晰。')}
+         <div data-chat-turn data-chat-flow-kind="turn-error"><div style="padding:12px 0;color:var(--dsw-alias-label-secondary)">这一轮失败了：模型返回了不完整的结果。</div></div>
+         <div data-chat-turn data-chat-flow-kind="turn-max-tokens"><div style="padding:12px 0;color:var(--dsw-alias-label-secondary)">达到本次输出上限，回答在这里被截断。</div></div>
        </div>
      </div>
      <div data-composer-card style="margin:12px auto;width:720px;padding:16px;border-radius:20px">发消息或创建任务…</div>

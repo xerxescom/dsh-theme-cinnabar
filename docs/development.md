@@ -65,7 +65,7 @@ npm run render                # 只跑渲染还原
 
 **数量写在文档里会烂。** 所以 `docs` 不靠人肉同步两个数字，而是各放一个标记，由脚本自己核对：
 
-<!-- check-count: 65 -->
+<!-- check-count: 68 -->
 <!-- smoke-count: 44 -->
 
 `check.mjs` 断言 `check-count` 等于本次实际跑了多少项，`smoke.mjs` 断言 `smoke-count`；

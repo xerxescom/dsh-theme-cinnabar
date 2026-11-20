@@ -26,6 +26,7 @@ import { accessCss, accessVariables } from './access.mjs'
 import { GLASS, GLASS_LIGHT, GLASS_WORST_CASE, GLASS_WORST_CASE_LIGHT, glassCss } from './glass.mjs'
 import { DETAILS, detailsCss } from './details.mjs'
 import { identityCss } from './identity.mjs'
+import { stampCss } from './stamp.mjs'
 import { deriveAccess, gate, generate } from './palette.mjs'
 import { PAPER, derivePaper, paperCss, paperVariables } from './paper.mjs'
 import { deriveProse, proseCss, proseVariables } from './prose.mjs'
@@ -572,7 +573,7 @@ check(
       : 'stale: run node tools/build-client.mjs',
 )
 
-const identityWired = /PROSE_CSS \+ IDENTITY_CSS \+ PAPER_VARIABLES/.test(clientSource)
+const identityWired = /PROSE_CSS \+ IDENTITY_CSS \+ STAMP_CSS/.test(clientSource)
 check(
   'message identity ships in the injected stylesheet',
   identityWired,
@@ -589,6 +590,41 @@ check(
   identityLeaks.length === 0
     ? `${identityRules.length} rules, all scoped to [data-chat-turn]`
     : `reaches outside a message row: ${identityLeaks[0]}`,
+)
+
+// --------------------------------------------------------------------------
+// 5e-quater. State stamps (failed / truncated turns)
+// --------------------------------------------------------------------------
+const stampSource = stampCss()
+const embeddedStamp = /const STAMP_CSS = `([\s\S]*?)`;/.exec(clientSource)?.[1]
+check(
+  'state stamps match their generator',
+  embeddedStamp !== undefined && normalise(embeddedStamp) === normalise(stampSource),
+  embeddedStamp === undefined
+    ? 'STAMP_CSS template literal not found in lib/client.js'
+    : normalise(embeddedStamp) === normalise(stampSource)
+      ? `${stampSource.length} bytes of seal`
+      : 'stale: run node tools/build-client.mjs',
+)
+
+const stampWired = /IDENTITY_CSS \+ STAMP_CSS \+ PAPER_VARIABLES/.test(clientSource)
+check(
+  'state stamps ship in the injected stylesheet',
+  stampWired,
+  stampWired ? 'same <style>, same cleanup path' : 'STAMP_CSS is defined but never injected',
+)
+
+const stampRules = [...stampSource.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)]
+  .map((match) => match[1].trim())
+  .filter((selector) => selector.length > 0 && !selector.startsWith('@'))
+const stampLeaks = stampRules.filter((selector) => !selector.startsWith('body [data-chat-turn]'))
+const stampKinds = ['turn-error', 'turn-max-tokens'].filter((kind) => stampSource.includes(kind))
+check(
+  'state stamps key off real turn kinds and stay in a row',
+  stampLeaks.length === 0 && stampKinds.length === 2,
+  stampLeaks.length > 0
+    ? `reaches outside a message row: ${stampLeaks[0]}`
+    : `${stampRules.length} rules, kinds: ${stampKinds.join(', ')}`,
 )
 
 // --------------------------------------------------------------------------
@@ -625,7 +661,7 @@ check(
   embeddedPaperVars === null ? 'PAPER_VARIABLES not found' : embeddedPaperVars === paperVariables(derivePaper(tokens)) ? 'derived variables are byte-identical to tools/paper.mjs' : 'stale: run node tools/build-client.mjs',
 )
 
-const paperWired = /PROSE_CSS \+ IDENTITY_CSS \+ PAPER_VARIABLES \+ PAPER_CSS/.test(clientSource)
+const paperWired = /IDENTITY_CSS \+ STAMP_CSS \+ PAPER_VARIABLES \+ PAPER_CSS/.test(clientSource)
 check(
   'paper layer ships in the injected stylesheet',
   paperWired,

@@ -27,6 +27,7 @@ import { motionCss, motionVariables } from './motion.mjs'
 import { derivePaper, paperCss, paperVariables } from './paper.mjs'
 import { proseCss, proseVariables } from './prose.mjs'
 import { runningCss } from './running.mjs'
+import { stampCss } from './stamp.mjs'
 import { WHALE_PATH, WHALE_VIEWBOX } from './whale.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -87,6 +88,7 @@ const values = {
   __PROSE_VARIABLES__: q(proseVariables(report.prose)),
   __PROSE_CSS__: template(proseCss(), 'reading-surface CSS'),
   __IDENTITY_CSS__: template(identityCss(), 'message-identity CSS'),
+  __STAMP_CSS__: template(stampCss(), 'state-stamp CSS'),
   __PAPER_VARIABLES__: q(paperVariables(derivePaper(tokens))),
   __PAPER_CSS__: template(paperCss(), 'paper CSS'),
   __DETAILS_CSS__: template(detailsCss(), 'details CSS'),

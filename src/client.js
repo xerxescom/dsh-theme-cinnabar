@@ -76,6 +76,12 @@ window.__ModuleLoader__.load({
 		const IDENTITY_CSS = __IDENTITY_CSS__;
 
 		/**
+		 * Exceptional states — a failed turn, a truncated one — get a seal.
+		 * Two rules, no animation; see tools/stamp.mjs for why only these two.
+		 */
+		const STAMP_CSS = __STAMP_CSS__;
+
+		/**
 		 * The paper layer: a noise tile on message rows (a background image, so it
 		 * never blurs glyphs) and warm versions of the host's three elevation shadows.
 		 * The shadow override restates the host's own `body, body *` selector because
@@ -455,7 +461,7 @@ window.__ModuleLoader__.load({
 			// cleanup path retracts all of them.
 			const style = document.createElement("style");
 			style.dataset.plugin = SOURCE;
-			style.textContent = MOTION_VARIABLES + MOTION_CSS + GLASS_CSS + RUNNING_CSS + PROSE_VARIABLES + PROSE_CSS + IDENTITY_CSS + PAPER_VARIABLES + PAPER_CSS + DETAILS_CSS + ACCESS_VARIABLES + ACCESS_CSS;
+			style.textContent = MOTION_VARIABLES + MOTION_CSS + GLASS_CSS + RUNNING_CSS + PROSE_VARIABLES + PROSE_CSS + IDENTITY_CSS + STAMP_CSS + PAPER_VARIABLES + PAPER_CSS + DETAILS_CSS + ACCESS_VARIABLES + ACCESS_CSS;
 			style.disabled = !readEnabled();
 			document.head.appendChild(style);
 			styleElement = style;
