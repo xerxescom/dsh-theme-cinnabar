@@ -74,3 +74,6 @@ body [data-chat-turn] [data-message-bubble] {
 }
 `
 }
+
+/** Geometry and copy the live probe checks against (`tools/live-check.mjs`). */
+export const IDENTITY = { rulePx: 2, colophon: '你' }

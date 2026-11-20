@@ -77,3 +77,9 @@ body [data-chat-turn][data-chat-flow-kind="turn-max-tokens"]::before {
 }
 `
 }
+
+/** Geometry and glyphs the live probe checks against (`tools/live-check.mjs`). */
+export const STAMP = {
+  sizePx: 24,
+  glyphs: { 'turn-error': '误', 'turn-max-tokens': '断' },
+}

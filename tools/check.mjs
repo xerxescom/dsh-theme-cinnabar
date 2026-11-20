@@ -25,11 +25,11 @@ import { contrast, composite, isColor, parseColor, toOklch } from './color.mjs'
 import { accessCss, accessVariables } from './access.mjs'
 import { GLASS, GLASS_LIGHT, GLASS_WORST_CASE, GLASS_WORST_CASE_LIGHT, glassCss } from './glass.mjs'
 import { DETAILS, detailsCss } from './details.mjs'
-import { identityCss } from './identity.mjs'
-import { stampCss } from './stamp.mjs'
-import { codeblockCss } from './codeblock.mjs'
-import { tocCss } from './toc.mjs'
-import { heroCss } from './hero.mjs'
+import { IDENTITY, identityCss } from './identity.mjs'
+import { STAMP, stampCss } from './stamp.mjs'
+import { CODEBLOCK, codeblockCss } from './codeblock.mjs'
+import { TOC, tocCss } from './toc.mjs'
+import { HERO, heroCss } from './hero.mjs'
 import { deriveAccess, gate, generate } from './palette.mjs'
 import { PAPER, derivePaper, paperCss, paperVariables } from './paper.mjs'
 import { deriveProse, proseCss, proseVariables } from './prose.mjs'
@@ -1024,6 +1024,50 @@ check(
   'background DOM contract intact',
   missingAnchors.length === 0,
   missingAnchors.length === 0 ? ANCHORS.map(([, a]) => a).join(', ') : `gone upstream: ${missingAnchors.join(', ')}`,
+)
+
+// The layers added after the reading surface each ride on one attribute the
+// host emits. Every one of them degrades quietly when that attribute goes away
+// (the bubble comes back, the stamp never appears, the hero keeps its stock
+// mark), which is the right behaviour but the wrong way to learn about an
+// upgrade — so each hook is asserted against the installed bundles.
+const LAYER_HOOKS = [
+  ['message identity', 'dsh-client-ui-chat', ['data-message-bubble']],
+  ['state stamps', 'dsh-client-ui-chat', ['data-chat-flow-kind', 'turn-error', 'turn-max-tokens']],
+  ['code-block banner', 'dsh-client-ui-chat', ['data-code-block-banner']],
+  ['sidebar contents', 'dsh-client-ui-workspace', ['data-row-key', 'session:', 'aria-selected']],
+  ['hero seal', 'dsh-client-ui-conversation', ['conversation.hero.brand.mark']],
+]
+for (const [label, packageName, hooks] of LAYER_HOOKS) {
+  const source = readClientBundle(baseline.pkg.dir, packageName)
+  const missing = hooks.filter((hook) => source === null || !source.includes(hook))
+  check(
+    `${label} DOM contract intact`,
+    missing.length === 0,
+    missing.length === 0
+      ? hooks.join(', ')
+      : `gone upstream in ${packageName}: ${missing.join(', ')}`,
+  )
+}
+
+// `tools/live-check.mjs` asserts the live page against numbers the generators
+// export (2px rule, 24px seal, 56px mark…). A constant that drifts from its own
+// stylesheet would make that probe confidently wrong, so each exported number
+// has to appear in the sheet it describes.
+const LAYER_GEOMETRY = [
+  ['message identity', identityCss(), [`${IDENTITY.rulePx}px`, IDENTITY.colophon]],
+  ['state stamps', stampCss(), [`${STAMP.sizePx}px`, ...Object.values(STAMP.glyphs)]],
+  ['code-block banner', codeblockCss(), [`${CODEBLOCK.languageFontPx}px`, `opacity: ${CODEBLOCK.actionsRestOpacity}`]],
+  ['sidebar contents', tocCss(), [`${TOC.markPx}px ${TOC.markThicknessPx}px`]],
+  ['hero seal', heroCss(), [`${HERO.sealPx}px`, `${HERO.rulePx}px`]],
+]
+const geometryDrift = LAYER_GEOMETRY.filter(([, sheet, needles]) => !needles.every((needle) => sheet.includes(needle)))
+check(
+  'live-probe geometry agrees with the stylesheets',
+  geometryDrift.length === 0,
+  geometryDrift.length === 0
+    ? LAYER_GEOMETRY.map(([label]) => label).join(', ')
+    : `drifted: ${geometryDrift.map(([label]) => label).join(', ')}`,
 )
 
 // The live-session accent rides on data-row-key, the one stable hook the sidebar

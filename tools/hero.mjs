@@ -70,3 +70,6 @@ body [data-conversation-content] :has(> span > [data-slot="conversation.hero.bra
 }
 `
 }
+
+/** Geometry of the seal and the colophon rule, checked against the live page. */
+export const HERO = { sealPx: 56, rulePx: 48 }

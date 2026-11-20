@@ -73,3 +73,6 @@ body [data-chat-turn] [data-code-block-banner]:focus-within button {
 }
 `
 }
+
+/** What the live probe checks: the seal's type size and the actions' rest state. */
+export const CODEBLOCK = { languageFontPx: 10, actionsRestOpacity: 0 }

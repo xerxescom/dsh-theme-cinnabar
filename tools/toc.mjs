@@ -61,3 +61,6 @@ body [data-row-key^="session:"][aria-selected="true"] {
 }
 `
 }
+
+/** Geometry of the current-row stroke, checked against the live page. */
+export const TOC = { markPx: 24, markThicknessPx: 2, markInsetPx: 10 }

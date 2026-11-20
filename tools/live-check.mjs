@@ -4,9 +4,10 @@
  * `check.mjs` proves the artefacts are self-consistent and `smoke.mjs` proves
  * the bundle behaves against a stubbed host. Neither proves the thing the user
  * is looking at: that this palette actually reached the live page, that the
- * glass recipe is the one on screen, that the reading surface painted. The
- * README used to answer that with "paste this into the console" — four snippets,
- * read by eye, every time. This script runs them.
+ * glass recipe is the one on screen, that the margin note painted, that the
+ * stamps hang where they should. The README used to answer that with "paste
+ * this into the console" — four snippets, read by eye, every time. This script
+ * runs them.
  *
  * It speaks the Chrome DevTools Protocol over the debug port an Electron app
  * opens with `--remote-debugging-port`. It has no dependencies: Node's global
@@ -17,17 +18,30 @@
  *   node tools/live-check.mjs --url ws://127.0.0.1:9222/devtools/page/<id>
  *   DSH_CDP_URL=... node tools/live-check.mjs
  *
- * Exit codes: 0 all probes hold, 1 a probe failed, 2 could not connect (the
- * client is not running with a debug port — not a repository problem).
+ * Every probe reports one of three states:
+ *
+ *   pass     the page matches the artefact
+ *   pending  the page does not contain the state this probe needs (an empty
+ *            session, a failed turn, a quote block) — listed, never counted as
+ *            a pass, never counted as a failure
+ *   fail     the state is there and the page does not match
+ *
+ * Exit codes: 0 every covered probe holds (pending ones are reported), 1 a
+ * probe failed, 2 could not connect (the client is not running with a debug
+ * port — not a repository problem).
  */
 import { readFileSync } from 'node:fs'
 import { Script } from 'node:vm'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { GLASS, GLASS_LIGHT } from './glass.mjs'
+import { IDENTITY } from './identity.mjs'
+import { STAMP } from './stamp.mjs'
+import { CODEBLOCK } from './codeblock.mjs'
+import { TOC } from './toc.mjs'
+import { HERO } from './hero.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const ROOT = join(HERE, '..')
 
 const { tokens } = JSON.parse(readFileSync(join(HERE, 'tokens.json'), 'utf8'))
 const report = JSON.parse(readFileSync(join(HERE, 'report.json'), 'utf8'))
@@ -45,6 +59,10 @@ const EXPECT = {
     light: tokens['--dsw-alias-link'].light,
     dark: tokens['--dsw-alias-link'].dark,
   },
+  accent: {
+    light: tokens['--dsw-alias-state-business-primary'].light,
+    dark: tokens['--dsw-alias-state-business-primary'].dark,
+  },
   prose: report.prose,
   glass: {
     // The recipe as CSS serialises it: what `getComputedStyle().backdropFilter`
@@ -52,6 +70,13 @@ const EXPECT = {
     dark: `blur(${GLASS.blurPx}px) saturate(${GLASS.saturate / 100}) brightness(${GLASS.brightness})`,
     light: `blur(${GLASS_LIGHT.blurPx}px) saturate(${GLASS_LIGHT.saturate / 100})`,
   },
+  // The later layers check their own geometry, exported by the generator that
+  // draws them — no second copy of "56px" lives in this file.
+  identity: IDENTITY,
+  stamp: STAMP,
+  codeblock: CODEBLOCK,
+  toc: TOC,
+  hero: HERO,
 }
 
 // ---------------------------------------------------------------------------
@@ -147,18 +172,21 @@ async function resolveTarget({ port, url }) {
 /**
  * One evaluation, many probes: round trips are the expensive part.
  * @param {typeof EXPECT} expect
- * @returns {string} an expression evaluating to `{ name, ok, detail }[]`
+ * @returns {string} an expression evaluating to `{ name, status, detail }[]`
  */
 function probeSource(expect) {
   return `(() => {
   const expect = ${JSON.stringify(expect)}
   const rows = []
-  const add = (name, ok, detail) => rows.push({ name, ok, detail })
+  const add = (name, status, detail) => rows.push({ name, status, detail })
+  const pass = (name, detail) => add(name, 'pass', detail)
+  const fail = (name, detail) => add(name, 'fail', detail)
+  const pending = (name, detail) => add(name, 'pending', detail)
 
   const body = document.body
   const dark = body.hasAttribute('data-ds-dark-theme')
   const mode = dark ? 'dark' : 'light'
-  add('正在运行的配色', true, mode)
+  pass('正在运行的配色', mode)
 
   const hexToRgb = (hex) => {
     const h = hex.replace('#', '')
@@ -169,55 +197,190 @@ function probeSource(expect) {
 
   // 1. The token layer actually reached the page.
   const surface = getComputedStyle(body).getPropertyValue('--dsw-alias-bg-base').trim()
-  add('主题 token 层已装入', surface.toLowerCase() === expect.surface[mode].toLowerCase(),
-    'bg-base=' + surface + '，期望 ' + expect.surface[mode])
+  surface.toLowerCase() === expect.surface[mode].toLowerCase()
+    ? pass('主题 token 层已装入', 'bg-base=' + surface)
+    : fail('主题 token 层已装入', 'bg-base=' + surface + '，期望 ' + expect.surface[mode])
 
   const link = getComputedStyle(body).getPropertyValue('--dsw-alias-link').trim()
-  add('链接色是朱砂', link.toLowerCase() === expect.link[mode].toLowerCase(),
-    'link=' + link + '，期望 ' + expect.link[mode])
+  link.toLowerCase() === expect.link[mode].toLowerCase()
+    ? pass('链接色是朱砂', link)
+    : fail('链接色是朱砂', 'link=' + link + '，期望 ' + expect.link[mode])
 
   // 2. The reading surface painted — only meaningful inside a message row.
   const quote = document.querySelector('[data-chat-turn] blockquote')
   if (quote === null) {
-    add('阅读面：引用块', false, '会话里没有引用块（先发一条带 > 引用的消息再跑）')
+    pending('阅读面：引用块', '会话里没有引用块（先发一条带 > 引用的消息）')
   } else {
     const qs = getComputedStyle(quote)
-    add('阅读面：引用块底色', qs.backgroundColor === hexToRgb(expect.prose[mode].quoteBg),
-      qs.backgroundColor + '，期望 ' + hexToRgb(expect.prose[mode].quoteBg))
-    add('阅读面：引用块边线', qs.borderLeftColor === hexToRgb(expect.prose[mode].quoteRule),
-      qs.borderLeftColor + '，期望 ' + hexToRgb(expect.prose[mode].quoteRule))
+    const bgOk = qs.backgroundColor === hexToRgb(expect.prose[mode].quoteBg)
+    const ruleOk = qs.borderLeftColor === hexToRgb(expect.prose[mode].quoteRule)
+    bgOk && ruleOk
+      ? pass('阅读面：引用块', '底色与边线都对')
+      : fail('阅读面：引用块', '底色 ' + qs.backgroundColor + '（期望 ' + hexToRgb(expect.prose[mode].quoteBg) + '），边线 ' + qs.borderLeftColor + '（期望 ' + hexToRgb(expect.prose[mode].quoteRule) + '）')
   }
 
-    // 3. Glass: the composer is the one surface it is allowed to touch.
-    const card = document.querySelector('[data-composer-card]')
-    if (card === null) {
-      add('液态玻璃', false, '找不到 [data-composer-card]')
-    } else {
-      const filter = getComputedStyle(card).backdropFilter
-      // Both schemes wear the material; the picture no longer switches light off.
-      add('液态玻璃配方', filter === expect.glass[mode], filter + '，期望 ' + expect.glass[mode])
-    }
+  // 3. Glass: the composer is the one surface it is allowed to touch.
+  const card = document.querySelector('[data-composer-card]')
+  if (card === null) {
+    fail('液态玻璃', '找不到 [data-composer-card]')
+  } else {
+    const filter = getComputedStyle(card).backdropFilter
+    filter === expect.glass[mode]
+      ? pass('液态玻璃配方', filter)
+      : fail('液态玻璃配方', filter + '，期望 ' + expect.glass[mode])
+  }
 
   // 4. Paper grain.
   const scroll = document.querySelector('[data-conversation-scroll]')
   if (scroll === null) {
-    add('纸纹', false, '找不到 [data-conversation-scroll]')
+    fail('纸纹', '找不到 [data-conversation-scroll]')
   } else {
     const image = getComputedStyle(scroll).backgroundImage
-    add('纸纹是内联 SVG', image.startsWith('url("data:image/svg+xml'), image.slice(0, 48) || '(none)')
+    image.startsWith('url("data:image/svg+xml')
+      ? pass('纸纹是内联 SVG', image.slice(0, 48))
+      : fail('纸纹是内联 SVG', image.slice(0, 48) || '(none)')
   }
 
   // 5. Warm elevation.
   const shadow = getComputedStyle(body).getPropertyValue('--cinnabar-shadow-panel').trim()
-  add('暖阴影已接管', shadow.includes('var(--dsw-elevation-stroke)'), shadow || '(none)')
+  shadow.includes('var(--dsw-elevation-stroke)')
+    ? pass('暖阴影已接管', shadow)
+    : fail('暖阴影已接管', shadow || '(none)')
 
   // 6. The entrance animation cleaned up after itself.
   const boot = document.querySelectorAll('.cinnabar-boot, .cinnabar-boot-mark')
-  add('入场幕布已回收', boot.length === 0, boot.length + ' 个节点残留')
+  boot.length === 0
+    ? pass('入场幕布已回收', '0 个节点残留')
+    : fail('入场幕布已回收', boot.length + ' 个节点残留')
 
   // 7. The stylesheet is the current one, not a stale bundle.
   const marker = [...document.querySelectorAll('style')].some((s) => s.textContent && s.textContent.includes('reading surface'))
-  add('样式表包含阅读面', marker, marker ? 'reading surface 已注入' : 'bundle 是旧的（重启客户端）')
+  marker
+    ? pass('样式表包含阅读面', 'bundle 是当前这一份')
+    : fail('样式表包含阅读面', 'bundle 是旧的（重启客户端）')
+
+  // 8. Message identity: the user turn is a margin note, not a bubble.
+  const bubble = document.querySelector('[data-chat-turn] [data-message-bubble]')
+  if (bubble === null) {
+    pending('消息身份：页边批注', '会话里没有用户消息（先发一条）')
+  } else {
+    const turn = bubble.closest('[data-chat-turn]')
+    const bs = getComputedStyle(bubble)
+    const problems = []
+    if (bs.backgroundColor !== 'rgba(0, 0, 0, 0)') problems.push('气泡仍有底色 ' + bs.backgroundColor)
+    if (turn === null) {
+      problems.push('气泡不在 [data-chat-turn] 里')
+    } else {
+      const ts = getComputedStyle(turn)
+      const colophon = getComputedStyle(turn, '::before').content
+      if (ts.borderLeftWidth !== expect.identity.rulePx + 'px') problems.push('左侧线宽 ' + ts.borderLeftWidth)
+      if (ts.borderLeftColor !== hexToRgb(expect.prose[mode].quoteRule)) problems.push('左侧线色 ' + ts.borderLeftColor)
+      if (!colophon.includes(expect.identity.colophon)) problems.push('署名 ' + colophon)
+    }
+    problems.length === 0
+      ? pass('消息身份：页边批注', '无线框、' + expect.identity.rulePx + 'px 朱砂线、署名「' + expect.identity.colophon + '」')
+      : fail('消息身份：页边批注', problems.join('；'))
+  }
+
+  // 9. State stamps: only failed and truncated turns carry one.
+  const stamps = [...document.querySelectorAll('[data-chat-turn][data-chat-flow-kind="turn-error"], [data-chat-turn][data-chat-flow-kind="turn-max-tokens"]')]
+  if (stamps.length === 0) {
+    pending('状态印章：误 / 断', '需要一条失败回合和一条输出截断回合')
+  } else {
+    const problems = []
+    const seen = []
+    for (const row of stamps) {
+      const kind = row.getAttribute('data-chat-flow-kind')
+      seen.push(kind)
+      const glyph = expect.stamp.glyphs[kind]
+      const before = getComputedStyle(row, '::before')
+      if (!before.content.includes(glyph)) problems.push(kind + ' 印文 ' + before.content)
+      if (before.width !== expect.stamp.sizePx + 'px') problems.push(kind + ' 印宽 ' + before.width)
+    }
+    problems.length === 0
+      ? pass('状态印章：误 / 断', seen.join('、') + ' 各一枚 ' + expect.stamp.sizePx + 'px 方印')
+      : fail('状态印章：误 / 断', problems.join('；'))
+  }
+
+  // 10. Code-block banner: the language name is a seal, the actions wait.
+  const banner = document.querySelector('[data-chat-turn] [data-code-block-banner]')
+  if (banner === null) {
+    pending('代码块：语言印', '会话里没有代码块（先发一条带围栏代码的消息）')
+  } else {
+    // Mirrors the layer's own selector: banner > heading > first span.
+    const heading = banner.firstElementChild
+    const lang = heading === null || heading.firstElementChild === null || heading.firstElementChild.tagName !== 'SPAN'
+      ? null
+      : heading.firstElementChild
+    if (lang === null) {
+      fail('代码块：语言印', '[data-code-block-banner] 里找不到语言名')
+    } else {
+      const ls = getComputedStyle(lang)
+      const sealOk = ls.backgroundColor === hexToRgb(expect.accent[mode])
+      const sizeOk = ls.fontSize === expect.codeblock.languageFontPx + 'px'
+      sealOk && sizeOk
+        ? pass('代码块：语言印', ls.backgroundColor + ' / ' + ls.fontSize)
+        : fail('代码块：语言印', '底色 ' + ls.backgroundColor + '，字号 ' + ls.fontSize)
+    }
+    const button = banner.querySelector('button')
+    if (button === null) {
+      pending('代码块：操作悬停前隐身', '这个代码块没有复制/换行按钮')
+    } else {
+      const focused = banner.matches(':focus-within')
+      const opacity = getComputedStyle(button).opacity
+      const expected = focused ? '1' : String(expect.codeblock.actionsRestOpacity)
+      opacity === expected
+        ? pass('代码块：操作悬停前隐身', (focused ? '键盘聚焦下' : '静止态') + ' opacity=' + opacity)
+        : fail('代码块：操作悬停前隐身', 'opacity=' + opacity + '，期望 ' + expected)
+    }
+  }
+
+  // 11. Sidebar contents page: one hairline per entry, a stroke on the open one.
+  const sessionRows = [...document.querySelectorAll('[data-row-key^="session:"]')]
+  if (sessionRows.length === 0) {
+    pending('侧栏目录：目录线', '侧栏没有会话行')
+    pending('侧栏目录：当前行划线', '侧栏没有会话行')
+  } else {
+    const ruled = sessionRows.filter((row) => getComputedStyle(row).backgroundImage.includes('linear-gradient')).length
+    ruled === sessionRows.length
+      ? pass('侧栏目录：目录线', sessionRows.length + ' 行都压了渐隐细线')
+      : fail('侧栏目录：目录线', ruled + '/' + sessionRows.length + ' 行有细线')
+    const selected = sessionRows.find((row) => row.getAttribute('aria-selected') === 'true')
+    if (selected === undefined) {
+      pending('侧栏目录：当前行划线', '没有 aria-selected="true" 的会话行')
+    } else {
+      const layers = getComputedStyle(selected).backgroundImage.split('linear-gradient').length - 1
+      layers >= 2
+        ? pass('侧栏目录：当前行划线', layers + ' 层背景（' + expect.toc.markPx + 'px 划线 + 目录线）')
+        : fail('侧栏目录：当前行划线', '背景只有 ' + layers + ' 层')
+    }
+  }
+
+  // 12. The status bars still own their edges: the contents layer paints
+  // background-image only, so both inset shadows must survive.
+  const liveRows = [...document.querySelectorAll('[data-row-key][data-cinnabar-live="running"]')]
+  const waitingRows = [...document.querySelectorAll('[data-row-key][data-cinnabar-pending]')]
+  if (liveRows.length + waitingRows.length === 0) {
+    pending('侧栏：状态竖条', '没有运行中或等你回答的会话')
+  } else {
+    const missing = [...liveRows, ...waitingRows].filter((row) => !getComputedStyle(row).boxShadow.includes('inset')).length
+    missing === 0
+      ? pass('侧栏：状态竖条', liveRows.length + ' 运行中 / ' + waitingRows.length + ' 待回答，inset 阴影都在')
+      : fail('侧栏：状态竖条', missing + ' 行的 inset 阴影被盖掉了')
+  }
+
+  // 13. The empty-session hero: the whale stamped as a seal.
+  const mark = document.querySelector('[data-conversation-content] [data-slot="conversation.hero.brand.mark"]')
+  if (mark === null) {
+    pending('欢迎页：鲸鱼落印', '需要空闲会话（欢迎页）')
+  } else {
+    const ms = getComputedStyle(mark)
+    const sizeOk = ms.width === expect.hero.sealPx + 'px'
+    const fillOk = ms.backgroundColor === hexToRgb(expect.accent[mode])
+    sizeOk && fillOk
+      ? pass('欢迎页：鲸鱼落印', expect.hero.sealPx + 'px 朱砂方印')
+      : fail('欢迎页：鲸鱼落印', '尺寸 ' + ms.width + '，底色 ' + ms.backgroundColor)
+  }
 
   return rows
 })()`
@@ -245,8 +408,9 @@ try {
   process.exit(1)
 }
 if (args.checkOnly) {
-  console.log(`  ok   探针源码可编译（${probeText.split('\n').length} 行，${(probeText.match(/add\(/g) ?? []).length} 处 add()）`)
-  console.log('  ok   期望值来自 tokens.json / report.json / glass.mjs，未连接任何客户端')
+  const probes = (probeText.match(/\b(pass|fail|pending)\(/g) ?? []).length
+  console.log(`  ok   探针源码可编译（${probeText.split('\n').length} 行，${probes} 个探针）`)
+  console.log('  ok   期望值来自 tokens.json / report.json / 各层生成器，未连接任何客户端')
   process.exit(0)
 }
 
@@ -263,7 +427,7 @@ try {
 const cdp = await Cdp.connect(socketUrl)
 try {
   const result = await cdp.send('Runtime.evaluate', {
-    expression: probeSource(EXPECT),
+    expression: probeText,
     returnByValue: true,
     awaitPromise: false,
   })
@@ -273,11 +437,18 @@ try {
   } else {
     const rows = result.result.value
     let failed = 0
-    for (const { name, ok, detail } of rows) {
-      if (!ok) failed++
-      console.log(`${ok ? '  ok  ' : ' FAIL '} ${name}${detail ? ` — ${detail}` : ''}`)
+    let pendingCount = 0
+    for (const { name, status, detail } of rows) {
+      if (status === 'fail') failed++
+      if (status === 'pending') pendingCount++
+      const tag = status === 'fail' ? ' FAIL ' : status === 'pending' ? '  --  ' : '  ok  '
+      console.log(`${tag} ${name}${detail ? ` — ${detail}` : ''}`)
     }
-    console.log(`\n${rows.length - failed}/${rows.length} live checks passed`)
+    const covered = rows.length - pendingCount
+    console.log(
+      `\n${covered - failed}/${covered} live checks passed` +
+        (pendingCount > 0 ? ` · ${pendingCount} 项待准备数据（未计入）` : ''),
+    )
     if (failed > 0) process.exitCode = 1
   }
 } finally {
