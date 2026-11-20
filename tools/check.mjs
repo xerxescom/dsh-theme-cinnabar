@@ -463,6 +463,51 @@ check(
 )
 
 // --------------------------------------------------------------------------
+// 5c-ter. The picture must never be painted over the content
+// --------------------------------------------------------------------------
+// The first version put the picture and its wash on two fixed pseudo-elements at
+// z-index 0. A fixed, positioned element paints above ordinary in-flow content,
+// so the 82% wash and its backdrop blur covered the conversation: turning a
+// picture on washed and blurred the whole window. As the body's own background
+// the stack is structurally safe — nothing can end up behind a filter.
+
+
+// The motion sheet is embedded as a JSON string (escaped newlines), so it is
+// parsed once here rather than pattern-matched against backslash-n.
+const embeddedMotion = /const MOTION_CSS = ("(?:[^"\\]|\\.)*");/.exec(clientSource)?.[1]
+const motionCssText = embeddedMotion === undefined ? '' : JSON.parse(embeddedMotion)
+
+const bgOverlay = /body\[data-dsh-cinnabar-bg\]::(?:before|after)/.test(motionCssText)
+const bgOnBody = /body\[data-dsh-cinnabar-bg\]\s*\{[^}]*--cinnabar-bg-image/.test(motionCssText)
+check(
+  'picture layer paints under the content, not over it',
+  bgOnBody && !bgOverlay,
+  bgOnBody && !bgOverlay
+    ? 'body background: wash + picture, no fixed overlay'
+    : bgOverlay
+      ? 'a fixed ::before/::after overlay would paint above the conversation — put the picture on body'
+      : 'body[data-dsh-cinnabar-bg] does not carry the picture as its background',
+)
+
+// The frame and the columns paint their own paper, so the picture is invisible
+// unless they step aside — and they have to step aside without taking the
+// right-hand panel or a card with them. Both halves are asserted: there IS a
+// rule clearing the frame, and its column rule is anchored with :has() to the
+// sidebar or the conversation instead of blanketing every column.
+const bgClearsFrame = /body\[data-dsh-cinnabar-bg\] \[data-slot='root'\] > \*/.test(motionCssText)
+const bgClearsColumns = /\[data-slot='root'\] > \* > \*:has\(\[data-slot='sidebar'\], \[data-conversation-session\]\)/.test(motionCssText)
+check(
+  'picture clears the containers above it, and only those',
+  bgClearsFrame && bgClearsColumns,
+  bgClearsFrame && bgClearsColumns
+    ? 'frame + the conversation/sidebar columns'
+    : !bgClearsFrame
+      ? 'the app frame still paints over the picture'
+      : 'the column rule is missing — the picture would be hidden behind the columns',
+)
+
+
+// --------------------------------------------------------------------------
 // 5c-bis. The sidebar joins the picture's wash
 // --------------------------------------------------------------------------
 // With a picture on, the sidebar column stops being an opaque slab: it takes the
@@ -471,10 +516,9 @@ check(
 // worst backdrop the picture can produce — pure black or pure white behind the
 // surface wash.
 
-// The motion sheet is embedded as a JSON string (escaped newlines), so it is
-// parsed once here rather than pattern-matched against backslash-n.
-const embeddedMotion = /const MOTION_CSS = ("(?:[^"\\]|\\.)*");/.exec(clientSource)?.[1]
-const motionCssText = embeddedMotion === undefined ? '' : JSON.parse(embeddedMotion)
+
+
+
 
 const sidebarRule = /body\[data-dsh-cinnabar-bg\] \[data-slot='sidebar'\] > \*\s*\{([^}]*)\}/.exec(motionCssText)
 const sidebarAlpha = sidebarRule === null ? Number.NaN : Number(/(\d+)%/.exec(sidebarRule[1].split('--dsw-specific-sidebar-fill)')[1] ?? '')?.[1])

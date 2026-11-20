@@ -355,6 +355,11 @@ verify(
   'the column joins the picture wash at a gated alpha',
 )
 verify(
+  'the picture steps the frame and the columns aside',
+  freshStyle.textContent.includes("[data-slot='root'] > *") && freshStyle.textContent.includes(':has([data-slot=\'sidebar\']'),
+  'frame cleared; the column rule is anchored to the sidebar or the conversation',
+)
+verify(
   'ships the accessibility layer in that stylesheet',
   freshStyle.textContent.includes('prefers-contrast: more') && freshStyle.textContent.includes('--cinnabar-hc-label-secondary'),
   'contrast mapping and its derived variables are in the same <style>',

@@ -205,7 +205,19 @@ function probeSource(expect) {
     add('纸纹是内联 SVG', image.startsWith('url("data:image/svg+xml'), image.slice(0, 48) || '(none)')
   }
 
-  // 4b. The sidebar column joins the picture's wash — and only when there is one.
+  // 4b. The picture lives on the body background, never on a fixed overlay:
+  // an overlay at z-index 0 would paint above the conversation and wash it out.
+  if (body.hasAttribute('data-dsh-cinnabar-bg')) {
+    const layers = getComputedStyle(body).backgroundImage
+    add(
+      '背景图铺在 body 上',
+      layers.includes('linear-gradient') && layers.includes('url('),
+      layers.slice(0, 72) || '(none)',
+    )
+    add('背景层没有盖住内容', getComputedStyle(body).backdropFilter === 'none', 'body backdrop-filter=' + getComputedStyle(body).backdropFilter)
+  }
+
+  // 4c. The sidebar column joins the picture's wash — and only when there is one.
   const column = document.querySelector("[data-slot='sidebar'] > *")
   if (column === null) {
     add('侧栏列', false, "找不到 [data-slot='sidebar'] > *（锚点结构可能变了）")

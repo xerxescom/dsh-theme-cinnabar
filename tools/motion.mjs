@@ -216,32 +216,52 @@ body {
 }
 
 /* ---- background image --------------------------------------------------- */
-/* Present only while data-dsh-cinnabar-bg is set (the optional picture). The
-   wash is opaque enough that the photograph can never move text contrast. */
-body[data-dsh-cinnabar-bg]::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background-image: var(--cinnabar-bg-image);
-  background-size: cover;
+/* Present only while data-dsh-cinnabar-bg is set (the optional picture).
+ *
+ * The picture and its wash are painted as the BODY's background, never as a
+ * fixed overlay. The first version used two fixed pseudo-elements at z-index 0,
+ * and that was wrong in a way no colour could fix: a fixed, positioned element
+ * paints above ordinary in-flow content, so the 82% wash and its backdrop blur
+ * sat on top of the conversation. Picking any picture blurred and washed out
+ * the whole window — text included.
+ *
+ * As a background, the stack is structurally safe: body paints first, every
+ * message renders above it, and nothing can end up behind a filter. The wash
+ * layer is the same colour the contrast pairs are measured against, so the
+ * guarantee "text always reads on the wash" still holds — it is just no longer
+ * enforced by stacking order, it is enforced by the picture being underneath.
+ *
+ * The blur is gone with the overlay. It was decorative by design (the README
+ * says readability never depended on it), and a 3px blur under an 82% wash was
+ * invisible anyway. */
+body[data-dsh-cinnabar-bg] {
+  background-image:
+    linear-gradient(var(--cinnabar-bg-wash), var(--cinnabar-bg-wash)),
+    var(--cinnabar-bg-image);
+  background-size: auto, cover;
   background-position: center;
+  background-repeat: no-repeat;
   background-attachment: fixed;
-  animation: cinnabar-fade-in 420ms var(--cinnabar-ease) backwards;
 }
 
-body[data-dsh-cinnabar-bg]::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  backdrop-filter: blur(var(--cinnabar-bg-blur));
-  background: var(--cinnabar-bg-wash);
+/* Containers that paint the surface themselves must let the picture through.
+   Two groups, both anchored to something the theme already depends on:
+
+   - the app frame (the root slot's only child) and the columns the conversation
+     and the sidebar sit in. Without this the picture is simply hidden: the frame
+     paints --dsw-alias-bg-base over the whole window and every column paints
+     it again. :has() keeps the reach minimal — only a column that actually
+     contains the sidebar anchor or a conversation is affected, so no card, menu
+     or right-hand panel loses its own surface by accident.
+   - the conversation scroll chain, which paints its own paper row by row. */
+body[data-dsh-cinnabar-bg] [data-slot='root'] > * {
+  background-color: transparent;
 }
 
-/* Containers that paint the surface themselves must let the picture through. */
+body[data-dsh-cinnabar-bg] [data-slot='root'] > * > *:has([data-slot='sidebar'], [data-conversation-session]) {
+  background-color: transparent;
+}
+
 body[data-dsh-cinnabar-bg] [data-conversation-content],
 body[data-dsh-cinnabar-bg] [data-conversation-scroll],
 body[data-dsh-cinnabar-bg] [data-conversation-session],
@@ -284,11 +304,6 @@ body[data-dsh-cinnabar-bg] [data-slot='sidebar'] > * {
 
 /* ---- motion ------------------------------------------------------------- */
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes cinnabar-fade-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-
   /* Message rows settle upward as they arrive. Short travel (6px) and a fast
      ease keep long sessions from feeling animated.
 
