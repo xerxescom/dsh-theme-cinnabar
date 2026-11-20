@@ -230,6 +230,18 @@ body [data-chat-turn] :is(h1, h2) {
   position: relative;
 }
 
+/* Titles are set in serif, the body stays sans — the one change in this sheet
+   that is about *voice* rather than colour. Nothing else about the scale moves:
+   no size, no weight, no margin, no line-height. The stack starts with Latin
+   serifs and falls through to CJK ones, so a machine with none of them gets the
+   host's own sans and the layer simply stops being visible. No font file ships
+   with this plugin — the roadmap rejected that (bundling fonts is a different
+   product, with its own licence and weight budget). */
+body [data-chat-turn] :is(h1, h2, h3, h4, h5, h6) {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Noto Serif SC",
+    "Source Han Serif SC", "Songti SC", STSong, SimSun, serif;
+}
+
 body [data-chat-turn] :is(h1, h2)::after {
   content: "";
   position: absolute;

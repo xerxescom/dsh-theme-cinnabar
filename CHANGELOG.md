@@ -3,6 +3,16 @@
 版本号以 `package.json` 为准；每一版只写"使用者能感觉到的东西"和"升级时会踩的坑"。
 设计推理不在这里，见 [docs/design.md](docs/design.md)。
 
+## 未发布
+
+- **标题换衬线**（`tools/prose.mjs`）：只有 `h1`–`h6` 换衬线栈，字号、字重、行高、边距一个数
+  都不动；正文、表格、代码块保持无衬线。不打包字体，缺字体回落到系统衬线，再缺就静默失效。
+  理由见 [docs/design.md](docs/design.md#为什么只给标题换衬线)。
+- **消息身份两版对比图**：`node tools/render-harness.mjs --options` 出 `tmp/harness/options-*.png`，
+  甲（保留气泡）与乙（页边批注）并排，用来选型；候选写在 `tools/message-options.mjs`，不进插件。
+- **`render-harness` 骨架补一条 Markdown 形状的消息**，标题、引用块、正文层次能在还原图里看到。
+- 路线图：[docs/roadmap.md](docs/roadmap.md)。
+
 ## 0.15
 
 - **「等你回答」有了自己的标记**（审批 / 计划确认 / 提问）：侧栏行**尾部**一条 4px 实心朱砂竖条，

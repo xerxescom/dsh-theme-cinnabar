@@ -47,6 +47,7 @@ const opt = (name, fallback) => {
 const modes = opt('mode') === undefined ? ['light', 'dark'] : [opt('mode')]
 const width = Number(opt('width', 1600))
 const height = Number(opt('height', 1000))
+const optionsMode = args.includes('--options')
 
 // ---------------------------------------------------------------------------
 // Host CSS — the real thing, out of the installed asar
@@ -130,6 +131,14 @@ const palette = (mode) =>
 const turn = (who, text) =>
   `<div data-chat-turn><p style="margin:0;padding:14px 0"><strong>${who}</strong> ${text}</p></div>`
 
+/** A markdown-shaped turn, so the reading surface (headings, quotes) has something to paint. */
+const richTurn = () =>
+  `<div data-chat-turn><div style="padding:14px 0">
+  <h2 style="margin:0 0 10px">为什么只动标题</h2>
+  <p style="margin:0 0 10px">正文的行高、字重与底色层次，用来判断这套纸色读久了累不累。</p>
+  <blockquote style="margin:0">引用块是一张引用过的纸，不是一对灰括号。</blockquote>
+</div></div>`
+
 const page = (mode) => `<!doctype html><html lang="zh" data-windows-titlebar data-platform="win32"><head><meta charset="utf-8"><style>
 ${hostSheets.join('\n')}
 ${pageCss}
@@ -153,6 +162,7 @@ ${themeSheet}
        <div style="width:720px">
          ${turn('你', '这张图用来检查纸张、玻璃和正文的实际观感。')}
          ${turn('助手', '这一段是回答正文，用来观察行高、字重与底色层次是否读得舒服。')}
+         ${richTurn()}
          ${turn('助手', '行内代码 <code>accept="image/*"</code> 与次级信息也要保持清晰。')}
        </div>
      </div>
@@ -164,8 +174,37 @@ ${themeSheet}
 </div></div></body></html>`
 
 // ---------------------------------------------------------------------------
-// Screenshot
+// Option boards — two design candidates, same conversation, side by side
 // ---------------------------------------------------------------------------
+
+const { MESSAGE_OPTIONS } = await import('./message-options.mjs')
+
+const optionsPage = (mode) => `<!doctype html><html lang="zh" data-windows-titlebar data-platform="win32"><head><meta charset="utf-8"><style>
+${hostSheets.join('\n')}
+${pageCss}
+${palette(mode)}
+${themeSheet}
+${MESSAGE_OPTIONS.map((o) => o.css).join('\n')}
+body { background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary);
+       font-family: var(--dsh-font-family-text-default); }
+.cx-board { width: 760px; margin: 0 auto; padding: 28px 0 8px; }
+.cx-band { padding: 22px 0; border-top: 0.5px solid var(--dsw-alias-border-l1); }
+.cx-band:first-child { border-top: 0; }
+.cx-title { font-size: 12px; letter-spacing: 0.1em; color: var(--cinnabar-prose-quote-rule); }
+.cx-note-line { margin: 4px 0 18px; font-size: 12px; line-height: 18px;
+                color: var(--dsw-alias-label-tertiary); }
+</style></head>
+<body ${mode === 'dark' ? 'data-ds-dark-theme' : ''}>
+<div id="root"><div class="cx-board">
+${MESSAGE_OPTIONS.map(
+  (o) => `<section class="cx-band">
+  <div class="cx-title">${o.label}</div>
+  <div class="cx-note-line">${o.note}</div>
+  ${o.body()}
+</section>`,
+).join('\n')}
+</div></div></body></html>`
+
 
 const CHROME_CANDIDATES = [
   process.env.CHROME,
@@ -181,9 +220,10 @@ mkdirSync(OUT_DIR, { recursive: true })
 
 const written = []
 for (const mode of modes) {
-  const htmlPath = join(OUT_DIR, `${mode}.html`)
-  const pngPath = join(OUT_DIR, `${mode}.png`)
-  writeFileSync(htmlPath, page(mode))
+  const name = optionsMode ? `options-${mode}` : mode
+  const htmlPath = join(OUT_DIR, `${name}.html`)
+  const pngPath = join(OUT_DIR, `${name}.png`)
+  writeFileSync(htmlPath, optionsMode ? optionsPage(mode) : page(mode))
   written.push({ mode, htmlPath, pngPath })
 }
 
