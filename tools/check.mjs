@@ -856,6 +856,7 @@ const wiring = [
   ['remembers the curtain switch', /function writeMotion\(on\)/.test(clientSource) && /writeMotion\(next\)/.test(clientSource)],
   ['remembers the picture', /function writeBackground\(url\)/.test(clientSource) && /BACKGROUND_KEY/.test(clientSource) && /applyBackgroundImage\(next\)/.test(clientSource)],
   ['marks rows waiting on you', /PENDING_ATTRIBUTE/.test(clientSource) && /useSessionStatus/.test(clientSource) && /sidebar\.footer\.action/.test(clientSource)],
+  ['accepts a local picture', /function shrinkPicture\(file, done\)/.test(clientSource) && /readAsDataURL/.test(clientSource) && /type: "file"/.test(clientSource)],
 ]
 const wiringFailures = wiring.filter(([, ok]) => !ok).map(([name]) => name)
 check('client half wiring', wiringFailures.length === 0, wiringFailures.join('; ') || wiring.length + ' checks')

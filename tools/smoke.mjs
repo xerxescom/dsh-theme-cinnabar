@@ -176,6 +176,7 @@ const react = {
   createElement: (type, props, ...children) => ({ type, props: { ...(props ?? {}), children } }),
   useReducer: () => [0, () => {}],
   useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
+  useRef: (initial) => ({ current: initial ?? null }),
   useEffect: (fn) => {
     fn()
   },
@@ -221,6 +222,15 @@ const createContext = (theme) => {
 
 const mount = ({ storage = {}, theme = createTheme(), viewTransition, reducedMotion = false } = {}) => {
   const document = createDocument()
+  const baseCreateElement = document.createElement
+  document.createElement = (tag) => {
+    const node = baseCreateElement(tag)
+    if (tag === 'canvas') {
+      node.getContext = () => ({ drawImage: () => {} })
+      node.toDataURL = () => 'data:image/jpeg;base64,COMPRESSED'
+    }
+    return node
+  }
   if (viewTransition) document.startViewTransition = viewTransition
   const setThemeBefore = Object.getOwnPropertyDescriptor(theme, 'setTheme')
   const map = new Map(Object.entries(storage))
@@ -230,7 +240,36 @@ const mount = ({ storage = {}, theme = createTheme(), viewTransition, reducedMot
     removeItem: (key) => map.delete(key),
   }
   const matchMedia = (query) => ({ matches: reducedMotion && /prefers-reduced-motion:\s*reduce/.test(query) })
-  const sandbox = { console, document, localStorage, queueMicrotask, setTimeout, clearTimeout, matchMedia, URL }
+  // The local-picture path reads a file, decodes it and re-encodes it smaller.
+  // These three stubs stand in for FileReader, Image and canvas so the flow is
+  // exercised end to end without a browser.
+  class FakeFileReader {
+    readAsDataURL() {
+      this.result = 'data:image/png;base64,ORIGINAL'
+      this.onload()
+    }
+  }
+  function FakeImage() {
+    this.width = 4000
+    this.height = 3000
+    Object.defineProperty(this, 'src', {
+      set: () => {
+        if (typeof this.onload === 'function') this.onload()
+      },
+    })
+  }
+  const sandbox = {
+    console,
+    document,
+    localStorage,
+    queueMicrotask,
+    setTimeout,
+    clearTimeout,
+    matchMedia,
+    URL,
+    FileReader: FakeFileReader,
+    Image: FakeImage,
+  }
   sandbox.window = sandbox
   sandbox.globalThis = sandbox
   let entry = null
@@ -382,6 +421,38 @@ verify(
   'settings row offers a background field',
   bgField !== null && bgField.type === 'input',
   bgField === null ? 'no field' : 'text input for the picture URL',
+)
+
+// A local file cannot become a file:// URL in the stylesheet (the renderer
+// serves the page from an http origin), so the picker compresses the picture
+// into a data URI and stores that instead.
+const bgPicker = find(bgTree, (node) => node.type === 'input' && node.props?.type === 'file')
+verify(
+  'settings row offers a local file picker',
+  bgPicker !== null && bgPicker.props.accept === 'image/*',
+  bgPicker === null ? 'no file input' : 'accept=image/*',
+)
+
+const pickTarget = { files: [{ type: 'image/png', size: 4096 }], value: 'C:\\pics\\ink.png' }
+bgPicker.props.onChange({ target: pickTarget })
+verify(
+  'a picked picture is compressed and remembered',
+  fresh.document.body.style.getPropertyValue('--cinnabar-bg-image').includes('data:image/jpeg'),
+  fresh.document.body.style.getPropertyValue('--cinnabar-bg-image').slice(0, 40) || '(none)',
+)
+verify(
+  'the stored value survives a restart',
+  fresh.localStorage.getItem('dsh-theme-cinnabar:background') === 'data:image/jpeg;base64,COMPRESSED',
+  'data URI stored, not the file path',
+)
+verify(
+  'a non-image file is refused',
+  (() => {
+    rowProps(fresh).setBackground('data:image/jpeg;base64,COMPRESSED')
+    bgPicker.props.onChange({ target: { files: [{ type: 'text/plain', size: 10 }], value: 'x' } })
+    return fresh.document.body.style.getPropertyValue('--cinnabar-bg-image').includes('COMPRESSED')
+  })(),
+  'kept the last picture',
 )
 
 const picture = 'https://example.com/ink.jpg'
