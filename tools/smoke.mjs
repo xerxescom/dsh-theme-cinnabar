@@ -355,9 +355,14 @@ verify(
   'the column joins the picture wash at a gated alpha',
 )
 verify(
-  'the picture steps the frame and the columns aside',
-  freshStyle.textContent.includes("[data-slot='root'] > *") && freshStyle.textContent.includes(':has([data-slot=\'sidebar\']'),
-  'frame cleared; the column rule is anchored to the sidebar or the conversation',
+  'the picture steps aside the containers above it, at any depth',
+  freshStyle.textContent.includes(':is(div, main, section, aside, article):has(') && !freshStyle.textContent.includes("[data-slot='root'] > *"),
+  'a :has() over the sidebar, conversation and composer; no fixed depth from the root slot',
+)
+verify(
+  'message rows sit on a paper pane while a picture is on',
+  freshStyle.textContent.includes('[data-chat-turn] {\n  background-color: var(--cinnabar-pane)') && freshStyle.textContent.includes('--cinnabar-pane:'),
+  'the pane, not the wash, carries message contrast',
 )
 verify(
   'ships the accessibility layer in that stylesheet',
@@ -488,6 +493,71 @@ verify(
     && fresh.localStorage.getItem('dsh-theme-cinnabar:background') === null,
   `attribute=${fresh.document.body.attributes.has('data-dsh-cinnabar-bg')}, stored=${fresh.localStorage.getItem('dsh-theme-cinnabar:background') ?? 'null'}`,
 )
+
+// --------------------------------------------------------------------------
+// 3a-ter. The wash slider — how much of the picture shows
+// --------------------------------------------------------------------------
+
+const washOf = () => fresh.document.body.style.getPropertyValue('--cinnabar-bg-wash-pct')
+rowProps(fresh).setBackground('https://example.com/ink.jpg')
+const washTree = fresh.registration.component(rowProps(fresh))
+const washSlider = find(washTree, (node) => node.type === 'input' && node.props?.type === 'range')
+verify(
+  'a picture brings a wash slider with it',
+  washSlider !== null && washSlider.props.min === 30 && washSlider.props.max === 90,
+  washSlider === null ? 'no slider' : 'range 30–90',
+)
+verify(
+  'the slider starts on the shipped default',
+  washSlider !== null && (washSlider.props.value === 55 || washSlider.props.value === 65),
+  `value=${washSlider?.props.value}`,
+)
+
+rowProps(fresh).setWash(40)
+verify(
+  'moving the slider writes the wash onto the page',
+  washOf() === '40',
+  `--cinnabar-bg-wash-pct=${washOf() || '(none)'}`,
+)
+verify(
+  'the wash is remembered',
+  fresh.localStorage.getItem('dsh-theme-cinnabar:wash') === '40',
+  fresh.localStorage.getItem('dsh-theme-cinnabar:wash') ?? 'null',
+)
+
+rowProps(fresh).setWash(5)
+verify(
+  'a wash below the floor is clamped, not trusted',
+  washOf() === '30',
+  `asked for 5, got ${washOf()}`,
+)
+rowProps(fresh).setWash(500)
+verify(
+  'a wash above the ceiling is clamped',
+  washOf() === '90',
+  `asked for 500, got ${washOf()}`,
+)
+
+rowProps(fresh).setWash(null)
+verify(
+  'the default button hands the shipped wash back',
+  washOf() === '' && fresh.localStorage.getItem('dsh-theme-cinnabar:wash') === null,
+  `inline=${washOf() || '(none)'}, stored=${fresh.localStorage.getItem('dsh-theme-cinnabar:wash') ?? 'null'}`,
+)
+
+const keptWash = mount({ storage: { 'dsh-theme-cinnabar:wash': '45', 'dsh-theme-cinnabar:background': 'https://example.com/a.jpg' } })
+verify(
+  'a stored wash is applied on start',
+  keptWash.document.body.style.getPropertyValue('--cinnabar-bg-wash-pct') === '45',
+  keptWash.document.body.style.getPropertyValue('--cinnabar-bg-wash-pct') || '(none)',
+)
+const badWash = mount({ storage: { 'dsh-theme-cinnabar:wash': '9999' } })
+verify(
+  'a stored wash out of range is ignored',
+  badWash.document.body.style.getPropertyValue('--cinnabar-bg-wash-pct') === '',
+  'falls back to the default instead of applying garbage',
+)
+rowProps(fresh).setBackground('')
 
 // --------------------------------------------------------------------------
 // 3a-bis. The waiting mark — the one state that needs a slot component

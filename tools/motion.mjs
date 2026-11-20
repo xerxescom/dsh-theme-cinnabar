@@ -245,33 +245,49 @@ body[data-dsh-cinnabar-bg] {
 }
 
 /* Containers that paint the surface themselves must let the picture through.
-   Two groups, both anchored to something the theme already depends on:
 
-   - the app frame (the root slot's only child) and the columns the conversation
-     and the sidebar sit in. Without this the picture is simply hidden: the frame
-     paints --dsw-alias-bg-base over the whole window and every column paints
-     it again. :has() keeps the reach minimal — only a column that actually
-     contains the sidebar anchor or a conversation is affected, so no card, menu
-     or right-hand panel loses its own surface by accident.
-   - the conversation scroll chain, which paints its own paper row by row. */
-body[data-dsh-cinnabar-bg] [data-slot='root'] > * {
-  background-color: transparent;
-}
+   The first version cleared a fixed chain (root > frame > column) and so
+   depended on exactly how many wrappers the host happens to render. This one
+   asks the DOM instead: every element that CONTAINS the sidebar, the conversation
+   or the composer is an ancestor of something the picture has to sit behind, so
+   its own paper has to step aside — whatever its class, however deep, however
+   many wrappers a future host adds. :has() is the whole mechanism; where it is
+   unsupported these rules drop out and the result is "no picture", never a
+   broken page.
 
-body[data-dsh-cinnabar-bg] [data-slot='root'] > * > *:has([data-slot='sidebar'], [data-conversation-session]) {
+   Only background-color is touched. The composer seat's own fade is a gradient
+   (background-image) and is left alone, and a card or menu never contains the
+   conversation, so none of them lose their surface. */
+body[data-dsh-cinnabar-bg] :is(div, main, section, aside, article):has(
+  [data-conversation-content],
+  [data-conversation-scroll],
+  [data-conversation-session],
+  [data-composer-card],
+  [data-slot='sidebar'] > *
+) {
   background-color: transparent;
 }
 
 body[data-dsh-cinnabar-bg] [data-conversation-content],
 body[data-dsh-cinnabar-bg] [data-conversation-scroll],
-body[data-dsh-cinnabar-bg] [data-conversation-session],
-body[data-dsh-cinnabar-bg] [data-chat-turn] {
+body[data-dsh-cinnabar-bg] [data-conversation-session] {
   background-color: transparent;
+}
+
+/* The reading pane. A message row sits on 90% paper, so the rows read as one
+   sheet laid on the picture instead of text floating on it. This — not the
+   wash — is what guarantees message contrast: tools/check.mjs measures it over
+   pure black and pure white photographs, and it holds down to a 40% wash. No
+   backdrop-filter on purpose: a blur per row on a long session is the exact
+   cost the host avoids elsewhere, and the pane is already opaque enough that a
+   blur would be invisible. */
+body[data-dsh-cinnabar-bg] [data-chat-turn] {
+  background-color: var(--cinnabar-pane);
 }
 
 /* The sidebar column paints its own fill (--dsw-specific-sidebar-fill), so with
    a picture on, the photo would stop dead at its edge. The column joins the
-   wash instead: same fill at 72%, blurred, so the picture continues behind it
+   wash instead: same fill at 88%, blurred, so the picture continues behind it
    rather than starting at a seam.
 
    Scoped to the picture frame on purpose. With no picture the host fill is
@@ -282,7 +298,7 @@ body[data-dsh-cinnabar-bg] [data-chat-turn] {
    is a CSS Module hash. div[data-slot="sidebar"] is display:contents, so that
    child IS the column (dsh-client-ui-sidebar's SidebarRoot). */
 body[data-dsh-cinnabar-bg] [data-slot='sidebar'] > * {
-  background-color: color-mix(in srgb, var(--dsw-specific-sidebar-fill) 72%, transparent);
+  background-color: color-mix(in srgb, var(--dsw-specific-sidebar-fill) 88%, transparent);
   backdrop-filter: blur(18px) saturate(120%);
 }
 
@@ -378,12 +394,25 @@ ${bootEntranceCss()}
  * @returns {string}
  */
 export function motionVariables(config) {
+  // The wash is two variables on purpose. --cinnabar-bg-wash-pct is the number
+  // the settings slider writes (inline on <body>, so it beats this rule in both
+  // schemes); --cinnabar-bg-wash is the colour built from it. Splitting them
+  // keeps the per-scheme surface colour in CSS and the user's choice a bare
+  // number that needs no knowledge of either.
   const block = (mode) => [
     `  --cinnabar-selection: ${config.selection[mode]};`,
     `  --cinnabar-selection-text: ${config.selectionText[mode]};`,
     `  --cinnabar-focus-halo: ${config.focusHalo[mode]};`,
-    `  --cinnabar-bg-wash: color-mix(in srgb, ${config.surface[mode]} ${Math.round(config.overlay[mode] * 100)}%, transparent);`,
+    `  --cinnabar-bg-wash-pct: ${Math.round(config.overlay[mode] * 100)};`,
+    `  --cinnabar-bg-wash: color-mix(in srgb, ${config.surface[mode]} calc(var(--cinnabar-bg-wash-pct) * 1%), transparent);`,
+    `  --cinnabar-pane: color-mix(in srgb, ${config.surface[mode]} ${Math.round(PANE_ALPHA * 100)}%, transparent);`,
   ].join('\n')
 
   return `body { color-scheme: light; ${block('light')} }\nbody[data-ds-dark-theme] { color-scheme: dark; ${block('dark')} }`
 }
+
+/**
+ * Alpha of the paper pane behind message text while a picture is on. Exported so
+ * tools/check.mjs measures the very number the stylesheet ships.
+ */
+export const PANE_ALPHA = 0.9
