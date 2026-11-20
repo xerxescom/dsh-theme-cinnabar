@@ -272,13 +272,13 @@ function probeSource(expect) {
       problems.push('气泡不在 [data-chat-turn] 里')
     } else {
       const ts = getComputedStyle(turn)
-      const colophon = getComputedStyle(turn, '::before').content
+      const before = getComputedStyle(turn, '::before').content
       if (ts.borderLeftWidth !== expect.identity.rulePx + 'px') problems.push('左侧线宽 ' + ts.borderLeftWidth)
       if (ts.borderLeftColor !== hexToRgb(expect.prose[mode].quoteRule)) problems.push('左侧线色 ' + ts.borderLeftColor)
-      if (!colophon.includes(expect.identity.colophon)) problems.push('署名 ' + colophon)
+      if (before !== 'none') problems.push('::before 仍在渲染 ' + before)
     }
     problems.length === 0
-      ? pass('消息身份：页边批注', '无线框、' + expect.identity.rulePx + 'px 朱砂线、署名「' + expect.identity.colophon + '」')
+      ? pass('消息身份：页边批注', '无线框、' + expect.identity.rulePx + 'px 朱砂线、无署名')
       : fail('消息身份：页边批注', problems.join('；'))
   }
 

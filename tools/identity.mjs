@@ -4,7 +4,11 @@
  * The host draws a user message as a right-aligned chip (`UserMessageBubble`,
  * `--dsw-specific-bubble`). This layer turns that chip into a **margin note**:
  * the fill goes away, the text goes back to the full column width, and the
- * message hangs from a cinnabar rule with a small "你" colophon above it.
+ * message hangs from a cinnabar rule in the margin.
+ *
+ * 0.16 曾在这条线顶上加一行小字「你」当署名，实际用下来是多余的：那一行只在第一个
+ * 用户消息上方看得见意义，后面的每一轮都在重复同一句话，还把第一行正文往下挤了 18px。
+ * 署名撤掉，线保留——谁在说话由对齐方式和位置自己说明。
  *
  * The hook is `[data-message-bubble]`, an empty attribute the chat package puts
  * on its own bubble component (`showBubble && <UserMessageBubble
@@ -17,8 +21,7 @@
  * naming it, the turn's direct children are forced to block and the bubble to
  * 100%, which makes the note fill the column whatever the ancestor's layout is.
  *
- * No new tokens: the rule borrows the reading surface's quote colour, the
- * label borrows the secondary text colour.
+ * No new tokens: the rule borrows the reading surface's quote colour.
  */
 
 /**
@@ -36,19 +39,6 @@ body [data-chat-turn]:has([data-message-bubble]) {
   border-left: 2px solid var(--cinnabar-prose-quote-rule);
   border-radius: 1px;
   padding-left: 18px;
-}
-
-/* The colophon: one small line saying whose note this is. It borrows the
-   secondary label colour (4.5:1 on paper in both schemes) rather than the
-   caption colour, because it carries meaning, not decoration. */
-body [data-chat-turn]:has([data-message-bubble])::before {
-  content: "你";
-  display: block;
-  margin-bottom: 2px;
-  font-size: 11px;
-  line-height: 16px;
-  letter-spacing: 0.08em;
-  color: var(--dsw-alias-label-secondary);
 }
 
 /* Whatever the host wrapped the bubble in, make it fill the column. */
@@ -75,5 +65,5 @@ body [data-chat-turn] [data-message-bubble] {
 `
 }
 
-/** Geometry and copy the live probe checks against (`tools/live-check.mjs`). */
-export const IDENTITY = { rulePx: 2, colophon: '你' }
+/** Geometry the live probe checks against (`tools/live-check.mjs`). */
+export const IDENTITY = { rulePx: 2 }

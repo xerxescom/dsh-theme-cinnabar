@@ -1055,7 +1055,7 @@ for (const [label, packageName, hooks] of LAYER_HOOKS) {
 // stylesheet would make that probe confidently wrong, so each exported number
 // has to appear in the sheet it describes.
 const LAYER_GEOMETRY = [
-  ['message identity', identityCss(), [`${IDENTITY.rulePx}px`, IDENTITY.colophon]],
+  ['message identity', identityCss(), [`${IDENTITY.rulePx}px`]],
   ['state stamps', stampCss(), [`${STAMP.sizePx}px`, ...Object.values(STAMP.glyphs)]],
   ['code-block banner', codeblockCss(), [`${CODEBLOCK.languageFontPx}px`, `opacity: ${CODEBLOCK.actionsRestOpacity}`]],
   ['sidebar contents', tocCss(), [`${TOC.markPx}px ${TOC.markThicknessPx}px`]],
