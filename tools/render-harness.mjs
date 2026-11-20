@@ -110,6 +110,7 @@ const themeSheet = [
   'PROSE_CSS',
   'IDENTITY_CSS',
   'STAMP_CSS',
+  'LETTERHEAD_CSS',
   'PAPER_VARIABLES',
   'PAPER_CSS',
   'DETAILS_CSS',
@@ -171,6 +172,8 @@ ${themeSheet}
        </div>
      </div>
      <div data-composer-card style="margin:12px auto;width:720px;padding:16px;border-radius:20px">发消息或创建任务…</div>
+     <div style="width:720px;margin:0 auto 24px;font-size:11px;letter-spacing:.08em;color:var(--dsw-alias-label-tertiary)">聚焦时（头线满墨、脚线抬到 16%）</div>
+     <div data-composer-card style="margin:0 auto 24px;width:720px;padding:16px;border-radius:20px"><input autofocus style="all:unset;width:100%;color:var(--dsw-alias-label-primary)" placeholder="发消息或创建任务…"></div>
    </div>
   </div></div>
   <div class="mP3x-q_rightbarCol"></div>
