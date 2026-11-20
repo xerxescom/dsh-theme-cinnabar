@@ -28,6 +28,7 @@ import { DETAILS, detailsCss } from './details.mjs'
 import { identityCss } from './identity.mjs'
 import { stampCss } from './stamp.mjs'
 import { codeblockCss } from './codeblock.mjs'
+import { tocCss } from './toc.mjs'
 import { deriveAccess, gate, generate } from './palette.mjs'
 import { PAPER, derivePaper, paperCss, paperVariables } from './paper.mjs'
 import { deriveProse, proseCss, proseVariables } from './prose.mjs'
@@ -663,6 +664,44 @@ check(
   codeblockLeaks.length === 0
     ? `${codeblockRules.length} rules, all on [data-code-block-banner]`
     : `unexpected: ${codeblockLeaks[0]}`,
+)
+
+// --------------------------------------------------------------------------
+// 5e-octies. Sidebar as a contents page
+// --------------------------------------------------------------------------
+const tocSource = tocCss()
+const embeddedToc = /const TOC_CSS = `([\s\S]*?)`;/.exec(clientSource)?.[1]
+check(
+  'sidebar contents layer matches its generator',
+  embeddedToc !== undefined && normalise(embeddedToc) === normalise(tocSource),
+  embeddedToc === undefined
+    ? 'TOC_CSS template literal not found in lib/client.js'
+    : normalise(embeddedToc) === normalise(tocSource)
+      ? `${tocSource.length} bytes of rules`
+      : 'stale: run node tools/build-client.mjs',
+)
+
+const tocWired = /ACCESS_CSS \+ TOC_CSS/.test(clientSource)
+check(
+  'sidebar contents layer ships in the injected stylesheet',
+  tocWired,
+  tocWired ? 'same <style>, same cleanup path' : 'TOC_CSS is defined but never injected',
+)
+
+const tocRules = [...tocSource.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)]
+  .map((match) => match[1].trim())
+  .filter((selector) => selector.length > 0 && !selector.startsWith('@'))
+// The running bar and the waiting mark are inset shadows on the same element;
+// a third shadow here would silently erase one of them.
+const tocLeaks = tocRules.filter(
+  (selector) => !selector.startsWith('body [data-row-key^="session:"]') || /box-shadow\s*:/.test(selector),
+)
+check(
+  'sidebar contents layer only paints session rows, never shadows',
+  tocLeaks.length === 0,
+  tocLeaks.length === 0
+    ? `${tocRules.length} rules, background layers only`
+    : `unexpected: ${tocLeaks[0]}`,
 )
 
 // --------------------------------------------------------------------------

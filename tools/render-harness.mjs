@@ -113,6 +113,7 @@ const themeSheet = [
   'IDENTITY_CSS',
   'STAMP_CSS',
   'CODEBLOCK_CSS',
+  'TOC_CSS',
   'PAPER_VARIABLES',
   'PAPER_CSS',
   'DETAILS_CSS',
@@ -156,9 +157,11 @@ ${themeSheet}
   <div class="mP3x-q_sidebarCol"><div data-slot="sidebar" style="display:contents"><div class="wtg9ga_root">
      <div style="padding:10px 6px">新会话</div>
      <div style="padding:10px 6px">插件</div>
-     <div style="padding:10px 6px">工作区 · 个人文件夹</div>
-     <div data-row-key="session:a" style="padding:10px 6px;color:var(--dsw-alias-label-secondary)">次级文字：运行中的会话</div>
-     <div data-row-key="session:b" data-cinnabar-pending="approval" style="padding:10px 6px;color:var(--dsw-alias-label-secondary)">等你回答的会话</div>
+     <div data-row-key="workspace:personal" aria-expanded="true" style="padding:10px 6px">工作区 · 个人文件夹</div>
+     <div data-row-key="session:a" aria-selected="true" style="padding:10px 6px">当前会话：检查纸张的层次</div>
+     <div data-row-key="session:b" style="padding:10px 6px;color:var(--dsw-alias-label-secondary)">上一次的会话：配色门禁</div>
+     <div data-row-key="session:c" data-cinnabar-live="running" style="padding:10px 6px;color:var(--dsw-alias-label-secondary)">运行中的会话</div>
+     <div data-row-key="session:d" data-cinnabar-pending="approval" style="padding:10px 6px;color:var(--dsw-alias-label-secondary)">等你回答的会话</div>
   </div></div></div>
   <div class="mP3x-q_centerCol"><div data-slot="main.conversation" style="display:contents">
    <div class="an3WzG_root" data-conversation-content>
@@ -201,6 +204,7 @@ ${themeSheet}
 const OPTION_BOARDS = {
   messages: (await import('./message-options.mjs')).MESSAGE_OPTIONS,
   code: (await import('./code-options.mjs')).CODE_OPTIONS,
+  sidebar: (await import('./sidebar-options.mjs')).SIDEBAR_OPTIONS,
 }
 const board = optionsMode ? OPTION_BOARDS[optionsKind] : undefined
 if (optionsMode && board === undefined) throw new Error(`--options ${optionsKind}: expected one of ${Object.keys(OPTION_BOARDS).join(', ')}`)
