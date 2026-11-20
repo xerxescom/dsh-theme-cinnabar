@@ -510,9 +510,9 @@
    scrolling surface, the texture covers the reading area edge to edge and the
    only boundary is the panel's own. Because it is a background layer it sits
    under the glyphs and inside the scroller's background box, so it neither
-   blurs text nor changes what a backdrop-filter samples. Turned off with the
-   optional background picture and under reduced transparency. */
-.mode:not([data-dsh-cinnabar-bg]) [data-chat-turn] {
+   blurs text nor changes what a backdrop-filter samples. Turned off under
+   reduced transparency. */
+.mode [data-chat-turn] {
   background-image: var(--cinnabar-grain);
   background-repeat: repeat;
   background-size: var(--cinnabar-grain-tile) var(--cinnabar-grain-tile);
@@ -865,14 +865,14 @@ input[type=range] { width: 220px; vertical-align: middle; }
   }
 }
 
-/* ---- liquid glass: light / paper (body:not([data-ds-dark-theme])) ---- */
+/* ---- liquid glass: light / paper (.mode[data-mode="light"]) ---- */
 /* The fill is the composer surface at 92%; tools/check.mjs re-measures
    both schemes against their bounds every run. Menus are not here: DSH already
    ships a frosted menu material of its own. */
 
 /* The composer: the one surface with no material of its own, floating over the
    session, so the blur has something to chew on while messages scroll by. */
-body:not([data-ds-dark-theme]) [data-composer-card] {
+.mode[data-mode="light"] [data-composer-card] {
   background:
     radial-gradient(120% 140% at 10% -20%,
       color-mix(in srgb, var(--dsw-alias-state-business-primary) 10%, transparent),
@@ -901,7 +901,7 @@ body:not([data-ds-dark-theme]) [data-composer-card] {
    layout — a masked pseudo-element, no border, no padding on the card itself.
    Guarded, because without mask support the ring would paint over the pane. */
 @supports ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
-  body:not([data-ds-dark-theme]) [data-composer-card]::before {
+  .mode[data-mode="light"] [data-composer-card]::before {
     content: '';
     box-sizing: border-box;
     position: absolute;
@@ -922,7 +922,7 @@ body:not([data-ds-dark-theme]) [data-composer-card] {
     mask-composite: exclude;
   }
 
-  body:not([data-ds-dark-theme]) [data-composer-card]:focus-within::before {
+  .mode[data-mode="light"] [data-composer-card]:focus-within::before {
     background: linear-gradient(150deg,
       color-mix(in srgb, var(--dsw-alias-state-business-primary) 38%, transparent) 0%,
       color-mix(in srgb, var(--dsw-alias-state-business-primary) 10%, transparent) 24%,
@@ -937,13 +937,13 @@ body:not([data-ds-dark-theme]) [data-composer-card] {
    it. The glass card *is* that readability measure now — its fill and blur are
    gated to clear the text floors over the bound — so keeping the fade would
    only hide the material. */
-body:not([data-ds-dark-theme]) [data-composer-seat][data-conversation-region=composer] {
+.mode[data-mode="light"] [data-composer-seat][data-conversation-region=composer] {
   background: none;
 }
 
 /* While the caret is in the composer the pane catches a little more light:
    the "liquid" half of the material is that it reacts, not that it moves. */
-body:not([data-ds-dark-theme]) [data-composer-card]:focus-within {
+.mode[data-mode="light"] [data-composer-card]:focus-within {
   background:
     radial-gradient(120% 140% at 10% -20%,
       color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent),
@@ -966,12 +966,12 @@ body:not([data-ds-dark-theme]) [data-composer-card]:focus-within {
    washed-out smear. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
 
-  body:not([data-ds-dark-theme]) [data-composer-seat][data-conversation-region=composer] {
+  .mode[data-mode="light"] [data-composer-seat][data-conversation-region=composer] {
     background: linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-bg-base) 0%, transparent) 0px, var(--dsw-alias-bg-base) 36px);
   }
 
-  body:not([data-ds-dark-theme]) [data-composer-card],
-  body:not([data-ds-dark-theme]) [data-composer-card]:focus-within {
+  .mode[data-mode="light"] [data-composer-card],
+  .mode[data-mode="light"] [data-composer-card]:focus-within {
     background: var(--dsw-specific-input-major);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -983,12 +983,12 @@ body:not([data-ds-dark-theme]) [data-composer-card]:focus-within {
    material gone, not softened. Same treatment as an unsupported engine. */
 @media (prefers-reduced-transparency: reduce) {
 
-  body:not([data-ds-dark-theme]) [data-composer-seat][data-conversation-region=composer] {
+  .mode[data-mode="light"] [data-composer-seat][data-conversation-region=composer] {
     background: linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-bg-base) 0%, transparent) 0px, var(--dsw-alias-bg-base) 36px);
   }
 
-  body:not([data-ds-dark-theme]) [data-composer-card],
-  body:not([data-ds-dark-theme]) [data-composer-card]:focus-within {
+  .mode[data-mode="light"] [data-composer-card],
+  .mode[data-mode="light"] [data-composer-card]:focus-within {
     background: var(--dsw-specific-input-major);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -1146,7 +1146,7 @@ body:not([data-ds-dark-theme]) [data-composer-card]:focus-within {
     <div class="composer">输入消息…（正文 17.7:1）</div>
 
     <h3>液态玻璃 · 浅色</h3>
-    <div class="caption">填充 92% + 22px 模糊 + 朱砂描边；即使叠在纯黑图片上，次级文字也还有 4.7:1。开启背景图时这一层退回实心纸面。</div>
+    <div class="caption">填充 92% + 22px 模糊 + 朱砂描边；即使叠在纯黑图片上，次级文字也还有 4.7:1。</div>
     <div class="glass-demo">
       <div class="glass-under" aria-hidden="true">
         <p>… 浅色下输入框也要浮在会话上 …</p>
@@ -1154,7 +1154,7 @@ body:not([data-ds-dark-theme]) [data-composer-card]:focus-within {
         <p>… 顶部那道朱砂描边是光进入的方向 …</p>
         <p>… 底部的棕黑边把面板压回纸面 …</p>
         <p>… 菜单的雾面是 DSH 自带的，主题没有改它 …</p>
-        <p>… 开背景图时整块退回实心，座位渐隐也回来 …</p>
+        <p>… 没有 backdrop-filter 时整块退回实心 …</p>
       </div>
       <div class="composer" data-composer-card>输入消息…</div>
     </div>
@@ -1285,19 +1285,6 @@ body:not([data-ds-dark-theme]) [data-composer-card]:focus-within {
     <div class="motion-boot-note" style="display:flex;align-items:center;gap:16px">
       <span style="flex:1">进入动画：铺一层纸色（深色下是墨色），官方鲸鱼标记从模糊里浮出，随后整层连同墨晕和鲸鱼一起散开，落进主界面。只在每次打开客户端时播一次；系统开了「减少动效」时完全不播，点击也不拦。</span>
       <button id="replayBoot" type="button" style="font:inherit;font-size:12px;padding:4px 12px;border-radius:999px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-3);color:var(--dsw-alias-label-primary);cursor:pointer;white-space:nowrap">播放入场动画</button>
-    </div>
-  </div>
-
-  <h2 style="margin-top:26px">背景图 · 遮罩预览</h2>
-  <div class="toolbar">
-    <label>遮罩强度 <input id="strength" type="range" min="55" max="98" value="82"> <span id="strengthValue">82%</span></label>
-    <span class="caption">预览用渐变模拟一张图；遮罩颜色就是表面色，所以图再花也不改正文对比度。</span>
-  </div>
-  <div class="bg-demo" id="bgDemo">
-    <div class="wash"></div>
-    <div class="content">
-      <div class="label">会话</div>
-      <div style="font-size:14px;line-height:1.7">这张图会被一层表面色遮住，再叠一点模糊。文字永远读在遮罩之上，而不是图上。</div>
     </div>
   </div>
 
@@ -1532,19 +1519,6 @@ body:not([data-ds-dark-theme]) [data-composer-card]:focus-within {
 </section>
 
 <script>
-  // 遮罩强度滑杆：两张主题卡片使用同一强度，浅色卡片的表面色就是遮罩色。
-  const slider = document.getElementById('strength')
-  const out = document.getElementById('strengthValue')
-  const demo = document.getElementById('bgDemo')
-  const applyStrength = () => {
-    const value = Number(slider.value)
-    out.textContent = value + '%'
-    const wash = getComputedStyle(document.querySelector('[data-mode="light"]')).getPropertyValue('--dsw-alias-bg-base').trim() || '#f7f6f3'
-    demo.querySelector('.wash').style.background = 'color-mix(in srgb, ' + wash + ' ' + value + '%, transparent)'
-  }
-  slider.addEventListener('input', applyStrength)
-  applyStrength()
-
   // 重播动效：移除 class 后强制回流，再重新加上，让动画从头播。
   const replay = document.getElementById('replayMotion')
   const note = document.querySelector('.motion-note')

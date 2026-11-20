@@ -126,12 +126,9 @@ export function bootEntranceCss() {
 }
 
 /**
- * @param {{ light: string, dark: string, overlay: { light: number, dark: number }, blurPx: number, radius: Record<string, string> }} config
  * @returns {string} The stylesheet text.
  */
-export function motionCss(config) {
-  const wash = (mode) => `color-mix(in srgb, ${config.surface[mode]} ${Math.round(config.overlay[mode] * 100)}%, transparent)`
-
+export function motionCss() {
   return /* css */ `
 /* ---- motion and finish layer ------------------------------------------- */
 
@@ -215,109 +212,6 @@ body {
   caret-color: var(--dsw-alias-state-business-primary);
 }
 
-/* ---- background image --------------------------------------------------- */
-/* Present only while data-dsh-cinnabar-bg is set (the optional picture).
- *
- * The picture and its wash are painted as the BODY's background, never as a
- * fixed overlay. The first version used two fixed pseudo-elements at z-index 0,
- * and that was wrong in a way no colour could fix: a fixed, positioned element
- * paints above ordinary in-flow content, so the 82% wash and its backdrop blur
- * sat on top of the conversation. Picking any picture blurred and washed out
- * the whole window — text included.
- *
- * As a background, the stack is structurally safe: body paints first, every
- * message renders above it, and nothing can end up behind a filter. The wash
- * layer is the same colour the contrast pairs are measured against, so the
- * guarantee "text always reads on the wash" still holds — it is just no longer
- * enforced by stacking order, it is enforced by the picture being underneath.
- *
- * The blur is gone with the overlay. It was decorative by design (the README
- * says readability never depended on it), and a 3px blur under an 82% wash was
- * invisible anyway. */
-body[data-dsh-cinnabar-bg] {
-  background-image:
-    linear-gradient(var(--cinnabar-bg-wash), var(--cinnabar-bg-wash)),
-    var(--cinnabar-bg-image);
-  background-size: auto, cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
-}
-
-/* Containers that paint the surface themselves must let the picture through.
-
-   The first version cleared a fixed chain (root > frame > column) and so
-   depended on exactly how many wrappers the host happens to render. This one
-   asks the DOM instead: every element that CONTAINS the sidebar, the conversation
-   or the composer is an ancestor of something the picture has to sit behind, so
-   its own paper has to step aside — whatever its class, however deep, however
-   many wrappers a future host adds. :has() is the whole mechanism; where it is
-   unsupported these rules drop out and the result is "no picture", never a
-   broken page.
-
-   Only background-color is touched. The composer seat's own fade is a gradient
-   (background-image) and is left alone, and a card or menu never contains the
-   conversation, so none of them lose their surface. */
-body[data-dsh-cinnabar-bg] :is(div, main, section, aside, article):has(
-  [data-conversation-content],
-  [data-conversation-scroll],
-  [data-conversation-session],
-  [data-composer-card],
-  [data-slot='sidebar'] > *
-) {
-  background-color: transparent;
-}
-
-body[data-dsh-cinnabar-bg] [data-conversation-content],
-body[data-dsh-cinnabar-bg] [data-conversation-scroll],
-body[data-dsh-cinnabar-bg] [data-conversation-session] {
-  background-color: transparent;
-}
-
-/* The reading pane. A message row sits on 90% paper, so the rows read as one
-   sheet laid on the picture instead of text floating on it. This — not the
-   wash — is what guarantees message contrast: tools/check.mjs measures it over
-   pure black and pure white photographs, and it holds down to a 40% wash. No
-   backdrop-filter on purpose: a blur per row on a long session is the exact
-   cost the host avoids elsewhere, and the pane is already opaque enough that a
-   blur would be invisible. */
-body[data-dsh-cinnabar-bg] [data-chat-turn] {
-  background-color: var(--cinnabar-pane);
-}
-
-/* The sidebar column paints its own fill (--dsw-specific-sidebar-fill), so with
-   a picture on, the photo would stop dead at its edge. The column joins the
-   wash instead: same fill at 88%, blurred, so the picture continues behind it
-   rather than starting at a seam.
-
-   Scoped to the picture frame on purpose. With no picture the host fill is
-   untouched — this is not a permanent reskin of the sidebar, it is the picture
-   layer being consistent with itself.
-
-   The selector is the slot anchor's only child, because the column's own class
-   is a CSS Module hash. div[data-slot="sidebar"] is display:contents, so that
-   child IS the column (dsh-client-ui-sidebar's SidebarRoot). */
-body[data-dsh-cinnabar-bg] [data-slot='sidebar'] > * {
-  background-color: color-mix(in srgb, var(--dsw-specific-sidebar-fill) 88%, transparent);
-  backdrop-filter: blur(18px) saturate(120%);
-}
-
-/* Same two exits as the composer's material: an engine without backdrop-filter
-   gets the opaque fill back, and a user who asked for less transparency gets it
-   back everywhere. */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  body[data-dsh-cinnabar-bg] [data-slot='sidebar'] > * {
-    background-color: var(--dsw-specific-sidebar-fill);
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  body[data-dsh-cinnabar-bg] [data-slot='sidebar'] > * {
-    background-color: var(--dsw-specific-sidebar-fill);
-    backdrop-filter: none;
-  }
-}
-
 /* ---- motion ------------------------------------------------------------- */
 @media (prefers-reduced-motion: no-preference) {
   /* Message rows settle upward as they arrive. Short travel (6px) and a fast
@@ -390,29 +284,15 @@ ${bootEntranceCss()}
  * The variable block the client half writes before injecting {@link motionCss},
  * so the stylesheet never hard-codes a palette value.
  *
- * @param {{ selection: { light: string, dark: string }, selectionText: { light: string, dark: string }, focusHalo: { light: string, dark: string }, surface: { light: string, dark: string }, overlay: { light: number, dark: number } }} config
+ * @param {{ selection: { light: string, dark: string }, selectionText: { light: string, dark: string }, focusHalo: { light: string, dark: string } }} config
  * @returns {string}
  */
 export function motionVariables(config) {
-  // The wash is two variables on purpose. --cinnabar-bg-wash-pct is the number
-  // the settings slider writes (inline on <body>, so it beats this rule in both
-  // schemes); --cinnabar-bg-wash is the colour built from it. Splitting them
-  // keeps the per-scheme surface colour in CSS and the user's choice a bare
-  // number that needs no knowledge of either.
   const block = (mode) => [
     `  --cinnabar-selection: ${config.selection[mode]};`,
     `  --cinnabar-selection-text: ${config.selectionText[mode]};`,
     `  --cinnabar-focus-halo: ${config.focusHalo[mode]};`,
-    `  --cinnabar-bg-wash-pct: ${Math.round(config.overlay[mode] * 100)};`,
-    `  --cinnabar-bg-wash: color-mix(in srgb, ${config.surface[mode]} calc(var(--cinnabar-bg-wash-pct) * 1%), transparent);`,
-    `  --cinnabar-pane: color-mix(in srgb, ${config.surface[mode]} ${Math.round(PANE_ALPHA * 100)}%, transparent);`,
   ].join('\n')
 
   return `body { color-scheme: light; ${block('light')} }\nbody[data-ds-dark-theme] { color-scheme: dark; ${block('dark')} }`
 }
-
-/**
- * Alpha of the paper pane behind message text while a picture is on. Exported so
- * tools/check.mjs measures the very number the stylesheet ships.
- */
-export const PANE_ALPHA = 0.9

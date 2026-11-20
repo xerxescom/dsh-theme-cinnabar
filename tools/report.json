@@ -11,10 +11,6 @@
 		"light": "#faf7f2",
 		"dark": "#23201c"
 	},
-	"overlay": {
-		"light": 0.82,
-		"dark": 0.88
-	},
 	"motion": {
 		"selection": {
 			"light": "#ffbfb4",

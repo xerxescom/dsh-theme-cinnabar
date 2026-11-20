@@ -123,10 +123,7 @@ const SHIKI_ROLES = {
 }
 
 /**
- * The reading surface — also the wash colour behind an optional picture.
- *
- * Opaque on purpose: every contrast pair is measured against it, so it must be
- * a fixed value rather than something a photograph can vary.
+ * The reading surface.
  *
  * Dark is `#23201c` at OKLCH L 0.245: warm ink rather than black. Below about
  * L 0.25 the warm tint stops registering on most panels and the whole UI reads
@@ -134,24 +131,6 @@ const SHIKI_ROLES = {
  * bubbles and menus separate without needing stronger borders.
  */
 export const SURFACE = { light: '#faf7f2', dark: '#23201c' }
-
-/**
- * Default wash over the optional background picture. Higher = more legible, less
- * picture.
- *
- * It used to be 82% / 88% because the wash was the ONLY thing between the photo
- * and the text, so it had to survive a pure-black or pure-white photograph on its
- * own. That made the picture a barely-there tint: in a rendered page a fully
- * saturated test image came out as a faint pink, and a real photograph is
- * invisible. The wash is now the aesthetic knob, not the readability guarantee:
- * message text sits on its own 90% paper pane (see motion.mjs), which clears the
- * contrast floors over the worst photo down to a 40% wash. What the wash still
- * has to protect is text with no pane under it (the header and tab row), and
- * that only needs the primary label at 4.5:1 — 55% light / 65% dark clear it
- * over pure black / pure white (5.33 / 4.84), and the settings row lets the user
- * slide it from 30% to 90%.
- */
-export const OVERLAY = { light: 0.55, dark: 0.65 }
 
 /**
  * Non-colour axes. The `--dsh-*` names are what the "font" rows in Settings write
@@ -1082,7 +1061,6 @@ if (isMain) {
       shiki: Object.keys(SHIKI_ROLES).length,
     },
     surface: SURFACE,
-    overlay: OVERLAY,
     motion: deriveMotion(tokens),
     access: deriveAccess(tokens),
     prose,

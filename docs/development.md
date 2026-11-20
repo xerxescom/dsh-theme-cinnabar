@@ -50,8 +50,8 @@ npm run verify                # 前六步全部
 
 **数量写在文档里会烂。** 所以 `docs` 不靠人肉同步两个数字，而是各放一个标记，由脚本自己核对：
 
-<!-- check-count: 69 -->
-<!-- smoke-count: 70 -->
+<!-- check-count: 62 -->
+<!-- smoke-count: 44 -->
 
 `check.mjs` 断言 `check-count` 等于本次实际跑了多少项，`smoke.mjs` 断言 `smoke-count`；
 加一条检查却没更新标记，构建就红。
@@ -175,7 +175,7 @@ Node 22+ 才有内置 `WebSocket`，更低版本会明确报出来。阅读面�
 
 24. `lib/client.js` 里的玻璃样式与 `tools/glass.mjs` 生成的一致（防手改漂移）；
 25. 玻璃确实拼进了那个 `<style>`；
-26. 每条玻璃规则都限定在明确配色下：暗色带 `data-ds-dark-theme`，浅色带 `:not([data-ds-dark-theme])` 且排除背景图；
+26. 每条玻璃规则都限定在明确配色下：暗色带 `data-ds-dark-theme`，浅色带 `:not([data-ds-dark-theme])`；
 27. 有 `@supports` 与 `prefers-reduced-transparency` 两条退路；
 28. 两套填充各自叠在最坏底色上（暗色纯白 / 浅色纯黑）后，正文仍 ≥7:1、次级文字仍 ≥4.5:1；
 29. 玻璃依赖的输入框钩子（`data-composer-card` / `data-composer-seat` /
@@ -204,7 +204,7 @@ Node 22+ 才有内置 `WebSocket`，更低版本会明确报出来。阅读面�
 41. 派生变量（噪点 data URI、三档阴影）与生成器逐字节一致；
 42. 纸纹只落在 `[data-chat-turn]`，加上宿主自己的 `body` / `body *` 选择器，没有别的落点；
 43. 噪点必须是内联 `data:` URI，不出现外部 `url()`；
-44. 有 `prefers-reduced-transparency: reduce` 与背景图两条退场路径。
+44. 有 `prefers-reduced-transparency: reduce` 这条退场路径。
 
 **滚动条与细节**
 

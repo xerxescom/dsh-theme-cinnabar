@@ -50,7 +50,6 @@ desktop profile 同样要走界面或 pnpm。
 - **0.5 改过包名**（`inkstone` → `cinnabar`）。已经装进 profile 的，要把依赖名和软链换成
   新包名，步骤见上文「安装」一节。旧的 `localStorage` 开关
   （`dsh-theme-inkstone:enabled`）和 pre-0.4 的 `choice` 键会在首次启动时迁移一次；
-  背景图的旧全局名 `__INKSTONE_BACKGROUND__` 仍然可用。
 - **0.11 起基线以桌面端 `app.asar` 里的 rc.5 为准。** 如果你换上的是别的 DSH 版本，
   先跑 `node tools/check.mjs`：token 消失会直接报出来，并给出改名候选。
 
@@ -63,10 +62,6 @@ desktop profile 同样要走界面或 pnpm。
   两边谁点都同步，副标题随之显示「已启用「朱砂 · 深色」」
 - **启动动画**：开关打开时出现（默认开）。关掉后下次启动直接进入界面；重新打开会当场播一次预览，
   因为它的效果要到下次启动才看得见
-- **背景图**：开关打开时出现。点「选择图片…」直接选本地图片，或把 `http(s)` 图片地址粘进输入框再点
-  「应用」；点「清除」回到纯色纸面。图片铺在会话后面，上面永远盖一层同色遮罩，所以文字对比度不受
-  影响。选择本地图片时会先压到 2560px / JPEG 0.85 再存进本地（几万像素的原图直接存会撑爆
-  浏览器配额），重启还在
 - 偏好是「跟随系统」时两个 chip 都不高亮，副标题写「已启用「朱砂」· 深浅跟随系统」
 
 **装上默认就是开启。** 深浅不由朱砂自己记：DSH 的设置文档只持久化 `light` / `dark` / `system`，
@@ -101,7 +96,7 @@ getComputedStyle(document.querySelector('[data-composer-card]')).backdropFilter
 
 - 深色：`blur(26px) saturate(1.6) brightness(0.94)` → 墨玻璃生效
 - 浅色：`blur(22px) saturate(1.3)` → 宣纸玻璃生效
-- 浅色 + 背景图，或未启用朱砂：`none`
+- 未启用朱砂：`none`
 
 浮层（打开任一菜单/下拉后）查它的材质层：
 

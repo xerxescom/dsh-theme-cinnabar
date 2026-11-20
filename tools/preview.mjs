@@ -26,7 +26,6 @@ const ROOT = join(HERE, '..')
 const data = JSON.parse(readFileSync(join(HERE, 'tokens.json'), 'utf8'))
 const report = JSON.parse(readFileSync(join(HERE, 'report.json'), 'utf8'))
 const tokens = data.tokens
-const overlay = report.overlay ?? { light: 0.82, dark: 0.88 }
 const motion = report.motion ?? null
 if (motion === null) throw new Error('report.json has no motion block — run `node tools/palette.mjs` first')
 
@@ -54,7 +53,6 @@ const paperPreviewVars = paperVariables(paper)
 const paperPreviewCss = paperCss()
   // In the app the texture rides the scroller; the preview has no scroller, so
   // it is re-scoped to the message-row demo blocks.
-  .replaceAll('body:not([data-dsh-cinnabar-bg]) [data-conversation-scroll]', '.mode:not([data-dsh-cinnabar-bg]) [data-chat-turn]')
   .replaceAll('body [data-conversation-scroll]', '.mode [data-chat-turn]')
   .replaceAll('body,\nbody *', '[data-mode],\n[data-mode] *')
 
@@ -80,7 +78,7 @@ function cssBlock(mode) {
  * show up in the preview, not only in the app.
  */
 const glassPreview = glassCss()
-  .replaceAll('body:not([data-ds-dark-theme]):not([data-dsh-cinnabar-bg])', '.mode[data-mode="light"]')
+  .replaceAll('body:not([data-ds-dark-theme])', '.mode[data-mode="light"]')
   .replaceAll('body[data-ds-dark-theme]', '.mode[data-mode="dark"]')
 
 /** What the composer's text clears once the pane is translucent over white. */
@@ -365,7 +363,7 @@ ${bootEntranceCss()}
     <div class="composer">输入消息…（正文 ${contrast(parseColor(colour('--dsw-alias-label-primary', 'light')), parseColor(colour('--dsw-specific-input-major', 'light'))).toFixed(1)}:1）</div>
 
     <h3>液态玻璃 · 浅色</h3>
-    <div class="caption">填充 ${Math.round(GLASS_LIGHT.fill * 100)}% + ${GLASS_LIGHT.blurPx}px 模糊 + 朱砂描边；即使叠在纯黑图片上，次级文字也还有 ${lightWorstCase.toFixed(1)}:1。开启背景图时这一层退回实心纸面。</div>
+    <div class="caption">填充 ${Math.round(GLASS_LIGHT.fill * 100)}% + ${GLASS_LIGHT.blurPx}px 模糊 + 朱砂描边；即使叠在纯黑图片上，次级文字也还有 ${lightWorstCase.toFixed(1)}:1。</div>
     <div class="glass-demo">
       <div class="glass-under" aria-hidden="true">
         <p>… 浅色下输入框也要浮在会话上 …</p>
@@ -373,7 +371,7 @@ ${bootEntranceCss()}
         <p>… 顶部那道朱砂描边是光进入的方向 …</p>
         <p>… 底部的棕黑边把面板压回纸面 …</p>
         <p>… 菜单的雾面是 DSH 自带的，主题没有改它 …</p>
-        <p>… 开背景图时整块退回实心，座位渐隐也回来 …</p>
+        <p>… 没有 backdrop-filter 时整块退回实心 …</p>
       </div>
       <div class="composer" data-composer-card>输入消息…</div>
     </div>
@@ -507,19 +505,6 @@ ${bootEntranceCss()}
     </div>
   </div>
 
-  <h2 style="margin-top:26px">背景图 · 遮罩预览</h2>
-  <div class="toolbar">
-    <label>遮罩强度 <input id="strength" type="range" min="55" max="98" value="${Math.round(overlay.light * 100)}"> <span id="strengthValue">${Math.round(overlay.light * 100)}%</span></label>
-    <span class="caption">预览用渐变模拟一张图；遮罩颜色就是表面色，所以图再花也不改正文对比度。</span>
-  </div>
-  <div class="bg-demo" id="bgDemo">
-    <div class="wash"></div>
-    <div class="content">
-      <div class="label">会话</div>
-      <div style="font-size:14px;line-height:1.7">这张图会被一层表面色遮住，再叠一点模糊。文字永远读在遮罩之上，而不是图上。</div>
-    </div>
-  </div>
-
   <h2 style="margin-top:26px">可读性配对（门禁结果）</h2>
   <table>
     <thead><tr><th>模式</th><th>场景</th><th class="num">实测</th><th class="num">下限</th><th>结果</th></tr></thead>
@@ -559,19 +544,6 @@ ${bootEntranceCss()}
 </section>
 
 <script>
-  // 遮罩强度滑杆：两张主题卡片使用同一强度，浅色卡片的表面色就是遮罩色。
-  const slider = document.getElementById('strength')
-  const out = document.getElementById('strengthValue')
-  const demo = document.getElementById('bgDemo')
-  const applyStrength = () => {
-    const value = Number(slider.value)
-    out.textContent = value + '%'
-    const wash = getComputedStyle(document.querySelector('[data-mode="light"]')).getPropertyValue('--dsw-alias-bg-base').trim() || '#f7f6f3'
-    demo.querySelector('.wash').style.background = 'color-mix(in srgb, ' + wash + ' ' + value + '%, transparent)'
-  }
-  slider.addEventListener('input', applyStrength)
-  applyStrength()
-
   // 重播动效：移除 class 后强制回流，再重新加上，让动画从头播。
   const replay = document.getElementById('replayMotion')
   const note = document.querySelector('.motion-note')

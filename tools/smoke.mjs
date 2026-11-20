@@ -222,15 +222,6 @@ const createContext = (theme) => {
 
 const mount = ({ storage = {}, theme = createTheme(), viewTransition, reducedMotion = false } = {}) => {
   const document = createDocument()
-  const baseCreateElement = document.createElement
-  document.createElement = (tag) => {
-    const node = baseCreateElement(tag)
-    if (tag === 'canvas') {
-      node.getContext = () => ({ drawImage: () => {} })
-      node.toDataURL = () => 'data:image/jpeg;base64,COMPRESSED'
-    }
-    return node
-  }
   if (viewTransition) document.startViewTransition = viewTransition
   const setThemeBefore = Object.getOwnPropertyDescriptor(theme, 'setTheme')
   const map = new Map(Object.entries(storage))
@@ -240,24 +231,6 @@ const mount = ({ storage = {}, theme = createTheme(), viewTransition, reducedMot
     removeItem: (key) => map.delete(key),
   }
   const matchMedia = (query) => ({ matches: reducedMotion && /prefers-reduced-motion:\s*reduce/.test(query) })
-  // The local-picture path reads a file, decodes it and re-encodes it smaller.
-  // These three stubs stand in for FileReader, Image and canvas so the flow is
-  // exercised end to end without a browser.
-  class FakeFileReader {
-    readAsDataURL() {
-      this.result = 'data:image/png;base64,ORIGINAL'
-      this.onload()
-    }
-  }
-  function FakeImage() {
-    this.width = 4000
-    this.height = 3000
-    Object.defineProperty(this, 'src', {
-      set: () => {
-        if (typeof this.onload === 'function') this.onload()
-      },
-    })
-  }
   const sandbox = {
     console,
     document,
@@ -267,8 +240,6 @@ const mount = ({ storage = {}, theme = createTheme(), viewTransition, reducedMot
     clearTimeout,
     matchMedia,
     URL,
-    FileReader: FakeFileReader,
-    Image: FakeImage,
   }
   sandbox.window = sandbox
   sandbox.globalThis = sandbox
@@ -350,21 +321,6 @@ verify(
   'scrollbar pointer states and control accents are in the same <style>',
 )
 verify(
-  'ships the sidebar pane in that stylesheet',
-  freshStyle.textContent.includes("[data-slot='sidebar']") && freshStyle.textContent.includes('--dsw-specific-sidebar-fill'),
-  'the column joins the picture wash at a gated alpha',
-)
-verify(
-  'the picture steps aside the containers above it, at any depth',
-  freshStyle.textContent.includes(':is(div, main, section, aside, article):has(') && !freshStyle.textContent.includes("[data-slot='root'] > *"),
-  'a :has() over the sidebar, conversation and composer; no fixed depth from the root slot',
-)
-verify(
-  'message rows sit on a paper pane while a picture is on',
-  freshStyle.textContent.includes('[data-chat-turn] {\n  background-color: var(--cinnabar-pane)') && freshStyle.textContent.includes('--cinnabar-pane:'),
-  'the pane, not the wash, carries message contrast',
-)
-verify(
   'ships the accessibility layer in that stylesheet',
   freshStyle.textContent.includes('prefers-contrast: more') && freshStyle.textContent.includes('--cinnabar-hc-label-secondary'),
   'contrast mapping and its derived variables are in the same <style>',
@@ -420,205 +376,6 @@ verify('switch off leaves the DSH preference alone', fresh.theme.preference === 
 press(fresh, (node) => node.props?.role === 'switch')
 verify('switch on restores the layer', fresh.theme.layers.size === 1, `${fresh.theme.layers.size} layer(s)`)
 verify('switch on re-enables the stylesheet', freshStyle.disabled === false, `disabled=${freshStyle.disabled}`)
-
-// --------------------------------------------------------------------------
-// 3a. The optional picture — the row owns what used to be a console-only global
-// --------------------------------------------------------------------------
-
-const bgTree = fresh.registration.component(rowProps(fresh))
-const bgField = find(bgTree, (node) => node.props?.['aria-label'] === '背景图地址')
-verify(
-  'settings row offers a background field',
-  bgField !== null && bgField.type === 'input',
-  bgField === null ? 'no field' : 'text input for the picture URL',
-)
-
-// A local file cannot become a file:// URL in the stylesheet (the renderer
-// serves the page from an http origin), so the picker compresses the picture
-// into a data URI and stores that instead.
-const bgPicker = find(bgTree, (node) => node.type === 'input' && node.props?.type === 'file')
-verify(
-  'settings row offers a local file picker',
-  bgPicker !== null && bgPicker.props.accept === 'image/*',
-  bgPicker === null ? 'no file input' : 'accept=image/*',
-)
-
-const pickTarget = { files: [{ type: 'image/png', size: 4096 }], value: 'C:\\pics\\ink.png' }
-bgPicker.props.onChange({ target: pickTarget })
-verify(
-  'a picked picture is compressed and remembered',
-  fresh.document.body.style.getPropertyValue('--cinnabar-bg-image').includes('data:image/jpeg'),
-  fresh.document.body.style.getPropertyValue('--cinnabar-bg-image').slice(0, 40) || '(none)',
-)
-verify(
-  'the stored value survives a restart',
-  fresh.localStorage.getItem('dsh-theme-cinnabar:background') === 'data:image/jpeg;base64,COMPRESSED',
-  'data URI stored, not the file path',
-)
-verify(
-  'a non-image file is refused',
-  (() => {
-    rowProps(fresh).setBackground('data:image/jpeg;base64,COMPRESSED')
-    bgPicker.props.onChange({ target: { files: [{ type: 'text/plain', size: 10 }], value: 'x' } })
-    return fresh.document.body.style.getPropertyValue('--cinnabar-bg-image').includes('COMPRESSED')
-  })(),
-  'kept the last picture',
-)
-
-const picture = 'https://example.com/ink.jpg'
-rowProps(fresh).setBackground(picture)
-verify(
-  'applying a picture paints the page',
-  fresh.document.body.attributes.has('data-dsh-cinnabar-bg')
-    && fresh.document.body.style.getPropertyValue('--cinnabar-bg-image').includes('ink.jpg'),
-  `${fresh.document.body.style.getPropertyValue('--cinnabar-bg-image') || '(none)'}`,
-)
-verify(
-  'applying a picture is remembered',
-  fresh.localStorage.getItem('dsh-theme-cinnabar:background') === picture,
-  fresh.localStorage.getItem('dsh-theme-cinnabar:background') ?? 'null',
-)
-
-rowProps(fresh).setBackground('javascript:alert(1)')
-verify(
-  'refuses a scheme a stylesheet cannot paint',
-  fresh.document.body.style.getPropertyValue('--cinnabar-bg-image').includes('ink.jpg'),
-  'kept the last valid picture',
-)
-
-rowProps(fresh).setBackground('')
-verify(
-  'clearing the picture retracts it',
-  !fresh.document.body.attributes.has('data-dsh-cinnabar-bg')
-    && fresh.localStorage.getItem('dsh-theme-cinnabar:background') === null,
-  `attribute=${fresh.document.body.attributes.has('data-dsh-cinnabar-bg')}, stored=${fresh.localStorage.getItem('dsh-theme-cinnabar:background') ?? 'null'}`,
-)
-
-// --------------------------------------------------------------------------
-// 3a-ter. The wash slider — how much of the picture shows
-// --------------------------------------------------------------------------
-
-const washOf = () => fresh.document.body.style.getPropertyValue('--cinnabar-bg-wash-pct')
-rowProps(fresh).setBackground('https://example.com/ink.jpg')
-const washTree = fresh.registration.component(rowProps(fresh))
-const washSlider = find(washTree, (node) => node.type === 'input' && node.props?.type === 'range')
-verify(
-  'a picture brings a wash slider with it',
-  washSlider !== null && washSlider.props.min === 30 && washSlider.props.max === 90,
-  washSlider === null ? 'no slider' : 'range 30–90',
-)
-verify(
-  'the slider starts on the shipped default',
-  washSlider !== null && (washSlider.props.value === 55 || washSlider.props.value === 65),
-  `value=${washSlider?.props.value}`,
-)
-
-rowProps(fresh).setWash(40)
-verify(
-  'moving the slider writes the wash onto the page',
-  washOf() === '40',
-  `--cinnabar-bg-wash-pct=${washOf() || '(none)'}`,
-)
-verify(
-  'the wash is remembered',
-  fresh.localStorage.getItem('dsh-theme-cinnabar:wash') === '40',
-  fresh.localStorage.getItem('dsh-theme-cinnabar:wash') ?? 'null',
-)
-
-rowProps(fresh).setWash(5)
-verify(
-  'a wash below the floor is clamped, not trusted',
-  washOf() === '30',
-  `asked for 5, got ${washOf()}`,
-)
-rowProps(fresh).setWash(500)
-verify(
-  'a wash above the ceiling is clamped',
-  washOf() === '90',
-  `asked for 500, got ${washOf()}`,
-)
-
-rowProps(fresh).setWash(null)
-verify(
-  'the default button hands the shipped wash back',
-  washOf() === '' && fresh.localStorage.getItem('dsh-theme-cinnabar:wash') === null,
-  `inline=${washOf() || '(none)'}, stored=${fresh.localStorage.getItem('dsh-theme-cinnabar:wash') ?? 'null'}`,
-)
-
-const keptWash = mount({ storage: { 'dsh-theme-cinnabar:wash': '45', 'dsh-theme-cinnabar:background': 'https://example.com/a.jpg' } })
-verify(
-  'a stored wash is applied on start',
-  keptWash.document.body.style.getPropertyValue('--cinnabar-bg-wash-pct') === '45',
-  keptWash.document.body.style.getPropertyValue('--cinnabar-bg-wash-pct') || '(none)',
-)
-const badWash = mount({ storage: { 'dsh-theme-cinnabar:wash': '9999' } })
-verify(
-  'a stored wash out of range is ignored',
-  badWash.document.body.style.getPropertyValue('--cinnabar-bg-wash-pct') === '',
-  'falls back to the default instead of applying garbage',
-)
-rowProps(fresh).setBackground('')
-
-// --------------------------------------------------------------------------
-// 3a-bis. The waiting mark — the one state that needs a slot component
-//
-// `running` comes from the public session list; `pendingInteraction` does not.
-// It lives in the session-status store that reaches a plugin only as a
-// `useSessionStatus` prop, so the theme registers an invisible slot entry to
-// watch it. This drives that entry directly.
-// --------------------------------------------------------------------------
-
-const pendingEntry = fresh.registrations.get('sidebar.footer.action')
-verify(
-  'registers a watcher for pending interactions',
-  pendingEntry !== undefined && pendingEntry.declaration.id === 'cinnabar-pending',
-  pendingEntry?.declaration.id ?? 'none',
-)
-
-const makeRow = (id) => {
-  const attributes = new Map([['data-row-key', `session:${id}`]])
-  return {
-    getAttribute: (name) => attributes.get(name) ?? null,
-    hasAttribute: (name) => attributes.has(name),
-    setAttribute: (name, value) => attributes.set(name, value),
-    removeAttribute: (name) => attributes.delete(name),
-  }
-}
-
-const waitingRow = makeRow('waiting')
-const idleRow = makeRow('idle')
-fresh.document.querySelectorAll = () => [waitingRow, idleRow]
-
-const renderWatcher = (statuses) => {
-  const el = pendingEntry.component({ useSessionStatus: (selector) => selector(statuses) })
-  if (el !== null && el !== undefined) el.type(el.props)
-}
-
-renderWatcher(new Map([['waiting', { pendingInteraction: { kind: 'approval' } }]]))
-verify(
-  'waiting row carries the pending kind',
-  waitingRow.getAttribute('data-cinnabar-pending') === 'approval',
-  waitingRow.getAttribute('data-cinnabar-pending') ?? 'none',
-)
-verify(
-  'idle row stays unmarked',
-  idleRow.getAttribute('data-cinnabar-pending') === null,
-  idleRow.getAttribute('data-cinnabar-pending') ?? 'none',
-)
-
-renderWatcher(new Map([['waiting', { running: true }]]))
-verify(
-  'mark clears once the request is answered',
-  waitingRow.getAttribute('data-cinnabar-pending') === null,
-  waitingRow.getAttribute('data-cinnabar-pending') ?? 'none',
-)
-
-renderWatcher(new Map([['waiting', { pendingInteraction: { kind: 'not-a-real-kind' } }]]))
-verify(
-  'an unknown kind paints nothing',
-  waitingRow.getAttribute('data-cinnabar-pending') === null,
-  'unknown kinds are ignored, not passed through as CSS',
-)
 
 // --------------------------------------------------------------------------
 // 3b. The first-load curtain

@@ -26,7 +26,6 @@ import { accessCss, accessVariables } from './access.mjs'
 import { GLASS, GLASS_LIGHT, GLASS_WORST_CASE, GLASS_WORST_CASE_LIGHT, glassCss } from './glass.mjs'
 import { DETAILS, detailsCss } from './details.mjs'
 import { deriveAccess, gate, generate } from './palette.mjs'
-import { PANE_ALPHA } from './motion.mjs'
 import { PAPER, derivePaper, paperCss, paperVariables } from './paper.mjs'
 import { deriveProse, proseCss, proseVariables } from './prose.mjs'
 import { runningCss } from './running.mjs'
@@ -387,17 +386,6 @@ check(
     : `${unscopedGlass.length} unscoped: ${unscopedGlass.slice(0, 2).join(' | ')}`,
 )
 
-// The light recipe is sized against pure black (see the worst-case rows below),
-// so it holds whether or not a picture is behind it. If the pane ever goes back
-// to switching itself off under the background layer, that is a design decision
-// worth failing the build over rather than discovering in a screenshot.
-const glassIgnoresPicture = !glassSource.includes('data-dsh-cinnabar-bg')
-check(
-  'glass does not switch itself off under a picture',
-  glassIgnoresPicture,
-  glassIgnoresPicture ? 'one recipe per scheme, no picture branch' : 'light rules exclude the background layer',
-)
-
 const glassFallbacks = /@supports not \(\(backdrop-filter/.test(glassSource) && /prefers-reduced-transparency: reduce/.test(glassSource)
 check(
   'glass degrades to an opaque pane',
@@ -462,174 +450,6 @@ check(
   !reimplementsMenus,
   reimplementsMenus ? 'glass must not restate the design system\'s menu material' : 'composer only; menus keep the host material',
 )
-
-// --------------------------------------------------------------------------
-// 5c-ter. The picture must never be painted over the content
-// --------------------------------------------------------------------------
-// The first version put the picture and its wash on two fixed pseudo-elements at
-// z-index 0. A fixed, positioned element paints above ordinary in-flow content,
-// so the 82% wash and its backdrop blur covered the conversation: turning a
-// picture on washed and blurred the whole window. As the body's own background
-// the stack is structurally safe — nothing can end up behind a filter.
-
-
-// The motion sheet is embedded as a JSON string (escaped newlines), so it is
-// parsed once here rather than pattern-matched against backslash-n.
-const embeddedMotion = /const MOTION_CSS = ("(?:[^"\\]|\\.)*");/.exec(clientSource)?.[1]
-const motionCssText = embeddedMotion === undefined ? '' : JSON.parse(embeddedMotion)
-
-const bgOverlay = /body\[data-dsh-cinnabar-bg\]::(?:before|after)/.test(motionCssText)
-const bgOnBody = /body\[data-dsh-cinnabar-bg\]\s*\{[^}]*--cinnabar-bg-image/.test(motionCssText)
-check(
-  'picture layer paints under the content, not over it',
-  bgOnBody && !bgOverlay,
-  bgOnBody && !bgOverlay
-    ? 'body background: wash + picture, no fixed overlay'
-    : bgOverlay
-      ? 'a fixed ::before/::after overlay would paint above the conversation — put the picture on body'
-      : 'body[data-dsh-cinnabar-bg] does not carry the picture as its background',
-)
-
-// Opaque containers hide the picture, and which ones exist is the host's
-// business: the first version cleared a fixed chain (root > frame > column) and
-// was defeated by one extra wrapper. So the rule asks the DOM instead — every
-// element that CONTAINS the sidebar, the conversation or the composer steps
-// aside — and this asserts the rule is written that way: a :has() over those
-// three anchors, on generic containers, not tied to a depth.
-const clearRule = /body\[data-dsh-cinnabar-bg\] :is\(([^)]*)\):has\(([\s\S]*?)\)\s*\{[^}]*background-color:\s*transparent/.exec(motionCssText)
-const clearAnchors = clearRule === null ? [] : ['[data-conversation-content]', '[data-conversation-scroll]', '[data-composer-card]', "[data-slot='sidebar'] > *"].filter((a) => !clearRule[2].includes(a))
-const depthBound = /\[data-slot='root'\] > \*/.test(motionCssText)
-check(
-  'picture clears every container above it, at any depth',
-  clearRule !== null && clearAnchors.length === 0 && !depthBound,
-  clearRule === null
-    ? 'no :has() rule clearing the ancestors of the sidebar / conversation / composer'
-    : depthBound
-      ? 'a rule counts levels from the root slot — one extra wrapper in the host defeats it'
-      : clearAnchors.length > 0
-        ? `the :has() list is missing: ${clearAnchors.join(', ')}`
-        : 'ancestors of the sidebar, conversation and composer — no fixed depth',
-)
-
-// The wash is no longer what guarantees message contrast: a message row sits on
-// its own paper pane. That is only true while the numbers hold, so they are
-// measured here, over the two photographs that move the pane furthest from the
-// text — pure black and pure white — in both schemes, at the DEFAULT wash and at
-// the slider's thinnest setting (30%), because the user can put it there.
-const WASH_FLOOR = 0.3
-const paneRows = []
-for (const mode of ['light', 'dark']) {
-  const surface = parseColor(tokens['--dsw-alias-bg-base'][mode])
-  for (const [washLabel, wash] of [['default', report.overlay[mode]], ['30%', WASH_FLOOR]]) {
-    for (const photo of ['#000000', '#ffffff']) {
-      const washed = composite([...surface.slice(0, 3), wash], parseColor(photo))
-      const pane = composite([...surface.slice(0, 3), PANE_ALPHA], washed)
-      for (const [fgToken, floor] of [
-        ['--dsw-alias-label-primary', 7.0],
-        ['--dsw-alias-label-secondary', 4.5],
-      ]) {
-        paneRows.push({
-          pair: `${mode} ${fgToken.replace('--dsw-alias-', '')} on pane, ${washLabel} wash over ${photo}`,
-          ratio: contrast(parseColor(tokens[fgToken][mode]), pane),
-          floor,
-        })
-      }
-    }
-  }
-}
-const paneBroken = paneRows.filter((row) => row.ratio < row.floor)
-check(
-  'message text stays readable on its pane over the worst photograph',
-  paneRows.length === 16 && paneBroken.length === 0,
-  paneBroken.length === 0
-    ? `${Math.round(PANE_ALPHA * 100)}% pane, all 16 rows pass (weakest ${Math.min(...paneRows.map((row) => row.ratio)).toFixed(2)}:1)`
-    : paneBroken.map((row) => `${row.pair} ${row.ratio.toFixed(2)}:1 (floor ${row.floor})`).join('; '),
-)
-
-// Text with NO pane under it — the header and tab row — rides on the wash alone.
-// Its primary label has to clear AA at the default wash over the worst photo, or
-// the default is simply too thin. (Secondary labels there are not guaranteed at a
-// thin wash: that is the documented price of showing more of the picture.)
-const bareRows = []
-for (const mode of ['light', 'dark']) {
-  const surface = parseColor(tokens['--dsw-alias-bg-base'][mode])
-  for (const photo of ['#000000', '#ffffff']) {
-    const washed = composite([...surface.slice(0, 3), report.overlay[mode]], parseColor(photo))
-    bareRows.push({
-      pair: `${mode} label-primary on bare wash over ${photo}`,
-      ratio: contrast(parseColor(tokens['--dsw-alias-label-primary'][mode]), washed),
-    })
-  }
-}
-const bareBroken = bareRows.filter((row) => row.ratio < 4.5)
-check(
-  'bare header text clears AA at the default wash',
-  bareBroken.length === 0,
-  bareBroken.length === 0
-    ? `default wash ${Math.round(report.overlay.light * 100)}% / ${Math.round(report.overlay.dark * 100)}%, weakest ${Math.min(...bareRows.map((row) => row.ratio)).toFixed(2)}:1 (floor 4.5)`
-    : bareBroken.map((row) => `${row.pair} ${row.ratio.toFixed(2)}:1`).join('; '),
-)
-
-// --------------------------------------------------------------------------
-// 5c-bis. The sidebar joins the picture's wash
-// --------------------------------------------------------------------------
-// With a picture on, the sidebar column stops being an opaque slab: it takes the
-// same fill at a reduced alpha so the photo continues behind it. That alpha is a
-// readability decision, not a taste one, so it is re-measured here against the
-// worst backdrop the picture can produce — pure black or pure white behind the
-// surface wash.
-
-
-
-
-
-const sidebarRule = /body\[data-dsh-cinnabar-bg\] \[data-slot='sidebar'\] > \*\s*\{([^}]*)\}/.exec(motionCssText)
-const sidebarAlpha = sidebarRule === null ? Number.NaN : Number(/(\d+)%/.exec(sidebarRule[1].split('--dsw-specific-sidebar-fill)')[1] ?? '')?.[1])
-const sidebarGlassRows = []
-if (Number.isFinite(sidebarAlpha)) {
-  for (const mode of ['light', 'dark']) {
-    const surface = parseColor(tokens['--dsw-alias-bg-base'][mode])
-    const fill = parseColor(tokens['--dsw-specific-sidebar-fill'][mode])
-    // The user can slide the wash down to 30%, so the column is measured there
-    // as well as at the shipped default — a gate that only checked the default
-    // would pass while the slider's own range broke it.
-    for (const [washLabel, wash] of [['default', report.overlay[mode]], ['30%', 0.3]]) {
-      for (const photo of ['#000000', '#ffffff']) {
-        const washed = composite([...surface.slice(0, 3), wash], parseColor(photo))
-        const pane = composite([...fill.slice(0, 3), sidebarAlpha / 100], washed)
-        for (const [fgToken, floor] of [
-          ['--dsw-alias-label-primary', 7.0],
-          ['--dsw-alias-label-secondary', 4.5],
-        ]) {
-          sidebarGlassRows.push({
-            pair: `${mode} ${fgToken.replace('--dsw-alias-', '')}, ${washLabel} wash over ${photo}`,
-            ratio: contrast(parseColor(tokens[fgToken][mode]), pane),
-            floor,
-          })
-        }
-      }
-    }
-  }
-}
-const sidebarGlassBroken = sidebarGlassRows.filter((row) => row.ratio < row.floor)
-check(
-  'sidebar glass keeps the picture and the text',
-  Number.isFinite(sidebarAlpha) && sidebarAlpha < 100 && sidebarGlassRows.length === 16 && sidebarGlassBroken.length === 0,
-  !Number.isFinite(sidebarAlpha)
-    ? "no [data-dsh-cinnabar-bg] [data-slot='sidebar'] > * rule with a fill percentage"
-    : sidebarGlassBroken.length === 0
-      ? `${sidebarAlpha}% fill, all 16 rows pass (weakest ${Math.min(...sidebarGlassRows.map((row) => row.ratio)).toFixed(2)}:1)`
-      : sidebarGlassBroken.map((row) => `${row.pair} ${row.ratio.toFixed(2)}:1`).join(', '),
-)
-
-const sidebarExits = /prefers-reduced-transparency:\s*reduce[\s\S]{0,400}?data-slot='sidebar'/.test(motionCssText)
-  && /@supports not \(\(backdrop-filter[^{]*\{[\s\S]{0,400}?data-slot='sidebar'/.test(motionCssText)
-check(
-  'sidebar glass steps aside when blur or transparency is unavailable',
-  sidebarExits,
-  sidebarExits ? 'solid fill under reduced transparency and without backdrop-filter' : 'a translucent column needs both exits',
-)
-
 
 // --------------------------------------------------------------------------
 // 5d. Reading surface
@@ -788,9 +608,9 @@ check(
       : `${PAPER.grain.light * 100}% / ${PAPER.grain.dark * 100}% grain, ${Object.keys(PAPER.shadows).length} shadows`,
 )
 
-const paperDegrades = /prefers-reduced-transparency: reduce/.test(paperSource) && /data-dsh-cinnabar-bg/.test(paperSource)
+const paperDegrades = /prefers-reduced-transparency: reduce/.test(paperSource)
 check(
-  'paper layer steps aside for transparency and pictures',
+  'paper layer steps aside for reduced transparency',
   paperDegrades,
   paperDegrades ? 'grain off under reduced transparency and with a background image' : 'grain must be opt-out-safe',
 )
@@ -965,9 +785,7 @@ const wiring = [
   ['crossfades theme switches', /function withThemeFade/.test(clientSource) && /startViewTransition/.test(clientSource) && /data-dsh-vt-freeze/.test(clientSource) && /cinnabar-vt-bg/.test(clientSource) && /body\[data-dsh-theme-fade\]/.test(clientSource)],
   ['plays the curtain after styling', /step\("boot entrance", \(\) => playBoot\(ctx\)\)/.test(clientSource)],
   ['remembers the curtain switch', /function writeMotion\(on\)/.test(clientSource) && /writeMotion\(next\)/.test(clientSource)],
-  ['remembers the picture', /function writeBackground\(url\)/.test(clientSource) && /BACKGROUND_KEY/.test(clientSource) && /applyBackgroundImage\(next\)/.test(clientSource)],
   ['marks rows waiting on you', /PENDING_ATTRIBUTE/.test(clientSource) && /useSessionStatus/.test(clientSource) && /sidebar\.footer\.action/.test(clientSource)],
-  ['accepts a local picture', /function shrinkPicture\(file, done\)/.test(clientSource) && /readAsDataURL/.test(clientSource) && /type: "file"/.test(clientSource)],
 ]
 const wiringFailures = wiring.filter(([, ok]) => !ok).map(([name]) => name)
 check('client half wiring', wiringFailures.length === 0, wiringFailures.join('; ') || wiring.length + ' checks')

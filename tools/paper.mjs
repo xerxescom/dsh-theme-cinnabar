@@ -191,9 +191,9 @@ export function paperCss() {
    scrolling surface, the texture covers the reading area edge to edge and the
    only boundary is the panel's own. Because it is a background layer it sits
    under the glyphs and inside the scroller's background box, so it neither
-   blurs text nor changes what a backdrop-filter samples. Turned off with the
-   optional background picture and under reduced transparency. */
-body:not([data-dsh-cinnabar-bg]) [data-conversation-scroll] {
+   blurs text nor changes what a backdrop-filter samples. Turned off under
+   reduced transparency. */
+body [data-conversation-scroll] {
   background-image: var(--cinnabar-grain);
   background-repeat: repeat;
   background-size: var(--cinnabar-grain-tile) var(--cinnabar-grain-tile);
