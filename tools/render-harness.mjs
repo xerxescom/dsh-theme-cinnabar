@@ -108,6 +108,7 @@ const themeSheet = [
   'RUNNING_CSS',
   'PROSE_VARIABLES',
   'PROSE_CSS',
+  'IDENTITY_CSS',
   'PAPER_VARIABLES',
   'PAPER_CSS',
   'DETAILS_CSS',
@@ -160,7 +161,7 @@ ${themeSheet}
      <div style="padding:14px 24px;display:flex;gap:28px"><span>对话</span><span>轨迹</span><span>上下文</span><span>编队</span></div>
      <div data-conversation-scroll data-conversation-session style="flex:1;overflow:auto;display:flex;justify-content:center">
        <div style="width:720px">
-         ${turn('你', '这张图用来检查纸张、玻璃和正文的实际观感。')}
+         <div data-chat-turn><div style="display:flex;justify-content:flex-end"><div class="_bubble_1sgyj_1" data-message-bubble data-text-interaction-source>这张图用来检查纸张、玻璃和正文的实际观感。</div></div></div>
          ${turn('助手', '这一段是回答正文，用来观察行高、字重与底色层次是否读得舒服。')}
          ${richTurn()}
          ${turn('助手', '行内代码 <code>accept="image/*"</code> 与次级信息也要保持清晰。')}

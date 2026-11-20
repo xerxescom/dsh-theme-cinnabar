@@ -28,6 +28,7 @@ DeepSeek Harness Web 客户端的主题插件。配色方向是**暖墨加一点
 | 配色 | 165 个 token + 8 个非颜色声明，按 `{light, dark}` 成对写出，58 组对比度门禁 | [design](docs/design.md#它做了什么) |
 | 启动动效 | 铺纸 → 官方鲸鱼标记浮出 → 雾化 → 揭幕，约 1.5s，可关，`reduced-motion` 下不播 | [design](docs/design.md#启动动效) |
 | 运行中竖条 | 侧栏正在跑的会话行首一条 2px 朱砂竖条，随状态呼吸；等你回答的会话行尾一条 4px 实心竖条 | [design](docs/design.md#运行中与等你回答) |
+| 消息身份 | 用户消息改成页边批注：撤掉气泡，左侧一条朱砂线 + 一行小字「你」，正文回到整栏 | [design](docs/design.md#消息身份页边批注) |
 | 动效与质感 | 视图过渡交叉淡入、选区色、焦点环、消息上浮；七条硬约束写在文档里 | [design](docs/design.md#动效与质感) |
 | 液态玻璃 | 暗色墨玻璃 / 浅色宣纸玻璃，只做输入框，不碰菜单（宿主的雾面更准） | [design](docs/design.md#液态玻璃双色) |
 | 阅读面排版 | 标题短线、引用纸色、表格账本、短分隔线、链接下划线，作用域 `[data-chat-turn]` | [design](docs/design.md#阅读面排版) |
