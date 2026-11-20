@@ -186,17 +186,15 @@ function probeSource(expect) {
       qs.borderLeftColor + '，期望 ' + hexToRgb(expect.prose[mode].quoteRule))
   }
 
-  // 3. Glass: the composer is the one surface it is allowed to touch.
-  const card = document.querySelector('[data-composer-card]')
-  if (card === null) {
-    add('液态玻璃', false, '找不到 [data-composer-card]')
-  } else {
-    const filter = getComputedStyle(card).backdropFilter
-    const backgroundImage = document.documentElement.hasAttribute('data-dsh-cinnabar-bg')
-      || body.hasAttribute('data-dsh-cinnabar-bg')
-    const expected = mode === 'light' && backgroundImage ? 'none' : expect.glass[mode]
-    add('液态玻璃配方', filter === expected, filter + '，期望 ' + expected)
-  }
+    // 3. Glass: the composer is the one surface it is allowed to touch.
+    const card = document.querySelector('[data-composer-card]')
+    if (card === null) {
+      add('液态玻璃', false, '找不到 [data-composer-card]')
+    } else {
+      const filter = getComputedStyle(card).backdropFilter
+      // Both schemes wear the material; the picture no longer switches light off.
+      add('液态玻璃配方', filter === expect.glass[mode], filter + '，期望 ' + expect.glass[mode])
+    }
 
   // 4. Paper grain.
   const scroll = document.querySelector('[data-conversation-scroll]')

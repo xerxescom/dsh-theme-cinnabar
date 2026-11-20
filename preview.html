@@ -865,14 +865,14 @@ input[type=range] { width: 220px; vertical-align: middle; }
   }
 }
 
-/* ---- liquid glass: light / paper (.mode[data-mode="light"]) ---- */
+/* ---- liquid glass: light / paper (body:not([data-ds-dark-theme])) ---- */
 /* The fill is the composer surface at 92%; tools/check.mjs re-measures
    both schemes against their bounds every run. Menus are not here: DSH already
    ships a frosted menu material of its own. */
 
 /* The composer: the one surface with no material of its own, floating over the
    session, so the blur has something to chew on while messages scroll by. */
-.mode[data-mode="light"] [data-composer-card] {
+body:not([data-ds-dark-theme]) [data-composer-card] {
   background:
     radial-gradient(120% 140% at 10% -20%,
       color-mix(in srgb, var(--dsw-alias-state-business-primary) 10%, transparent),
@@ -901,7 +901,7 @@ input[type=range] { width: 220px; vertical-align: middle; }
    layout — a masked pseudo-element, no border, no padding on the card itself.
    Guarded, because without mask support the ring would paint over the pane. */
 @supports ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
-  .mode[data-mode="light"] [data-composer-card]::before {
+  body:not([data-ds-dark-theme]) [data-composer-card]::before {
     content: '';
     box-sizing: border-box;
     position: absolute;
@@ -922,7 +922,7 @@ input[type=range] { width: 220px; vertical-align: middle; }
     mask-composite: exclude;
   }
 
-  .mode[data-mode="light"] [data-composer-card]:focus-within::before {
+  body:not([data-ds-dark-theme]) [data-composer-card]:focus-within::before {
     background: linear-gradient(150deg,
       color-mix(in srgb, var(--dsw-alias-state-business-primary) 38%, transparent) 0%,
       color-mix(in srgb, var(--dsw-alias-state-business-primary) 10%, transparent) 24%,
@@ -937,13 +937,13 @@ input[type=range] { width: 220px; vertical-align: middle; }
    it. The glass card *is* that readability measure now — its fill and blur are
    gated to clear the text floors over the bound — so keeping the fade would
    only hide the material. */
-.mode[data-mode="light"] [data-composer-seat][data-conversation-region=composer] {
+body:not([data-ds-dark-theme]) [data-composer-seat][data-conversation-region=composer] {
   background: none;
 }
 
 /* While the caret is in the composer the pane catches a little more light:
    the "liquid" half of the material is that it reacts, not that it moves. */
-.mode[data-mode="light"] [data-composer-card]:focus-within {
+body:not([data-ds-dark-theme]) [data-composer-card]:focus-within {
   background:
     radial-gradient(120% 140% at 10% -20%,
       color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent),
@@ -966,12 +966,12 @@ input[type=range] { width: 220px; vertical-align: middle; }
    washed-out smear. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
 
-  .mode[data-mode="light"] [data-composer-seat][data-conversation-region=composer] {
+  body:not([data-ds-dark-theme]) [data-composer-seat][data-conversation-region=composer] {
     background: linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-bg-base) 0%, transparent) 0px, var(--dsw-alias-bg-base) 36px);
   }
 
-  .mode[data-mode="light"] [data-composer-card],
-  .mode[data-mode="light"] [data-composer-card]:focus-within {
+  body:not([data-ds-dark-theme]) [data-composer-card],
+  body:not([data-ds-dark-theme]) [data-composer-card]:focus-within {
     background: var(--dsw-specific-input-major);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -983,12 +983,12 @@ input[type=range] { width: 220px; vertical-align: middle; }
    material gone, not softened. Same treatment as an unsupported engine. */
 @media (prefers-reduced-transparency: reduce) {
 
-  .mode[data-mode="light"] [data-composer-seat][data-conversation-region=composer] {
+  body:not([data-ds-dark-theme]) [data-composer-seat][data-conversation-region=composer] {
     background: linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-bg-base) 0%, transparent) 0px, var(--dsw-alias-bg-base) 36px);
   }
 
-  .mode[data-mode="light"] [data-composer-card],
-  .mode[data-mode="light"] [data-composer-card]:focus-within {
+  body:not([data-ds-dark-theme]) [data-composer-card],
+  body:not([data-ds-dark-theme]) [data-composer-card]:focus-within {
     background: var(--dsw-specific-input-major);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;

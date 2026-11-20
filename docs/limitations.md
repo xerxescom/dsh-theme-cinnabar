@@ -6,7 +6,7 @@
 |---|---|
 | 基线来源 | **以桌面端 `app.asar` 里的 rc.5 为准**，不是 npm 全局 CLI。工具链用 `tools/asar.mjs` 直接读归档；`check.mjs` 断言来源，防止对着另一份 DSH 通过检查 |
 | 主题选择 | **不注册第三方 id**，改成一层 `overrideTokens`。第三方 id 是会话级的，`ThemeRuntime.adopt()` 会用持久化偏好覆盖它；朱砂的深浅沿用 DSH 的 `light`/`dark`/`system`，所以选择能被设置文档保存，重启即恢复 |
-| 液态玻璃 | 两种配色各一层材质（暗色墨玻璃 / 浅色宣纸玻璃），**不新增 token**、不改配对；玻璃生效时撤掉输入框座位那层不透明渐隐；浅色开背景图时退回实心 |
+| 液态玻璃 | 两种配色各一层材质（暗色墨玻璃 / 浅色宣纸玻璃），**不新增 token**、不改配对；玻璃生效时撤掉输入框座位那层不透明渐隐；两套配色都只认深浅，背景图不再让它退出 |
 | 状态色阶 | 完全保留基线。状态胶囊底色（`*-tertiary`）跟着色阶走，只换中性阶与强调色 |
 | 代码块 | 9 个 Shiki token 对**改色后的代码块**重解对比度，不是复制基线的明度 |
 | 字体 | 只覆盖 `--dsh-font-*` 默认栈，不替换成具体字体，机器缺字体时回落到系统栈 |
@@ -35,19 +35,23 @@
   由 `animationend` + 兜底计时器 + 卸载清理三重收口。
 - **背景层是唯一的脆弱点。** 它依赖 DSH 的 DOM 属性；属性一改，图上不来（会 warn），但配色不受影响。
   「DOM 契约」那几条检查就是为了在升级后立刻告诉你。
-- **「等你回答」这一半没做，卡在钩子上。** 侧栏竖条只认 `running`；待审批/待回答在
-  `dsh-client-ui-session` 的 `sessionStatus` store 里（`getSnapshot()` 出来的
-  `pendingInteraction.kind`，侧栏用 `visiblePendingKind()` 挑要显示的那一个）。这个 store
-  被注册成**根级 slot hook**（`ctx.slots.provideRoot({hooks:{sessionStatus}})`），
-  只有在 slot 组件里才会变成 `useSessionStatus` 这个 prop——插件侧没有
-  `ctx.slots.root` 之类的直接读入口（`hostFace()` 只交给渲染器）。所以要做这一半，
-  得先在某个 slot 里挂一个渲染 `null` 的组件拿 hook，或者等上游把根 hook 公开。
-  两条路都不是"加几行 CSS"，没有在没验证的情况下硬上。
+- **「等你回答」靠一个渲染 `null` 的槽位组件。** 待审批/待回答在 `sessionStatus` store 里，
+  它被注册成根级 slot hook，插件侧没有直接读取入口；主题往 `sidebar.footer.action` 注册了一个
+  空组件，用它的 `useSessionStatus` prop 把状态抄到行上。这是**唯一被允许的"借道"**：它不渲染
+  任何 DOM、不改布局，宿主没挂 session 包时组件返回 `null`、整层静默失效。如果以后上游公开了
+  根 hook，这段可以删掉。
 - **背景图存在 `localStorage`，不在 DSH 的设置文档里。** 设置行能填地址、能清除、重启后还在，
   但它是本地偏好而不是 DSH 的配置项：换一台机器要重填，也不随 profile 同步。做成设置文档项
   需要先确认 DSH 对字符串型设置的读取接口（现在只用到 `light`/`dark`/`system` 这个枚举）。
-- **浅色玻璃在开启背景图时不出场。** 背景图让输入框下面的底不可控，浅色退回实心纸面；
-  暗色玻璃不受影响。
+- **侧栏玻璃仍然没做。** 运行时槽位目录里有 `sidebar`（single、root 作用域），它在 DOM 里
+  会渲染成 `div[data-slot="sidebar"]`，但那个锚点是 `display: contents` 的空壳；真正的列是它的
+  子元素，带的是 CSS Module 哈希类名。`[data-slot="sidebar"] > *` 可以选中它，但那一列自己画不画
+  填充、圆角和滚动容器怎么嵌套，没有实机 DOM 就没法确认——把玻璃铺错的代价是整列糊一层，
+  所以这一版只把发现记下来，没有硬上。做之前先跑一次 `tools/live-check.mjs` 的环境，或者
+  在控制台 `getComputedStyle(document.querySelector('[data-slot="sidebar"] > *')).backgroundColor`
+  看一眼再说。
+- **设置弹窗也没有材质。** `role=dialog` 在 DSH 里既可能是侧面板也可能是全屏遮罩，
+  猜错的代价是整页糊一层；等有确定性的钩子再加。
 - **系统跟随的切换没有交叉淡入。** 交叉淡入挂在 `setTheme`（用户主动写偏好）上；系统
   配色翻转走的是 `publish()`，到我们手里时已经画完了。宿主若把 `setTheme` 设成不可写，
   包装会安静退回无过渡切换，不影响功能。

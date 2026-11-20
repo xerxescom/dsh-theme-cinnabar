@@ -154,10 +154,15 @@ export const GLASS_WORST_CASE_LIGHT = {
 const DARK_SCOPE = 'body[data-ds-dark-theme]'
 /**
  * Light has no body attribute of its own, so it is the absence of the dark one.
- * The background-image frame is excluded: the optional picture makes the
- * backdrop arbitrary, and there the composer falls back to solid paper.
+ *
+ * The background picture no longer disables it. It used to: the picture makes
+ * the backdrop arbitrary, so the pane fell back to solid paper. But the gate
+ * already measures this recipe over PURE BLACK — the worst a photo can be —
+ * and `label-secondary` still clears 4.72:1. A surface that is 92% opaque over
+ * a known bound does not need the picture switched off; refusing it was
+ * caution, not arithmetic.
  */
-const LIGHT_SCOPE = 'body:not([data-ds-dark-theme]):not([data-dsh-cinnabar-bg])'
+const LIGHT_SCOPE = 'body:not([data-ds-dark-theme])'
 
 /** One decimal, as a percentage, for gradients. */
 const pct = (value) => `${Math.round(value * 100)}%`

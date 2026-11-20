@@ -1,0 +1,26 @@
+# NOTICE
+
+## 商标图形
+
+`tools/whale.mjs` 里的鲸鱼路径取自 DeepSeek Harness 自带的品牌图形
+（`welcome-brand.svg` 中的 `FishLogo`，与客户端侧栏那个标记是同一条路径）。
+**这是 DeepSeek 的商标图形，不是本项目的作品。**
+
+它的使用范围：
+
+- 只用于在 DeepSeek Harness 客户端里显示**它自己的** logo（启动入场动画）；
+- 颜色走 `--dsw-alias-state-business-primary`，属于主题 token，不改变图形本身；
+- **如果把本主题改用在你自己的产品上，或单独分发、打包、二次发布，请换成你自己的标记**——
+  改 `tools/whale.mjs` 里的路径（或删掉启动入场那一层）。
+
+主题的其余部分（配色、玻璃、排版、纸纹、细节、系统适配）没有引用任何第三方品牌资源。
+
+## 第三方依赖
+
+运行时没有第三方依赖：主题是一层 CSS 变量覆盖加少量自写 DOM 逻辑，构建脚本只用 Node 内置模块
+（`node:fs` / `node:path` / `node:zlib` / `node:crypto` / `node:vm`）。唯一的 `peerDependency` 是
+`@deepseek-ai/cordis`，由宿主提供，不随本包分发。
+
+## 许可
+
+MIT，见 [LICENSE](LICENSE)。

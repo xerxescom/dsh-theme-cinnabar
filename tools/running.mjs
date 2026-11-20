@@ -46,5 +46,47 @@ body [data-row-key][data-cinnabar-live="running"] {
     animation: cinnabar-live-breath 2.4s ease-in-out infinite;
   }
 }
+
+/* ---- waiting on you ----------------------------------------------------
+   A row that is *not* running but is waiting for an answer carries a mark on
+   the trailing edge instead: the leading bar belongs to "working", and one
+   edge answering two different questions is how a status cue turns into
+   noise. Steady, not animated — nothing is progressing, that is the point.
+
+   Same mechanism as the bar (inset shadow), same reasons: no layout, no
+   pseudo-elements (DSH's drop indicator owns those), full height, and it sits
+   in the padding box so text never reflows. The 4px is the smallest width that
+   still reads at 100% zoom next to the 2px running bar. */
+body [data-row-key][data-cinnabar-pending] {
+  box-shadow: inset -4px 0 0 var(--dsw-alias-state-business-primary);
+}
+
+/* A row can be both: running here, waiting on you there (an approval request
+   arrives while the agent is mid-turn). Two shadows, one rule — writing them
+   as two separate declarations would let the later one win. */
+body [data-row-key][data-cinnabar-pending][data-cinnabar-live="running"] {
+  box-shadow:
+    inset 2px 0 0 var(--dsw-alias-state-business-primary),
+    inset -4px 0 0 var(--dsw-alias-state-business-primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body [data-row-key][data-cinnabar-pending][data-cinnabar-live="running"] {
+    animation: cinnabar-live-breath-dual 2.4s ease-in-out infinite;
+  }
+
+  @keyframes cinnabar-live-breath-dual {
+    0%, 100% {
+      box-shadow:
+        inset 2px 0 0 color-mix(in srgb, var(--dsw-alias-state-business-primary) 45%, transparent),
+        inset -4px 0 0 var(--dsw-alias-state-business-primary);
+    }
+    50% {
+      box-shadow:
+        inset 2px 0 0 var(--dsw-alias-state-business-primary),
+        inset -4px 0 0 var(--dsw-alias-state-business-primary);
+    }
+  }
+}
 `;
 }

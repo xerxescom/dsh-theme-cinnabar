@@ -64,6 +64,12 @@ const createNode = (tag) => {
     getAttribute(name) {
       return this.attributes.get(name) ?? null
     },
+    hasAttribute(name) {
+      return this.attributes.has(name)
+    },
+    removeAttribute(name) {
+      this.attributes.delete(name)
+    },
     appendChild(child) {
       this.children.push(child)
       child.parent = node
@@ -178,6 +184,8 @@ const react = {
 const createContext = (theme) => {
   const effects = []
   let registration = null
+  /** Every slot registration, keyed by slot name — the theme now registers two. */
+  const registrations = new Map()
   const ctx = {
     theme,
     on(event, fn) {
@@ -194,7 +202,9 @@ const createContext = (theme) => {
     slots: {
       inject: (_key, callback) => callback(),
       register(declaration, component) {
-        registration = { declaration, component }
+        const entry = { declaration, component }
+        registrations.set(declaration.name, entry)
+        if (declaration.name === 'settings.general.item') registration = entry
         return () => {}
       },
     },
@@ -202,6 +212,7 @@ const createContext = (theme) => {
   return {
     ctx,
     effects,
+    registrations,
     get registration() {
       return registration
     },
@@ -395,6 +406,67 @@ verify(
   !fresh.document.body.attributes.has('data-dsh-cinnabar-bg')
     && fresh.localStorage.getItem('dsh-theme-cinnabar:background') === null,
   `attribute=${fresh.document.body.attributes.has('data-dsh-cinnabar-bg')}, stored=${fresh.localStorage.getItem('dsh-theme-cinnabar:background') ?? 'null'}`,
+)
+
+// --------------------------------------------------------------------------
+// 3a-bis. The waiting mark — the one state that needs a slot component
+//
+// `running` comes from the public session list; `pendingInteraction` does not.
+// It lives in the session-status store that reaches a plugin only as a
+// `useSessionStatus` prop, so the theme registers an invisible slot entry to
+// watch it. This drives that entry directly.
+// --------------------------------------------------------------------------
+
+const pendingEntry = fresh.registrations.get('sidebar.footer.action')
+verify(
+  'registers a watcher for pending interactions',
+  pendingEntry !== undefined && pendingEntry.declaration.id === 'cinnabar-pending',
+  pendingEntry?.declaration.id ?? 'none',
+)
+
+const makeRow = (id) => {
+  const attributes = new Map([['data-row-key', `session:${id}`]])
+  return {
+    getAttribute: (name) => attributes.get(name) ?? null,
+    hasAttribute: (name) => attributes.has(name),
+    setAttribute: (name, value) => attributes.set(name, value),
+    removeAttribute: (name) => attributes.delete(name),
+  }
+}
+
+const waitingRow = makeRow('waiting')
+const idleRow = makeRow('idle')
+fresh.document.querySelectorAll = () => [waitingRow, idleRow]
+
+const renderWatcher = (statuses) => {
+  const el = pendingEntry.component({ useSessionStatus: (selector) => selector(statuses) })
+  if (el !== null && el !== undefined) el.type(el.props)
+}
+
+renderWatcher(new Map([['waiting', { pendingInteraction: { kind: 'approval' } }]]))
+verify(
+  'waiting row carries the pending kind',
+  waitingRow.getAttribute('data-cinnabar-pending') === 'approval',
+  waitingRow.getAttribute('data-cinnabar-pending') ?? 'none',
+)
+verify(
+  'idle row stays unmarked',
+  idleRow.getAttribute('data-cinnabar-pending') === null,
+  idleRow.getAttribute('data-cinnabar-pending') ?? 'none',
+)
+
+renderWatcher(new Map([['waiting', { running: true }]]))
+verify(
+  'mark clears once the request is answered',
+  waitingRow.getAttribute('data-cinnabar-pending') === null,
+  waitingRow.getAttribute('data-cinnabar-pending') ?? 'none',
+)
+
+renderWatcher(new Map([['waiting', { pendingInteraction: { kind: 'not-a-real-kind' } }]]))
+verify(
+  'an unknown kind paints nothing',
+  waitingRow.getAttribute('data-cinnabar-pending') === null,
+  'unknown kinds are ignored, not passed through as CSS',
 )
 
 // --------------------------------------------------------------------------

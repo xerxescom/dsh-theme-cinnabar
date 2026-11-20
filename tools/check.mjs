@@ -378,13 +378,23 @@ const glassRules = [...glassSource.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([
 const isDarkRule = (selector) => selector.includes('body[data-ds-dark-theme]')
 const isLightRule = (selector) => selector.includes('body:not([data-ds-dark-theme])')
 const unscopedGlass = glassRules.filter((selector) => !isDarkRule(selector) && !isLightRule(selector))
-const lightGuarded = glassRules.filter(isLightRule).every((selector) => selector.includes('data-dsh-cinnabar-bg'))
 check(
   'glass layer is scheme-scoped',
-  unscopedGlass.length === 0 && lightGuarded,
-  unscopedGlass.length === 0 && lightGuarded
-    ? `${glassRules.length} rules, ${glassRules.filter(isDarkRule).length} dark + ${glassRules.filter(isLightRule).length} light (light off with a background image)`
-    : `${unscopedGlass.length} unscoped, light guard ${lightGuarded ? 'present' : 'missing'}: ${unscopedGlass.slice(0, 2).join(' | ')}`,
+  unscopedGlass.length === 0,
+  unscopedGlass.length === 0
+    ? `${glassRules.length} rules, ${glassRules.filter(isDarkRule).length} dark + ${glassRules.filter(isLightRule).length} light`
+    : `${unscopedGlass.length} unscoped: ${unscopedGlass.slice(0, 2).join(' | ')}`,
+)
+
+// The light recipe is sized against pure black (see the worst-case rows below),
+// so it holds whether or not a picture is behind it. If the pane ever goes back
+// to switching itself off under the background layer, that is a design decision
+// worth failing the build over rather than discovering in a screenshot.
+const glassIgnoresPicture = !glassSource.includes('data-dsh-cinnabar-bg')
+check(
+  'glass does not switch itself off under a picture',
+  glassIgnoresPicture,
+  glassIgnoresPicture ? 'one recipe per scheme, no picture branch' : 'light rules exclude the background layer',
 )
 
 const glassFallbacks = /@supports not \(\(backdrop-filter/.test(glassSource) && /prefers-reduced-transparency: reduce/.test(glassSource)
@@ -787,6 +797,7 @@ const wiring = [
   ['plays the curtain after styling', /step\("boot entrance", \(\) => playBoot\(ctx\)\)/.test(clientSource)],
   ['remembers the curtain switch', /function writeMotion\(on\)/.test(clientSource) && /writeMotion\(next\)/.test(clientSource)],
   ['remembers the picture', /function writeBackground\(url\)/.test(clientSource) && /BACKGROUND_KEY/.test(clientSource) && /applyBackgroundImage\(next\)/.test(clientSource)],
+  ['marks rows waiting on you', /PENDING_ATTRIBUTE/.test(clientSource) && /useSessionStatus/.test(clientSource) && /sidebar\.footer\.action/.test(clientSource)],
 ]
 const wiringFailures = wiring.filter(([, ok]) => !ok).map(([name]) => name)
 check('client half wiring', wiringFailures.length === 0, wiringFailures.join('; ') || wiring.length + ' checks')

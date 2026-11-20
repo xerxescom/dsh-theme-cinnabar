@@ -39,25 +39,36 @@
 它**只在页面加载时播一次**：模块里的 `bootPlayed` 兜住，切深浅、开合开关、设置行重渲染都不会
 重播；只有设置里把「启动动画」重新打开时会当场预览一次。系统设了「减少动效」就不挂载这两个节点。
 
-### 运行中的会话
+### 运行中与等你回答
 
 侧栏里正在跑的那个会话，行首有一条 2px 朱砂竖条，颜色走 `--dsw-alias-state-business-primary`，
 会随状态轻轻呼吸（2.4s；`prefers-reduced-motion` 下只留竖条、不呼吸）。竖条是非文字指示，
 对比度下限 3:1，它和链接同色（浅 5.74:1 / 深 5.70:1），余量足够。
 
+等待你回答的会话（审批、计划确认、提问）用的是**行尾 4px 实心竖条**，不呼吸。放在另一端是刻意的：
+同一条边表达两种状态，读起来就是噪音；"在工作"和"等你"本来就是两个方向的事。
+两者可以同时出现（代理在跑的时候弹出一个审批）——这时两条都在，左侧那条继续呼吸。
+
 做法上有一点必须说清楚：**DSH 的会话行本身没有状态属性**。类名是 CSS Module 哈希，
 `data-row-key="session:<id>"` 是它身上唯一稳定的钩子。所以这一层不是纯 CSS——
 客户端半侧订阅 `ctx.sessions.list`，把 `byId[id].running` 抄到那一行的 `data-cinnabar-live` 上，
-样式表只认这个属性。三处取舍：
+样式表只认这个属性。四处取舍：
 
 - **用 inset box-shadow，不用伪元素。** DSH 自己在同一个行的 `::before` / `::after` 上画拖拽插入线，
   再占一层会把插入线盖掉。阴影不占布局，也不动焦点环、hover 底色和标题的遮罩。
 - **重绘挂在手势上，不挂 MutationObserver。** 展开工作区分组会挂出列表里从没出现过的行，
   而列表数据没变；`click` / `keydown` / `focusin` / `visibilitychange` 四个捕获阶段监听加 rAF 合帧，
   比盯整个 `body` 便宜得多——会话流式输出时 `body` 每秒要变几百次。
-- **只做「运行中」，没做「等你回答」。** `SessionSummary` 只有 `running`；待审批、待回答是
-  `sessionStatus` store 里的 `pendingInteraction`，被注册成根级 slot hook，插件侧没有直接读取入口。
-  查证过程与两条可行路径见 [limitations.md](limitations.md#已知限制)。
+- **「等你回答」走另一条路：一个渲染 `null` 的槽位组件。** `SessionSummary` 只有 `running`；
+  待审批、待回答在 `sessionStatus` store 里，而这个 store 由 `dsh-client-ui-session` 注册成
+  **根级 slot hook**（`ctx.slots.provideRoot({hooks:{sessionStatus}})`），插件侧没有
+  `ctx.slots.root` 之类的读取入口——它只以 `useSessionStatus` 的形式作为 prop 传给槽位组件。
+  所以主题往 `sidebar.footer.action`（root 作用域、常驻）注册了一个**什么都不渲染**的组件，
+  它唯一的工作是订阅这个 hook 并把 `pendingInteraction.kind` 抄到行上
+  （`data-cinnabar-pending="approval|plan-review|question"`）。手势重绘会拿最后一次快照重新刷，
+  所以后来展开的行也能标上。控件找不到这个 hook 时组件返回 `null`，整层静默失效。
+- **只认三个 kind。** `visiblePendingKind()` 在侧栏里认 `approval` / `plan-review` / `question`，
+  主题抄同一份白名单；未知值不落到属性上，免得宿主加了新状态就自动变成一条看不懂的竖条。
 
 `data-row-key` 哪天改了，竖条就不再出现（不报错、不影响配色），`check.mjs` 里有一条专门盯它。
 
@@ -223,9 +234,11 @@ token、不改任何一组配对，结构也一样：填充 + 模糊 + 透镜边
 文字过 4.7:1，面板也比纸面略亮，边界清楚。材质感来自模糊、提亮和朱砂描边，不靠加大
 透明度。
 
-**浅色为什么在背景图开启时退回实心。** 背景图让输入框下面的底不可控，而浅色的可读性
-前提本来就是"不透明纸面"。这时浅色那段选择器（带 `:not([data-dsh-cinnabar-bg])`）整段
-失配，座位渐隐保留，输入框回到 `--dsw-specific-input-major`；暗色不受影响。
+**浅色现在在背景图开启时也出场（0.15 起）。** 以前它退回实心，理由是"背景图让输入框
+下面的底不可控，而浅色的可读性前提是不透明纸面"。但门禁本身就是按**纯黑**算这套配方的
+（见下），`label-secondary` 在 92% 填充上仍有 4.72:1——既然算术已经覆盖了图能带来的最坏
+情况，把图开着就关掉材质是多余的小心。现在两套配色都只认深浅，没有一个"有图就退出"的分支，
+`check.mjs` 有一条专门盯着这条选择器不要长回来。
 
 **为什么撤掉那层渐隐。** 输入框的座位上，DSH 垫了一段 36px 的渐隐（透明 →
 `--dsw-alias-bg-base` 不透明），那是给**实心**输入框用的：没有它，滚动文字会直接撞进

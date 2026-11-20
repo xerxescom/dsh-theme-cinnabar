@@ -1,0 +1,45 @@
+# 发布清单
+
+发一版之前按顺序走完，任何一步红了就停下来修，不要带着已知的红发布。
+
+## 1. 版本与说明
+
+- [ ] `package.json` 的 `version` 递增（改动配色或行为 → minor，只修文字 → patch）
+- [ ] `CHANGELOG.md` 顶部加一节，只写**使用者能感觉到的东西**和**升级会踩的坑**；
+      设计推理写进 `docs/design.md`，不占 release note
+- [ ] 如果改了调色板：`node tools/palette.mjs` 后确认 `tools/report.json` 的最弱三组仍然过线
+
+## 2. 产物一致性
+
+```sh
+npm run verify        # palette → build:client → preview → render-preview → check → smoke
+```
+
+- [ ] `62 项`级产物检查全过（数量以实际输出为准，文档里的标记会替你核对）
+- [ ] `tools/preview.json` 与当前 `tokens.json` 哈希一致（`check.mjs` 的 "preview.png is current"）
+- [ ] `preview.html` / `preview.png` 都重绘过（`verify` 会自动重绘，别手工改图）
+
+## 3. 真实客户端
+
+```sh
+"DeepSeek Harness.exe" --remote-debugging-port=9222
+node tools/live-check.mjs
+```
+
+- [ ] 八项探针全过；阅读面那一项需要会话里至少一条引用块，没有就先发一条
+- [ ] 手动看一眼：启动入场、输入框玻璃、侧栏运行中竖条、滚动条悬停、菜单背后不透字
+
+## 4. 安装与升级
+
+- [ ] 按 `docs/install.md` 的三步法装进 `desktop` profile（改清单 + 软链，**不要** `pnpm install`）
+- [ ] 装完重启客户端，用 `getComputedStyle(document.body).getPropertyValue('--dsw-alias-bg-base')`
+      确认是 `#faf7f2` / `#23201c`
+- [ ] 从上一版升级的机器：确认旧 `localStorage` 开关已迁移、旧包名依赖已替换
+
+## 5. 提交与分发
+
+- [ ] `git status` 干净，`git pull --ff-only` 后再提交
+- [ ] 只暂存本次涉及的路径，不用 `git add -A`
+- [ ] 提交信息写 UTF-8 文件后用 `git commit -F`（Windows 管道会把中文转成 ANSI）
+- [ ] 打 tag：`git tag v<version>`
+- [ ] 商标：本包只带 DSH 自己的鲸鱼图形，不要把它带进别的产品；见 [NOTICE](../NOTICE)

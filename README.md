@@ -30,7 +30,7 @@ DeepSeek Harness Web 客户端的主题插件。配色方向是**暖墨加一点
 | 配色 | 165 个 token + 8 个非颜色声明，按 `{light, dark}` 成对写出，58 组对比度门禁 | [design](docs/design.md#它做了什么) |
 | 背景图 | 一张图 + 同色遮罩（浅 82% / 深 88%）+ 3px 模糊，默认关，设置行里填地址即可 | [design](docs/design.md#背景图) |
 | 启动动效 | 铺纸 → 官方鲸鱼标记浮出 → 雾化 → 揭幕，约 1.5s，可关，`reduced-motion` 下不播 | [design](docs/design.md#启动动效) |
-| 运行中竖条 | 侧栏正在跑的会话行首一条 2px 朱砂竖条，随状态呼吸 | [design](docs/design.md#运行中的会话) |
+| 运行中竖条 | 侧栏正在跑的会话行首一条 2px 朱砂竖条，随状态呼吸；等你回答的会话行尾一条 4px 实心竖条 | [design](docs/design.md#运行中与等你回答) |
 | 动效与质感 | 视图过渡交叉淡入、选区色、焦点环、消息上浮；七条硬约束写在文档里 | [design](docs/design.md#动效与质感) |
 | 液态玻璃 | 暗色墨玻璃 / 浅色宣纸玻璃，只做输入框，不碰菜单（宿主的雾面更准） | [design](docs/design.md#液态玻璃双色) |
 | 阅读面排版 | 标题短线、引用纸色、表格账本、短分隔线、链接下划线，作用域 `[data-chat-turn]` | [design](docs/design.md#阅读面排版) |
@@ -66,7 +66,9 @@ node tools/live-check.mjs     # 对着运行中的客户端验证真实 DOM（�
 | [docs/design.md](docs/design.md) | 每一层做了什么、为什么这样做、实测数字 |
 | [docs/development.md](docs/development.md) | 工具链、重新调色、门禁查什么、真实 DOM 验证 |
 | [docs/limitations.md](docs/limitations.md) | 与基线的差异、已知限制、为什么某些地方没做 |
+| [docs/release.md](docs/release.md) | 发版前的检查清单 |
 | [CHANGELOG.md](CHANGELOG.md) | 逐版变化 |
+| [NOTICE](NOTICE) | 鲸鱼标记的商标说明 |
 
 ## 许可与品牌
 
