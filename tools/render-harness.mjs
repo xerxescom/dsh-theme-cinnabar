@@ -114,6 +114,7 @@ const themeSheet = [
   'STAMP_CSS',
   'CODEBLOCK_CSS',
   'TOC_CSS',
+  'HERO_CSS',
   'PAPER_VARIABLES',
   'PAPER_CSS',
   'DETAILS_CSS',
@@ -205,6 +206,7 @@ const OPTION_BOARDS = {
   messages: (await import('./message-options.mjs')).MESSAGE_OPTIONS,
   code: (await import('./code-options.mjs')).CODE_OPTIONS,
   sidebar: (await import('./sidebar-options.mjs')).SIDEBAR_OPTIONS,
+  hero: (await import('./hero-options.mjs')).HERO_OPTIONS,
 }
 const board = optionsMode ? OPTION_BOARDS[optionsKind] : undefined
 if (optionsMode && board === undefined) throw new Error(`--options ${optionsKind}: expected one of ${Object.keys(OPTION_BOARDS).join(', ')}`)

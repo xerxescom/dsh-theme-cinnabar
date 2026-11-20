@@ -29,6 +29,7 @@ import { identityCss } from './identity.mjs'
 import { stampCss } from './stamp.mjs'
 import { codeblockCss } from './codeblock.mjs'
 import { tocCss } from './toc.mjs'
+import { heroCss } from './hero.mjs'
 import { deriveAccess, gate, generate } from './palette.mjs'
 import { PAPER, derivePaper, paperCss, paperVariables } from './paper.mjs'
 import { deriveProse, proseCss, proseVariables } from './prose.mjs'
@@ -702,6 +703,40 @@ check(
   tocLeaks.length === 0
     ? `${tocRules.length} rules, background layers only`
     : `unexpected: ${tocLeaks[0]}`,
+)
+
+// --------------------------------------------------------------------------
+// 5e-nonies. Empty-session hero
+// --------------------------------------------------------------------------
+const heroSource = heroCss()
+const embeddedHero = /const HERO_CSS = `([\s\S]*?)`;/.exec(clientSource)?.[1]
+check(
+  'hero layer matches its generator',
+  embeddedHero !== undefined && normalise(embeddedHero) === normalise(heroSource),
+  embeddedHero === undefined
+    ? 'HERO_CSS template literal not found in lib/client.js'
+    : normalise(embeddedHero) === normalise(heroSource)
+      ? `${heroSource.length} bytes of seal`
+      : 'stale: run node tools/build-client.mjs',
+)
+
+const heroWired = /TOC_CSS \+ HERO_CSS/.test(clientSource)
+check(
+  'hero layer ships in the injected stylesheet',
+  heroWired,
+  heroWired ? 'same <style>, same cleanup path' : 'HERO_CSS is defined but never injected',
+)
+
+const heroRules = [...heroSource.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)]
+  .map((match) => match[1].trim())
+  .filter((selector) => selector.length > 0 && !selector.startsWith('@'))
+const heroLeaks = heroRules.filter(
+  (selector) => !selector.startsWith('body [data-conversation-content]') || !/conversation\.hero\.brand\.mark/.test(selector),
+)
+check(
+  'hero layer only reaches the hero through its brand-mark slot',
+  heroLeaks.length === 0 && /48px 2px/.test(heroSource),
+  heroLeaks.length > 0 ? `unexpected: ${heroLeaks[0]}` : `${heroRules.length} rules, slot-keyed, 48px rule`,
 )
 
 // --------------------------------------------------------------------------

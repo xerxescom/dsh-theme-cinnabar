@@ -30,6 +30,7 @@ import { proseCss, proseVariables } from './prose.mjs'
 import { runningCss } from './running.mjs'
 import { stampCss } from './stamp.mjs'
 import { tocCss } from './toc.mjs'
+import { heroCss } from './hero.mjs'
 import { WHALE_PATH, WHALE_VIEWBOX } from './whale.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -93,6 +94,7 @@ const values = {
   __STAMP_CSS__: template(stampCss(), 'state-stamp CSS'),
   __CODEBLOCK_CSS__: template(codeblockCss(), 'code-block CSS'),
   __TOC_CSS__: template(tocCss(), 'sidebar-toc CSS'),
+  __HERO_CSS__: template(heroCss(), 'hero CSS'),
   __PAPER_VARIABLES__: q(paperVariables(derivePaper(tokens))),
   __PAPER_CSS__: template(paperCss(), 'paper CSS'),
   __DETAILS_CSS__: template(detailsCss(), 'details CSS'),
