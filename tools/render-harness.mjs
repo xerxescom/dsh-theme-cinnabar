@@ -111,6 +111,7 @@ const themeSheet = [
   'PROSE_VARIABLES',
   'PROSE_CSS',
   'IDENTITY_CSS',
+  'ROUND_CSS',
   'STAMP_CSS',
   'CODEBLOCK_CSS',
   'TOC_CSS',
@@ -208,6 +209,7 @@ const OPTION_BOARDS = {
   sidebar: (await import('./sidebar-options.mjs')).SIDEBAR_OPTIONS,
   hero: (await import('./hero-options.mjs')).HERO_OPTIONS,
   tools: (await import('./toolrow-options.mjs')).TOOLROW_OPTIONS,
+  rounds: (await import('./round-options.mjs')).ROUND_OPTIONS,
 }
 const board = optionsMode ? OPTION_BOARDS[optionsKind] : undefined
 if (optionsMode && board === undefined) throw new Error(`--options ${optionsKind}: expected one of ${Object.keys(OPTION_BOARDS).join(', ')}`)

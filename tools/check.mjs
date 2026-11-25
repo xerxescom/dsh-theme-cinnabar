@@ -26,6 +26,7 @@ import { accessCss, accessVariables } from './access.mjs'
 import { GLASS, GLASS_LIGHT, GLASS_WORST_CASE, GLASS_WORST_CASE_LIGHT, glassCss } from './glass.mjs'
 import { DETAILS, detailsCss } from './details.mjs'
 import { IDENTITY, identityCss } from './identity.mjs'
+import { ROUND, roundCss } from './round.mjs'
 import { STAMP, stampCss } from './stamp.mjs'
 import { CODEBLOCK, codeblockCss } from './codeblock.mjs'
 import { TOC, tocCss } from './toc.mjs'
@@ -1033,6 +1034,7 @@ check(
 // upgrade — so each hook is asserted against the installed bundles.
 const LAYER_HOOKS = [
   ['message identity', 'dsh-client-ui-chat', ['data-message-bubble']],
+  ['round frames', 'dsh-client-ui-chat', ['data-chat-turn', 'data-message-bubble']],
   ['state stamps', 'dsh-client-ui-chat', ['data-chat-flow-kind', 'turn-error', 'turn-max-tokens']],
   ['code-block banner', 'dsh-client-ui-chat', ['data-code-block-banner']],
   ['sidebar contents', 'dsh-client-ui-workspace', ['data-row-key', 'session:', 'aria-selected']],
@@ -1060,6 +1062,7 @@ const LAYER_GEOMETRY = [
   ['code-block banner', codeblockCss(), [`${CODEBLOCK.languageFontPx}px`, `opacity: ${CODEBLOCK.actionsRestOpacity}`]],
   ['sidebar contents', tocCss(), [`${TOC.markPx}px ${TOC.markThicknessPx}px`]],
   ['hero seal', heroCss(), [`${HERO.sealPx}px`, `${HERO.rulePx}px`]],
+  ['round frames', roundCss(), [`${ROUND.framePx}px`, `${ROUND.radiusPx}px`, `${ROUND.gapPx}px`, `${ROUND.padPx}px`]],
 ]
 const geometryDrift = LAYER_GEOMETRY.filter(([, sheet, needles]) => !needles.every((needle) => sheet.includes(needle)))
 check(
@@ -1097,6 +1100,36 @@ check(
     : embeddedRunning === runningCss()
       ? 'bundle matches the generator'
       : 'stale copy in lib/client.js — run node tools/build-client.mjs',
+)
+
+// 版框是拼出来的：左右边由每一行各画一段，上下边落在首行与末行，所以选择器必须
+// 在宿主真实 DOM 上成立。`:has()` 不能嵌套——规范禁止，Chromium 会把整条规则丢掉，
+// 而且不报错，框就这么静默消失了。这一条就是拦这个的。
+const embeddedRound = /const ROUND_CSS = `([\s\S]*?)`;/.exec(clientSource)?.[1]
+check(
+  'round-frame CSS matches tools/round.mjs',
+  embeddedRound !== undefined && embeddedRound === roundCss(),
+  embeddedRound === undefined
+    ? 'lib/client.js has no ROUND_CSS — run node tools/build-client.mjs'
+    : embeddedRound === roundCss()
+      ? 'bundle matches the generator'
+      : 'stale copy in lib/client.js — run node tools/build-client.mjs',
+)
+
+const roundWired = /HERO_CSS \+ ROUND_CSS/.test(clientSource)
+check(
+  'round frames ship in the injected stylesheet',
+  roundWired,
+  roundWired ? 'same <style>, same cleanup path' : 'ROUND_CSS is defined but never injected',
+)
+
+const nestedHas = /:has\([^)]*:has\(/.test(roundCss())
+check(
+  'round-frame selectors never nest :has()',
+  !nestedHas,
+  nestedHas
+    ? ':has() inside :has() is invalid — Chromium drops the whole rule and the frame disappears without a trace'
+    : 'no nested :has() — sibling combinator plus descendant selector only',
 )
 
 // The background layer clears a container's own fill so the page shows through.
