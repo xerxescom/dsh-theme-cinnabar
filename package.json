@@ -1,11 +1,12 @@
 {
   "name": "dsh-theme-cinnabar",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "description": "Cinnabar (朱砂) — a readability-first theme for the DeepSeek Harness web client: one --dsw-* token layer with a contrast gate, a two-scheme liquid-glass material, a once-per-launch whale-mark entrance, a cinnabar accent on the sidebar rows of sessions that are running or waiting on you, a typeset reading surface inside every message, paper grain with warm elevation underneath, cinnabar scrollbar and control details, and higher-contrast and forced-colors adaptation.",
   "type": "module",
   "license": "MIT",
   "engines": {
-    "node": ">=18"
+    "node": ">=18",
+    "dsh": ">=0.2.2-rc.5 <0.3.0-0"
   },
   "keywords": [
     "deepseek",
@@ -16,15 +17,19 @@
     "theme"
   ],
   "main": "lib/index.js",
+  "icon": "assets/icon-180.png",
   "exports": {
     ".": "./lib/index.js",
     "./client": "./lib/client.js",
     "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
     "./package.json": "./package.json"
   },
   "files": [
     "lib",
     "src",
+    "locale",
+    "assets",
     "cordis.patch.yml",
     "README.md",
     "CHANGELOG.md",
@@ -37,6 +42,9 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "compatibility": {
+      "dsh": ">=0.2.2-rc.5 <0.3.0-0"
     },
     "client": {
       "platform": "web",
@@ -58,12 +66,13 @@
   },
   "scripts": {
     "palette": "node tools/palette.mjs",
+    "icon": "node tools/icon.mjs",
     "build:client": "node tools/build-client.mjs",
     "preview": "node tools/preview.mjs && node tools/render-preview.mjs",
     "check": "node tools/check.mjs",
     "smoke": "node tools/smoke.mjs",
     "live": "node tools/live-check.mjs",
-    "verify": "node tools/syntax.mjs && node tools/palette.mjs && node tools/build-client.mjs && node tools/syntax.mjs && node tools/preview.mjs && node tools/render-preview.mjs && node tools/check.mjs && node tools/smoke.mjs",
+    "verify": "node tools/syntax.mjs && node tools/palette.mjs && node tools/icon.mjs && node tools/build-client.mjs && node tools/syntax.mjs && node tools/preview.mjs && node tools/render-preview.mjs && node tools/check.mjs && node tools/smoke.mjs",
     "hygiene": "node tools/syntax.mjs",
     "render": "node tools/render-harness.mjs"
   },

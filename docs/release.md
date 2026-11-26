@@ -49,3 +49,18 @@ node tools/live-check.mjs
 - [ ] 提交信息写 UTF-8 文件后用 `git commit -F`（Windows 管道会把中文转成 ANSI）
 - [ ] 打 tag：`git tag v<version>`
 - [ ] 商标：本包只带 DSH 自己的鲸鱼图形，不要把它带进别的产品；见 [NOTICE](../NOTICE)
+
+## 6. 上架插件市场（可选，逐版判断）
+
+市场里的条目来自 [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)
+的精选列表，**一个条目一个 YAML 文件**；分类固定写 `theme`，主题才会进市场的主题页。
+
+- [ ] `npm publish` 之前先确认包名没被占用、`repository` 指回本仓库（市场的 npm 映射靠它配对）
+- [ ] 发完查 registry：`dist-tags.latest` 等于这一版，且 `dist.tarball` 能下载——
+      新包首次发布可能只挂一个 `0.0.0-stage` 占位，此时装不上
+- [ ] 在**干净 profile** 里按市场的命令装一遍（`dsh plugin --profile <new> add <spec>`），
+      不要拿装着几十个插件的 desktop profile 试
+- [ ] 条目只写 `url` / `name` / `category` / `description`；`icon` 要 GitHub 托管的位图
+      （SVG 不收），截图走仓库根的 `screenshots.json`，不写进条目
+- [ ] 描述一句话、句号结尾、能被源码核对（数字与 API 名会被逐条核）
+- [ ] 提交后 CI 只看 `dsh.bundle`、仓库年龄、分类与格式；评审会读源码，别让描述跑在实现前面

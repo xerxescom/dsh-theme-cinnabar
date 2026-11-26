@@ -3,7 +3,14 @@
 版本号以 `package.json` 为准；每一版只写"使用者能感觉到的东西"和"升级时会踩的坑"。
 设计推理不在这里，见 [docs/design.md](docs/design.md)。
 
-## 未发布
+## 0.16
+
+- **准备上架插件市场**：加了包图标 `assets/icon-180.png`（朱砂方印里镂出「朱」，由
+  `tools/icon.mjs` 从当前 token 绘制，`check.mjs` 用哈希判断它有没有过期）；`locale/en.json`
+  与 `locale/zh.json` 写了 `meta.title` / `meta.description`，插件行不再把整段 `package.json`
+  描述当副标题；`engines.dsh` 与 `dsh.compatibility.dsh` 都声明成
+  `>=0.2.2-rc.5 <0.3.0-0`，市场的兼容性一栏终于有值；`files` 补上 `locale` 与 `assets`。
+  门禁条数不变（图标新鲜度并进原来那条图片检查）。
 
 - **宽表不再长在框外**：宿主给 ≥4 列的表格开了一条「撑满整个对话区」的通道，版框一画出来，
   四列表格的第 4 列就落在右框线外面。现在框内把这条通道收回，宽表在框里横向滚动。

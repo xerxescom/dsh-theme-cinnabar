@@ -16,9 +16,9 @@
  *      the package name is the same in `package.json`, `cordis.patch.yml` and the
  *      bundle id.
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readBaseline, readClientBundle } from './baseline.mjs'
 import { contrast, composite, isColor, parseColor, toOklch } from './color.mjs'
@@ -1016,11 +1016,26 @@ check(
   `package.json=${pkg.name} client.js=${bundleId} cordis.patch.yml=${patchId}`,
 )
 
-const exported = Object.values(pkg.exports ?? {})
+// Every path the manifest promises has to exist. `exports` may use a pattern
+// (`./locale/*.json`), which `existsSync` cannot answer — and treating the
+// literal `*` as a missing file would fail a correct manifest, so patterns are
+// expanded against the directory they name. The top-level `icon` is checked the
+// same way: a broken icon is a packaging bug that only shows up after install.
+const declaredPaths = [...Object.values(pkg.exports ?? {}), ...(typeof pkg.icon === 'string' ? [pkg.icon] : [])]
+const pathExists = (target) => {
+  if (!target.includes('*')) return existsSync(join(ROOT, target))
+  const dir = dirname(target)
+  const pattern = new RegExp(`^${basename(target).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('\\*', '.*')}$`)
+  try {
+    return readdirSync(join(ROOT, dir)).some((entry) => pattern.test(entry))
+  } catch {
+    return false
+  }
+}
 check(
   'exports point at real files',
-  exported.every((path) => existsSync(join(ROOT, path))),
-  exported.join(', '),
+  declaredPaths.every(pathExists),
+  declaredPaths.join(', '),
 )
 
 // --------------------------------------------------------------------------
@@ -1185,27 +1200,34 @@ check(
 // 10. Preview freshness, and the documented counts stay honest
 // --------------------------------------------------------------------------
 
-// `preview.png` is the picture in the README. It is drawn from `tokens.json` by
-// `tools/render-preview.mjs`, which also records both hashes in
-// `tools/preview.json`. Comparing them is the difference between "the palette
-// changed" and "the palette changed and the README still shows the old one".
-const previewMetaPath = join(HERE, 'preview.json')
-const previewPngPath = join(ROOT, 'preview.png')
-let previewOk = false
-let previewDetail = 'tools/preview.json missing — run node tools/render-preview.mjs'
-if (existsSync(previewMetaPath) && existsSync(previewPngPath)) {
-  const meta = JSON.parse(readFileSync(previewMetaPath, 'utf8'))
-  const tokensHash = createHash('sha256').update(readFileSync(join(HERE, 'tokens.json'))).digest('hex')
-  const pngHash = createHash('sha256').update(readFileSync(previewPngPath)).digest('hex')
-  previewOk = meta.tokensSha256 === tokensHash && meta.pngSha256 === pngHash
-  previewDetail =
-    meta.tokensSha256 !== tokensHash
-      ? 'preview.png predates the current tokens.json — run node tools/render-preview.mjs'
-      : meta.pngSha256 !== pngHash
-        ? 'preview.png was replaced by hand — re-render it instead'
-        : `${meta.bytes} bytes from ${meta.tokens} tokens`
+// Two generated images carry palette colours into places the build cannot see:
+// `preview.png` is the picture in the README, `assets/icon-180.png` is the mark
+// the plugin manager and the market show. Each is drawn from `tokens.json` and
+// each records what it was drawn from, so comparing both hashes is the
+// difference between "the palette changed" and "the palette changed and the
+// picture still shows the old one".
+const images = [
+  { path: 'preview.png', meta: join(HERE, 'preview.json'), file: join(ROOT, 'preview.png'), render: 'node tools/render-preview.mjs' },
+  { path: 'assets/icon-180.png', meta: join(ROOT, 'assets', 'icon.json'), file: join(ROOT, 'assets', 'icon-180.png'), render: 'node tools/icon.mjs' },
+]
+const tokensHash = createHash('sha256').update(readFileSync(join(HERE, 'tokens.json'))).digest('hex')
+const staleImages = []
+for (const image of images) {
+  if (!existsSync(image.meta) || !existsSync(image.file)) {
+    staleImages.push(`${image.path}: missing — run ${image.render}`)
+    continue
+  }
+  const meta = JSON.parse(readFileSync(image.meta, 'utf8'))
+  if (meta.tokensSha256 !== tokensHash) staleImages.push(`${image.path} predates the current tokens.json — run ${image.render}`)
+  else if (meta.pngSha256 !== createHash('sha256').update(readFileSync(image.file)).digest('hex')) {
+    staleImages.push(`${image.path} was replaced by hand — re-render it instead`)
+  }
 }
-check('preview.png is current', previewOk, previewDetail)
+check(
+  'generated images are current',
+  staleImages.length === 0,
+  staleImages.length === 0 ? images.map((image) => image.path).join(' + ') : staleImages.join('; '),
+)
 
 // The check count is repeated in prose, and prose rots. Rather than trusting a
 // human to update "60 项" after adding a check, the doc carries a marker that

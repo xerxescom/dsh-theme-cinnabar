@@ -8,6 +8,7 @@
 ```sh
 node tools/syntax.mjs         # 卫生检查：lib/client.js 能否编译 + 行尾是否都是 LF
 node tools/palette.mjs        # 读基线 → 求解配色 → 跑门禁 → 写 tokens.json / report.json
+node tools/icon.mjs           # → assets/icon-180.png（Node 自绘 PNG，不经过浏览器）
 node tools/build-client.mjs   # src/client.js + 占位符 → lib/client.js
 node tools/check.mjs          # 产物检查（条数见下方 check-count 标记）
 node tools/smoke.mjs          # 运行时冒烟（vm 里加载真实 bundle）
@@ -19,6 +20,17 @@ npm run verify                # 前六步全部（含两次 hygiene）
 npm run hygiene               # 只跑卫生检查
 npm run render                # 只跑渲染还原
 ```
+
+市场详情页的两张截图是 `render-harness` 的裁切，路径写在仓库根的 `screenshots.json`，
+图片签在 `docs/images/`：
+
+```sh
+node tools/render-harness.mjs
+ffmpeg -i tmp/harness/light.png -vf crop=1400:720:0:0 docs/images/light.png
+ffmpeg -i tmp/harness/dark.png  -vf crop=1400:720:0:0 docs/images/dark.png
+```
+
+沙箱里起不了浏览器时它以退出码 2 结束并给出 `tmp/harness/*.html`，在放宽权限的环境里重跑即可。
 
 **没有打包步骤，但客户端不再是"拼字符串"出来的。** 浏览器半侧的真实代码在
 `src/client.js`，文件头有一份说明；`tools/build-client.mjs` 只做一件事：把
@@ -59,9 +71,11 @@ npm run render                # 只跑渲染还原
 | `tools/report.json` | `palette.mjs` | 门禁明细与基线来源；`check.mjs` 逐项核对是否来自当前安装 |
 | `tools/preview.json` | `render-preview.mjs` | `tokens.json` 与 `preview.png` 的 sha256，用来判断预览图是否过期 |
 | `preview.png` | `render-preview.mjs` | README 里的配色卡，由真实 token 值绘制 |
+| `assets/icon.json` | `icon.mjs` | `tokens.json` 与 `assets/icon-180.png` 的 sha256，判断插件图标是否过期 |
+| `assets/icon-180.png` | `icon.mjs` | 包图标：朱砂方印里镂出「朱」，插件行与市场卡片都用它 |
 
-`preview.json` 是这条链的补丁：改了调色板却忘了重绘预览图时，`check.mjs` 会直接红，
-而不是让 README 长期挂着一张旧图。
+`preview.json` / `icon.json` 是这条链的补丁：改了调色板却忘了重绘图时，`check.mjs` 会直接红，
+而不是让 README 与市场卡片长期挂着一张旧色。
 
 **数量写在文档里会烂。** 所以 `docs` 不靠人肉同步两个数字，而是各放一个标记，由脚本自己核对：
 
@@ -193,7 +207,7 @@ Node 22+ 才有内置 `WebSocket`，更低版本会明确报出来。
 2. `tokens.json` 与当前生成器输出逐 token 一致；
 3. `lib/client.js` 的两份调色板都与 `tokens.json` 完全一致；
 4. `package.json` / `cordis.patch.yml` / bundle id 三者同名；
-5. `exports` 指向的文件存在。
+5. `exports`（含 `./locale/*.json` 这类通配）与顶层 `icon` 指向的文件存在。
 
 **与已安装 DSH 一致**
 
@@ -285,8 +299,8 @@ Node 22+ 才有内置 `WebSocket`，更低版本会明确报出来。
 
 **产物新鲜度与文档一致**
 
-55. `preview.png` 与 `tools/preview.json` 的两个哈希都还对得上当前的 `tokens.json`
-    （改了调色板却没重绘预览图就红）；
+55. `preview.png` / `assets/icon-180.png` 与各自的 json 里两个哈希都还对得上当前的 `tokens.json`
+    （改了调色板却没重绘图就红）；
 56. 本文档里的 `check-count` 标记等于本次实际跑了多少项检查。
 
 （其余为上面的产物/契约检查；总数以 `check.mjs` 的输出和本文的 `check-count` 标记为准，
