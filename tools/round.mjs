@@ -1,16 +1,16 @@
 /**
- * 回合版框：把一问一答包进一个框里，并且让这个框看起来是"画"上去的。
+ * 回合版框：把一问一答装裱成一张卡。
  *
  * 要解决的问题不是配色，是"找不到"：提问是页边批注（2px 朱砂线），回答是普通
  * 正文，中间没有任何东西。连着五轮，整列读下来就是一段长文——想找回三轮前问过
  * 的那句话，只能滚回去一行行看。
  *
- * 第一版是一个 1px 圆角矩形，反馈是"太简单了"：它只是个框。这一版在同一个骨架上
- * 加三处笔触，都是这套主题已经在用的语汇：
+ * 经过两轮反馈（"太简单了" → "不够精美"），最后落在"装裱"上，而不是继续加小装饰：
  *
- *   1. 题首一枚 18px「问」小印（和「误」「断」同一套：双层描边、2° 倾斜）
- *   2. 题头下缘一道 40px 朱砂短线，其余渐隐——和欢迎页、目录用的是同一种短线
- *   3. 四角各一段 16px 包角，压在框线内侧
+ *   1. 双框：外 1px 发丝线 + 内 1px 细线（内缩 5px），像裱画的两道边
+ *   2. 卡面：框内一层极淡底色，深色下比纸面亮一档，浅色下压灰一档
+ *   3. 抬升：题头上缘与末行下缘各一道短投影，卡从纸面上浮起来
+ *   4. 题头：衬线提问 + 22px「问」小印 + 40px 朱砂短线接渐隐
  *
  * 三个必须说清楚的约束：
  *
@@ -29,12 +29,13 @@
 /** Geometry the live probe checks against (`tools/live-check.mjs`). */
 export const ROUND = {
   framePx: 1,
-  radiusPx: 4,
-  gapPx: 32,
-  padPx: 20,
+  innerPx: 6,
+  radiusPx: 6,
+  gapPx: 34,
+  padPx: 22,
   sealPx: 22,
   tickPx: 40,
-  cornerPx: 20,
+  liftPx: 10,
 }
 
 /**
@@ -44,37 +45,43 @@ export const ROUND = {
 export function roundCss() {
   return /* css */ `
 /* ---- 回合版框 ------------------------------------------------------------
-   四个颜色都是算出来的，不新增 token：框线、包角、分隔线是次级文字兑透明，
-   题头底色是正文色兑透明（深色下"提亮一档"，浅色下"压灰一档"）。 */
+   颜色全部是算出来的，不新增 token：框线、内线、分隔线是次级文字兑透明，
+   卡面是正文色兑透明，投影是一层暖黑。 */
 
 body {
-  --cinnabar-round-frame: color-mix(in srgb, var(--dsw-alias-label-secondary) 18%, transparent);
-  --cinnabar-round-corner: color-mix(in srgb, var(--dsw-alias-label-secondary) 34%, transparent);
-  --cinnabar-round-band: color-mix(in srgb, var(--dsw-alias-label-primary) 3%, transparent);
-  --cinnabar-round-fill: color-mix(in srgb, var(--dsw-alias-label-primary) 1.5%, transparent);
-  --cinnabar-round-divider: color-mix(in srgb, var(--dsw-alias-label-secondary) 10%, transparent);
+  --cinnabar-round-frame: color-mix(in srgb, var(--dsw-alias-label-secondary) 20%, transparent);
+  --cinnabar-round-inner: color-mix(in srgb, var(--dsw-alias-label-secondary) 12%, transparent);
+  --cinnabar-round-fill: color-mix(in srgb, #ffffff 55%, transparent);
+  --cinnabar-round-band: color-mix(in srgb, var(--dsw-alias-label-primary) 4%, transparent);
+  --cinnabar-round-edge: color-mix(in srgb, #ffffff 85%, transparent);
+  --cinnabar-round-divider: color-mix(in srgb, var(--dsw-alias-state-business-primary) 22%, transparent);
+  --cinnabar-round-lift: color-mix(in srgb, #2a1f18 14%, transparent);
 }
 
-/* 墨底上同样的百分比会淡一档，所以深色单独一组。 */
+/* 墨底上同样的百分比会淡一档，投影也得加重，所以深色单独一组。 */
 body[data-ds-dark-theme] {
   --cinnabar-round-frame: color-mix(in srgb, var(--dsw-alias-label-secondary) 30%, transparent);
-  --cinnabar-round-corner: color-mix(in srgb, var(--dsw-alias-label-secondary) 50%, transparent);
-  --cinnabar-round-band: color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent);
-  --cinnabar-round-fill: color-mix(in srgb, var(--dsw-alias-label-primary) 2%, transparent);
-  --cinnabar-round-divider: color-mix(in srgb, var(--dsw-alias-label-secondary) 18%, transparent);
+  --cinnabar-round-inner: color-mix(in srgb, var(--dsw-alias-label-secondary) 20%, transparent);
+  --cinnabar-round-fill: color-mix(in srgb, var(--dsw-alias-label-primary) 2.2%, transparent);
+  --cinnabar-round-band: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent);
+  --cinnabar-round-divider: color-mix(in srgb, var(--dsw-alias-state-business-primary) 32%, transparent);
+  --cinnabar-round-edge: color-mix(in srgb, #ffffff 5%, transparent);
+  --cinnabar-round-lift: color-mix(in srgb, #000 55%, transparent);
 }
 
-/* 左右两道边由每一行各画一段。行与行之间没有外边距时，这些段拼起来就是一条线。 */
+/* 卡面：左右两道边 + 一条内缩的细线。行与行之间没有外边距时，这些段拼起来就是两条线。 */
 body [data-chat-turn]:not(:has([data-chat-turn])) {
   border-left: ${ROUND.framePx}px solid var(--cinnabar-round-frame);
   border-right: ${ROUND.framePx}px solid var(--cinnabar-round-frame);
+  box-shadow:
+    inset ${ROUND.innerPx}px 0 0 -${ROUND.innerPx - 1}px var(--cinnabar-round-inner),
+    inset -${ROUND.innerPx}px 0 0 -${ROUND.innerPx - 1}px var(--cinnabar-round-inner);
   padding-left: ${ROUND.padPx}px;
   padding-right: ${ROUND.padPx}px;
   background-color: var(--cinnabar-round-fill);
 }
 
-/* 提问行是题头：上边、极淡底色、左上右上一段包角，下缘一道 40px 朱砂短线接渐隐细线，
-   左缘保留身份层那道朱砂短线（2px，比框线粗一号），行首挂一枚「问」小印。 */
+/* 题头：衬线提问 + 行首小印 + 下缘 40px 朱砂短线接渐隐细线 + 上缘一道短投影。 */
 body [data-chat-turn]:not(:has([data-chat-turn])):has([data-message-bubble]) {
   position: relative;
   border-top: ${ROUND.framePx}px solid var(--cinnabar-round-frame);
@@ -82,26 +89,34 @@ body [data-chat-turn]:not(:has([data-chat-turn])):has([data-message-bubble]) {
   border-radius: ${ROUND.radiusPx}px ${ROUND.radiusPx}px 0 0;
   background-color: var(--cinnabar-round-band);
   background-image:
-    linear-gradient(90deg, var(--cinnabar-round-corner), var(--cinnabar-round-corner)),
-    linear-gradient(90deg, var(--cinnabar-round-corner), var(--cinnabar-round-corner)),
     linear-gradient(90deg, var(--cinnabar-prose-quote-rule), var(--cinnabar-prose-quote-rule)),
     linear-gradient(90deg, transparent 0 ${ROUND.tickPx}px, var(--cinnabar-round-divider) ${ROUND.tickPx}px);
-  background-size:
-    ${ROUND.cornerPx}px 2px,
-    ${ROUND.cornerPx}px 2px,
-    ${ROUND.tickPx}px 2px,
-    100% 1px;
-  background-position: 0 0, 100% 0, 0 100%, 0 100%;
+  background-size: ${ROUND.tickPx}px 2px, 100% 1px;
+  background-position: 0 100%, 0 100%;
   background-repeat: no-repeat;
-  padding: 14px ${ROUND.padPx}px 15px ${ROUND.sealPx + 20}px;
+  box-shadow:
+    inset ${ROUND.innerPx}px 0 0 -${ROUND.innerPx - 1}px var(--cinnabar-round-inner),
+    inset -${ROUND.innerPx}px 0 0 -${ROUND.innerPx - 1}px var(--cinnabar-round-inner),
+    inset 0 ${ROUND.innerPx}px 0 -${ROUND.innerPx - 1}px var(--cinnabar-round-inner),
+    inset 0 1px 0 var(--cinnabar-round-edge),
+    0 -${ROUND.liftPx}px ${ROUND.liftPx * 2}px -${ROUND.liftPx * 1.6}px var(--cinnabar-round-lift);
+  padding: 16px ${ROUND.padPx}px 17px ${ROUND.sealPx + 24}px;
   margin-top: ${ROUND.gapPx}px;
+}
+
+/* 提问换衬线，和标题、目录同一套回落链；字号抬 1px，让它读起来是题头而不是正文。 */
+body [data-chat-turn]:not(:has([data-chat-turn])):has([data-message-bubble]) [data-message-bubble] {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Noto Serif SC",
+    "Source Han Serif SC", "Songti SC", STSong, SimSun, serif;
+  font-size: 15px;
+  line-height: 26px;
 }
 
 body [data-chat-turn]:not(:has([data-chat-turn])):has([data-message-bubble])::before {
   content: "问";
   position: absolute;
-  left: 13px;
-  top: 14px;
+  left: 15px;
+  top: 15px;
   width: ${ROUND.sealPx}px;
   height: ${ROUND.sealPx}px;
   display: grid;
@@ -121,17 +136,16 @@ body [data-chat-turn]:not(:has([data-chat-turn])):has([data-message-bubble])::be
   user-select: none;
 }
 
-/* 末行收口：下一行就是下一个提问，或者后面没有回合行了。同时补上下两个包角。 */
+/* 末行收口：下一行就是下一个提问，或者后面没有回合行了。补内框底边与下缘投影。 */
 body [data-chat-turn]:not(:has([data-chat-turn])):has(+ [data-chat-turn] [data-message-bubble]),
 body [data-chat-turn]:not(:has([data-chat-turn])):not(:has(~ [data-chat-turn])) {
   border-bottom: ${ROUND.framePx}px solid var(--cinnabar-round-frame);
   border-radius: 0 0 ${ROUND.radiusPx}px ${ROUND.radiusPx}px;
-  background-image:
-    linear-gradient(90deg, var(--cinnabar-round-corner), var(--cinnabar-round-corner)),
-    linear-gradient(90deg, var(--cinnabar-round-corner), var(--cinnabar-round-corner));
-  background-size: ${ROUND.cornerPx}px 2px, ${ROUND.cornerPx}px 2px;
-  background-position: 0 100%, 100% 100%;
-  background-repeat: no-repeat;
+  box-shadow:
+    inset ${ROUND.innerPx}px 0 0 -${ROUND.innerPx - 1}px var(--cinnabar-round-inner),
+    inset -${ROUND.innerPx}px 0 0 -${ROUND.innerPx - 1}px var(--cinnabar-round-inner),
+    inset 0 -${ROUND.innerPx}px 0 -${ROUND.innerPx - 1}px var(--cinnabar-round-inner),
+    0 ${ROUND.liftPx}px ${ROUND.liftPx * 2}px -${ROUND.liftPx * 1.6}px var(--cinnabar-round-lift);
 }
 
 /* 只问了、还没答的那一行：首行同时是末行，四角都圆。 */

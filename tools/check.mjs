@@ -1062,7 +1062,7 @@ const LAYER_GEOMETRY = [
   ['code-block banner', codeblockCss(), [`${CODEBLOCK.languageFontPx}px`, `opacity: ${CODEBLOCK.actionsRestOpacity}`]],
   ['sidebar contents', tocCss(), [`${TOC.markPx}px ${TOC.markThicknessPx}px`]],
   ['hero seal', heroCss(), [`${HERO.sealPx}px`, `${HERO.rulePx}px`]],
-  ['round frames', roundCss(), [`${ROUND.framePx}px`, `${ROUND.radiusPx}px`, `${ROUND.gapPx}px`, `${ROUND.padPx}px`, `${ROUND.sealPx}px`, `${ROUND.tickPx}px`, `${ROUND.cornerPx}px`]],
+  ['round frames', roundCss(), [`${ROUND.framePx}px`, `${ROUND.innerPx}px`, `${ROUND.radiusPx}px`, `${ROUND.gapPx}px`, `${ROUND.padPx}px`, `${ROUND.sealPx}px`, `${ROUND.tickPx}px`]],
 ]
 const geometryDrift = LAYER_GEOMETRY.filter(([, sheet, needles]) => !needles.every((needle) => sheet.includes(needle)))
 check(
