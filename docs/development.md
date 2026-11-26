@@ -72,7 +72,7 @@ ffmpeg -i tmp/harness/dark.png  -vf crop=1400:720:0:0 assets/screenshots/dark.pn
 | `tools/preview.json` | `render-preview.mjs` | `tokens.json` 与 `preview.png` 的 sha256，用来判断预览图是否过期 |
 | `preview.png` | `render-preview.mjs` | README 里的配色卡，由真实 token 值绘制 |
 | `assets/icon.json` | `icon.mjs` | `tokens.json` 与 `assets/icon-180.png` 的 sha256，判断插件图标是否过期 |
-| `assets/icon-180.png` | `icon.mjs` | 包图标：朱砂方印里镂出「朱」，插件行与市场卡片都用它 |
+| `assets/icon-180.png` | `icon.mjs` | 包图标：朱砂底上的一页纸 + 墨色书脊，插件行与市场卡片都用它 |
 
 `preview.json` / `icon.json` 是这条链的补丁：改了调色板却忘了重绘图时，`check.mjs` 会直接红，
 而不是让 README 与市场卡片长期挂着一张旧色。

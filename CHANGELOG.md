@@ -3,10 +3,19 @@
 版本号以 `package.json` 为准；每一版只写"使用者能感觉到的东西"和"升级时会踩的坑"。
 设计推理不在这里，见 [docs/design.md](docs/design.md)。
 
+## 0.16.1
+
+- **包图标换成「一页纸」**：原来是朱砂方印里镂出「朱」——名字对，想法不对，而且笔画在 48px
+  以下就糊成一团。现在是朱砂底、纸色一页、左缘一道墨色书脊，就是版框给每一轮加的那张纸。
+  三个颜色仍取自 `tokens.json`，改调色板忘了重绘会红。
+
+- **首版上架 npm**：`dsh-theme-cinnabar@0.16.0`（2026-11-26）。这一版只换图标，安装方式与
+  0.16.0 完全相同。
+
 ## 0.16
 
-- **准备上架插件市场**：加了包图标 `assets/icon-180.png`（朱砂方印里镂出「朱」，由
-  `tools/icon.mjs` 从当前 token 绘制，`check.mjs` 用哈希判断它有没有过期）；`locale/en.json`
+- **准备上架插件市场**：加了包图标 `assets/icon-180.png`，由
+  `tools/icon.mjs` 从当前 token 绘制，`check.mjs` 用哈希判断它有没有过期；`locale/en.json`
   与 `locale/zh.json` 写了 `meta.title` / `meta.description`，插件行不再把整段 `package.json`
   描述当副标题；`engines.dsh` 与 `dsh.compatibility.dsh` 都声明成
   `>=0.2.2-rc.5 <0.3.0-0`，市场的兼容性一栏终于有值；`files` 补上 `locale` 与 `assets`。

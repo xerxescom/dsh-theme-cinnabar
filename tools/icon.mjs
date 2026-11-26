@@ -1,24 +1,24 @@
 /**
- * Draw the package icon: a cinnabar seal with a paper-white 朱 cut out of it.
+ * Draw the package icon: a page with a cinnabar ground and an ink spine.
  *
- * Why it is drawn here instead of committed as hand-made art: the two colours
+ * Why this shape and not a letterform: the theme's whole visual argument is
+ * that every turn is a page — the round frame gives each Q&A a 12px-cornered
+ * sheet with a 5px ink spine down the left edge. A 朱 seal was the first
+ * attempt; it carries the name but not the idea, and its strokes merge below
+ * 48px. The page-and-spine silhouette is two rectangles, so it survives every
+ * size the plugin manager and the market draw it at (the market uses ~96px).
+ *
+ * Why it is drawn here instead of committed as hand-made art: the three colours
  * come from `tools/tokens.json`, so a palette change cannot leave the icon
- * showing last month's cinnabar. Nothing else about the picture is derived —
- * the glyph is a fixed set of strokes — but the colours are the same values the
- * theme paints with, which is the part that would rot silently.
+ * showing last month's cinnabar. The geometry is fixed; the colours are the
+ * part that would rot silently.
  *
  * Rendering: no canvas, no fonts, no browser. Every shape is a signed-distance
  * test against a 4× supersampled buffer, then box-downsampled to 180 px. That
- * buys smooth edges on the diagonals without an anti-aliasing library, and the
- * glyph is stroke geometry rather than text, so it renders the same on a
- * machine with no CJK font installed.
+ * buys smooth edges on the rounded corners without an anti-aliasing library,
+ * and nothing depends on a font being installed.
  *
- *   node tools/icon.mjs            # writes assets/icon-180.png
- *
- * The seal is the theme's own mark: the settings row carries a 12 px cinnabar
- * square, the welcome page stamps the whale into one, and the sidebar marks a
- * running session with a 2 px cinnabar bar. A square seal is the one shape all
- * of them share.
+ *   node tools/icon.mjs            # writes assets/icon-180.png + assets/icon.json
  *
  * @module tools/icon
  */
@@ -34,7 +34,7 @@ const ROOT = join(HERE, '..')
 
 /** Output size in pixels; the market card draws it at ~96 px, so this is 2×. */
 const SIZE = 180
-/** Supersample factor — the diagonals are the reason this exists. */
+/** Supersample factor — the rounded corners are the reason this exists. */
 const SS = 4
 
 const { tokens } = JSON.parse(readFileSync(join(HERE, 'tokens.json'), 'utf8'))
@@ -45,8 +45,10 @@ const rgba = (name) => {
   return [Math.round(r), Math.round(g), Math.round(b), Math.round((a ?? 1) * 255)]
 }
 
-const PAPER = rgba('--dsw-alias-bg-base')
 const CINNABAR = rgba('--dsw-alias-state-business-primary')
+const PAPER = rgba('--dsw-alias-bg-base')
+const INK = rgba('--dsw-alias-label-primary')
+const RULE = rgba('--dsw-alias-label-secondary')
 
 // ---------------------------------------------------------------------------
 // A tiny supersampled raster
@@ -54,16 +56,6 @@ const CINNABAR = rgba('--dsw-alias-state-business-primary')
 
 const W = SIZE * SS
 const pixels = new Uint8Array(W * W * 4)
-
-/** @param {number[]} color */
-function clear(color) {
-  for (let i = 0; i < W * W; i++) {
-    pixels[i * 4] = color[0]
-    pixels[i * 4 + 1] = color[1]
-    pixels[i * 4 + 2] = color[2]
-    pixels[i * 4 + 3] = color[3]
-  }
-}
 
 /**
  * Fill every sample inside a rounded rectangle.
@@ -85,48 +77,7 @@ function roundRect(x, y, w, h, r, color) {
       // Distance from the corner arc centre, clamped to the straight edges.
       const cx = Math.min(Math.max(px + 0.5, x0 + rad), x1 - rad)
       const cy = Math.min(Math.max(py + 0.5, y0 + rad), y1 - rad)
-      const inside = (px + 0.5 - cx) ** 2 + (py + 0.5 - cy) ** 2 <= rad * rad
-      if (!inside) continue
-      const i = (py * W + px) * 4
-      pixels[i] = color[0]
-      pixels[i + 1] = color[1]
-      pixels[i + 2] = color[2]
-      pixels[i + 3] = color[3]
-    }
-  }
-}
-
-/**
- * Fill a stroke with round caps: every sample within `width / 2` of the
- * segment counts as ink.
- * @param {number} x1
- * @param {number} y1
- * @param {number} x2
- * @param {number} y2
- * @param {number} width
- * @param {number[]} color
- */
-function stroke(x1, y1, x2, y2, width, color) {
-  const ax = x1 * SS
-  const ay = y1 * SS
-  const bx = x2 * SS
-  const by = y2 * SS
-  const half = (width * SS) / 2
-  const minX = Math.floor(Math.min(ax, bx) - half)
-  const maxX = Math.ceil(Math.max(ax, bx) + half)
-  const minY = Math.floor(Math.min(ay, by) - half)
-  const maxY = Math.ceil(Math.max(ay, by) + half)
-  const dx = bx - ax
-  const dy = by - ay
-  const lengthSq = dx * dx + dy * dy
-  for (let py = minY; py <= maxY; py++) {
-    for (let px = minX; px <= maxX; px++) {
-      const sx = px + 0.5
-      const sy = py + 0.5
-      const t = lengthSq === 0 ? 0 : Math.min(1, Math.max(0, ((sx - ax) * dx + (sy - ay) * dy) / lengthSq))
-      const nx = ax + t * dx - sx
-      const ny = ay + t * dy - sy
-      if (nx * nx + ny * ny > half * half) continue
+      if ((px + 0.5 - cx) ** 2 + (py + 0.5 - cy) ** 2 > rad * rad) continue
       const i = (py * W + px) * 4
       pixels[i] = color[0]
       pixels[i + 1] = color[1]
@@ -137,28 +88,29 @@ function stroke(x1, y1, x2, y2, width, color) {
 }
 
 // ---------------------------------------------------------------------------
-// The mark
+// The mark: a page on a cinnabar ground, ink spine on its left edge
 // ---------------------------------------------------------------------------
 
-clear(PAPER)
+// Ground. A full-bleed tile rather than an inset seal: the card it sits on can
+// be light or dark, and cinnabar stays legible on both.
+roundRect(0, 0, SIZE, SIZE, 40, CINNABAR)
 
-// The seal: a square, slightly inset, with a radius small enough to stay a
-// square at 96 px.
-const INSET = 12
-roundRect(INSET, INSET, SIZE - INSET * 2, SIZE - INSET * 2, 18, CINNABAR)
+// The page.
+const PAGE = { x: 44, y: 32, w: 92, h: 116, r: 10 }
+roundRect(PAGE.x, PAGE.y, PAGE.w, PAGE.h, PAGE.r, PAPER)
 
-// 朱, as six strokes in a 180-unit box. Proportions follow the printed
-// character rather than a font: the top 丿 sits above the first horizontal, the
-// second horizontal is the widest, the vertical runs from the first horizontal
-// past the second, and the two lower diagonals leave the vertical at about
-// two-thirds height.
-const INK = 11.5
-stroke(97, 42, 81, 51, 8.5, PAPER) // 丿
-stroke(70, 62, 110, 62, INK, PAPER) // 一 (short)
-stroke(59, 82, 121, 82, INK, PAPER) // 一 (long)
-stroke(90, 62, 90, 124, INK, PAPER) // 丨
-stroke(90, 98, 67, 123, 9.5, PAPER) // 丿
-stroke(90, 98, 113, 120, 9.5, PAPER) // 丶
+// The spine — the same left-edge bar the round frame puts on every turn.
+roundRect(PAGE.x, PAGE.y, 14, PAGE.h, PAGE.r, INK)
+
+// Three text rules, so the page reads as a page and not as a blank slab.
+const RULE_X = PAGE.x + 28
+for (const [y, w] of [
+  [70, 46],
+  [96, 46],
+  [122, 32],
+]) {
+  roundRect(RULE_X, y, w, 6, 3, RULE)
+}
 
 // ---------------------------------------------------------------------------
 // Downsample and write
@@ -209,4 +161,4 @@ writeFileSync(
   )}\n`,
 )
 
-console.log(`wrote assets/icon-180.png (${png.length} bytes) — ${SIZE}×${SIZE}, seal ${CINNABAR.slice(0, 3).join(',')}`)
+console.log(`wrote assets/icon-180.png (${png.length} bytes) — ${SIZE}×${SIZE}, page on cinnabar`)
