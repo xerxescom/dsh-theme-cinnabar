@@ -30,6 +30,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { listDirSmart, readTextSmart } from './asar.mjs'
 import { readBaseline, readClientBundle } from './baseline.mjs'
+import { workspacePreview } from './workspace-preview.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..')
@@ -50,6 +51,8 @@ const height = Number(opt('height', 1000))
 const optionsArg = args.indexOf('--options')
 const optionsKind = optionsArg >= 0 ? (args[optionsArg + 1] && !args[optionsArg + 1].startsWith('--') ? args[optionsArg + 1] : 'messages') : null
 const optionsMode = optionsKind !== null
+const workspaceMode = args.includes('--workspace')
+if (optionsMode && workspaceMode) throw new Error('--workspace 与 --options 分别使用')
 
 // ---------------------------------------------------------------------------
 // Host CSS — the real thing, out of the installed asar
@@ -63,6 +66,7 @@ const HOST_PACKAGES = [
   'dsh-client-ui-sidebar',
   'dsh-client-ui-conversation',
   'dsh-client-ui-chat',
+  ...(workspaceMode ? ['dsh-client-ui-workspace'] : []),
 ]
 
 const hostSheets = []
@@ -111,16 +115,16 @@ const themeSheet = [
   'PROSE_VARIABLES',
   'PROSE_CSS',
   'IDENTITY_CSS',
-  'ROUND_CSS',
   'STAMP_CSS',
   'CODEBLOCK_CSS',
-  'TOC_CSS',
-  'HERO_CSS',
   'PAPER_VARIABLES',
   'PAPER_CSS',
   'DETAILS_CSS',
   'ACCESS_VARIABLES',
   'ACCESS_CSS',
+  'TOC_CSS',
+  'HERO_CSS',
+  'ROUND_CSS',
 ].map(literal).join('\n')
 
 /** The palette as the runtime publishes it: one rule per scheme. */
@@ -147,6 +151,44 @@ const richTurn = () =>
   <blockquote style="margin:0">引用块是一张引用过的纸，不是一对灰括号。</blockquote>
 </div></div>`
 
+/**
+ * The host's wide-table hook, exactly as the app builds it.
+ *
+ * A ≥4-column table is wrapped in `.tableScroll.md-table-wide`, and
+ * AssistantMarkdown's body widens that wrapper to the whole transcript with
+ * `calc()` over `100cqw` and `--dsh-chat-content-width`. Both class names are
+ * build hashes, so they are read out of the host sheet instead of hard-coded —
+ * an upgrade that re-hashes them changes nothing here, and a sheet that loses
+ * the hook drops the turn instead of rendering a table that no longer
+ * demonstrates anything.
+ */
+const hostSheet = [...hostSheets, pageCss].join('\n')
+/** Find a hashed class by the declaration only that module's block carries. */
+const classCarrying = (suffix, declaration) => {
+  for (const rule of hostSheet.matchAll(/\.([_A-Za-z][-_A-Za-z0-9]*)\{([^}]*)\}/g)) {
+    if (rule[1].includes(suffix) && rule[2].includes(declaration)) return rule[1]
+  }
+  return undefined
+}
+const mdBodyClass = classCarrying('_body', '--dsh-assistant-block-gap')
+const tableScrollClass = classCarrying('_tableScroll', 'overflow-x:auto')
+
+/** A four-column table — the host's own break-out case, inside a 版框 row. */
+const wideTableTurn = () => {
+  if (mdBodyClass === undefined || tableScrollClass === undefined) return ''
+  const rootClass = mdBodyClass.replace(/_body$/, '_root')
+  return `<div data-chat-turn><div class="${rootClass}"><div class="${mdBodyClass}">
+           <p style="margin:0 0 12px">四列的表格走宿主的宽表通道，在版框里要留在框内。</p>
+           <div class="${tableScrollClass} md-table-wide"><table>
+             <thead><tr><th>渠道</th><th>条目数</th><th>来源</th><th>不发 npm</th></tr></thead>
+             <tbody>
+               <tr><td>DSH 发现页索引</td><td>6974</td><td>6974 条全是 npm 源，0 条 GitHub-only</td><td>搜不到</td></tr>
+               <tr><td>dshmarket 注册表</td><td>13281</td><td>6306 条无 npm，装法是 dsh plugin add github:owner/repo</td><td>能装，从源码装</td></tr>
+             </tbody>
+           </table></div>
+         </div></div></div>`
+}
+
 const page = (mode) => `<!doctype html><html lang="zh" data-windows-titlebar data-platform="win32"><head><meta charset="utf-8"><style>
 ${hostSheets.join('\n')}
 ${pageCss}
@@ -168,8 +210,9 @@ ${themeSheet}
   <div class="mP3x-q_centerCol"><div data-slot="main.conversation" style="display:contents">
    <div class="an3WzG_root" data-conversation-content>
      <div style="padding:14px 24px;display:flex;gap:28px"><span>对话</span><span>轨迹</span><span>上下文</span><span>编队</span></div>
-     <div data-conversation-scroll data-conversation-session style="flex:1;overflow:auto;display:flex;justify-content:center">
-       <div style="width:720px">
+     <div data-conversation-scroll data-conversation-session style="flex:1;overflow:auto;display:flex;justify-content:center;container-type:inline-size">
+       <div data-slot="conversation.chat.flow" style="width:720px;--dsh-chat-content-width:720px">
+         <div data-chat-turn><div data-message-bubble>代码块里的复制按钮在哪里？</div></div>
          <div data-chat-turn><div class="_block_kjs70_4" data-code-wrap="false" style="margin:14px 0;border:0.5px solid var(--dsw-alias-border-l1);border-radius:10px;overflow:hidden">
            <div class="_banner_kjs70_24" data-code-block-banner style="background:var(--dsw-alias-markdown-code-block-banner);display:flex;justify-content:space-between;align-items:center;padding:9px 14px;gap:12px">
              <div style="display:flex;gap:8px;align-items:center"><span>ts</span><span style="color:var(--dsw-alias-label-tertiary);font-size:11px">gate.mjs</span></div>
@@ -187,9 +230,11 @@ ${themeSheet}
          <div data-chat-turn><div style="display:flex;justify-content:flex-end"><div class="_bubble_1sgyj_1" data-message-bubble data-text-interaction-source>这张图用来检查纸张、玻璃和正文的实际观感。</div></div></div>
          ${turn('助手', '这一段是回答正文，用来观察行高、字重与底色层次是否读得舒服。')}
          ${richTurn()}
+         ${wideTableTurn()}
          ${turn('助手', '行内代码 <code>accept="image/*"</code> 与次级信息也要保持清晰。')}
          <div data-chat-turn data-chat-flow-kind="turn-error"><div style="padding:12px 0;color:var(--dsw-alias-label-secondary)">这一轮失败了：模型返回了不完整的结果。</div></div>
          <div data-chat-turn data-chat-flow-kind="turn-max-tokens"><div style="padding:12px 0;color:var(--dsw-alias-label-secondary)">达到本次输出上限，回答在这里被截断。</div></div>
+         <div data-chat-turn><div data-message-bubble>那只有一句提问的时候呢？</div></div>
        </div>
      </div>
      <div data-composer-card style="margin:12px auto;width:720px;padding:16px;border-radius:20px">发消息或创建任务…</div>
@@ -255,11 +300,18 @@ mkdirSync(OUT_DIR, { recursive: true })
 
 const written = []
 for (const mode of modes) {
-  const name = optionsMode ? `options-${optionsKind}-${mode}` : mode
-  const htmlPath = join(OUT_DIR, `${name}.html`)
-  const pngPath = join(OUT_DIR, `${name}.png`)
-  writeFileSync(htmlPath, optionsMode ? optionsPage(mode) : page(mode))
-  written.push({ mode, htmlPath, pngPath })
+  const pages = workspaceMode
+    ? ['chat', 'welcome'].map(scene => ({
+        name: `workspace-${scene}-${mode}`,
+        html: workspacePreview(scene, mode, [...hostSheets, pageCss, palette(mode), themeSheet].join('\n')),
+      }))
+    : [{ name: optionsMode ? `options-${optionsKind}-${mode}` : mode, html: optionsMode ? optionsPage(mode) : page(mode) }]
+  for (const { name, html } of pages) {
+    const htmlPath = join(OUT_DIR, `${name}.html`)
+    const pngPath = join(OUT_DIR, `${name}.png`)
+    writeFileSync(htmlPath, html)
+    written.push({ mode, htmlPath, pngPath })
+  }
 }
 
 if (browser === undefined) {

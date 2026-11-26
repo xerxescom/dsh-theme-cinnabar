@@ -817,9 +817,30 @@ input[type=range] { width: 220px; vertical-align: middle; }
    reason: the stock composer is a solid fill, so scrolled text would crash into
    it. The glass card *is* that readability measure now — its fill and blur are
    gated to clear the text floors over the bound — so keeping the fade would
-   only hide the material. */
+   only hide the material. What the fade also did, without saying so, was end
+   the transcript above the statistics row; the dock rule below gives that one
+   row its floor back. */
 .mode[data-mode="dark"] [data-composer-seat][data-conversation-region=composer] {
   background: none;
+}
+
+/* The one row of the composer that is not material: the dock under the card
+   (turns and steps, output speed, tokens, cache hits, the context meter, and
+   whatever else a plugin registers there). With the seat's fade gone, scrolled
+   prose prints straight through those readings at the same size, weight and
+   near enough the same colour as the article, and the two cannot be told apart
+   — a readability defect, not a matter of taste.
+   So the fade comes back as a sheet, and only where it is needed: the dock's
+   own box, at the card's full width, in paper and grain. The card keeps its
+   glass and the text still smears under *it*; the footer, which is not a
+   surface the transcript should show through, gets a floor. */
+.mode[data-mode="dark"] [data-composer-seat] [data-composer-dock] {
+  width: 100%;
+  padding-bottom: 16px;
+  margin-bottom: -16px;
+  background-color: var(--dsw-alias-bg-base);
+  background-image: var(--cinnabar-grain);
+  background-size: var(--cinnabar-grain-tile) var(--cinnabar-grain-tile);
 }
 
 /* While the caret is in the composer the pane catches a little more light:
@@ -858,6 +879,15 @@ input[type=range] { width: 220px; vertical-align: middle; }
     backdrop-filter: none;
     box-shadow: var(--dsw-elevation-soft);
   }
+
+  /* The stock scrim is back, so the footer already stands on paper: the sheet
+     would only paint the same paper twice, and its grain would become the one
+     grained surface on an otherwise flat page. */
+  .mode[data-mode="dark"] [data-composer-seat] [data-composer-dock] {
+    padding-bottom: 0;
+    margin-bottom: 0;
+    background: none;
+  }
 }
 
 /* The OS-level "reduce transparency" switch is the user saying they want the
@@ -874,6 +904,15 @@ input[type=range] { width: 220px; vertical-align: middle; }
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     box-shadow: var(--dsw-elevation-soft);
+  }
+
+  /* The stock scrim is back, so the footer already stands on paper: the sheet
+     would only paint the same paper twice, and its grain would become the one
+     grained surface on an otherwise flat page. */
+  .mode[data-mode="dark"] [data-composer-seat] [data-composer-dock] {
+    padding-bottom: 0;
+    margin-bottom: 0;
+    background: none;
   }
 }
 
@@ -948,9 +987,30 @@ input[type=range] { width: 220px; vertical-align: middle; }
    reason: the stock composer is a solid fill, so scrolled text would crash into
    it. The glass card *is* that readability measure now — its fill and blur are
    gated to clear the text floors over the bound — so keeping the fade would
-   only hide the material. */
+   only hide the material. What the fade also did, without saying so, was end
+   the transcript above the statistics row; the dock rule below gives that one
+   row its floor back. */
 .mode[data-mode="light"] [data-composer-seat][data-conversation-region=composer] {
   background: none;
+}
+
+/* The one row of the composer that is not material: the dock under the card
+   (turns and steps, output speed, tokens, cache hits, the context meter, and
+   whatever else a plugin registers there). With the seat's fade gone, scrolled
+   prose prints straight through those readings at the same size, weight and
+   near enough the same colour as the article, and the two cannot be told apart
+   — a readability defect, not a matter of taste.
+   So the fade comes back as a sheet, and only where it is needed: the dock's
+   own box, at the card's full width, in paper and grain. The card keeps its
+   glass and the text still smears under *it*; the footer, which is not a
+   surface the transcript should show through, gets a floor. */
+.mode[data-mode="light"] [data-composer-seat] [data-composer-dock] {
+  width: 100%;
+  padding-bottom: 16px;
+  margin-bottom: -16px;
+  background-color: var(--dsw-alias-bg-base);
+  background-image: var(--cinnabar-grain);
+  background-size: var(--cinnabar-grain-tile) var(--cinnabar-grain-tile);
 }
 
 /* While the caret is in the composer the pane catches a little more light:
@@ -989,6 +1049,15 @@ input[type=range] { width: 220px; vertical-align: middle; }
     backdrop-filter: none;
     box-shadow: var(--dsw-elevation-soft);
   }
+
+  /* The stock scrim is back, so the footer already stands on paper: the sheet
+     would only paint the same paper twice, and its grain would become the one
+     grained surface on an otherwise flat page. */
+  .mode[data-mode="light"] [data-composer-seat] [data-composer-dock] {
+    padding-bottom: 0;
+    margin-bottom: 0;
+    background: none;
+  }
 }
 
 /* The OS-level "reduce transparency" switch is the user saying they want the
@@ -1005,6 +1074,15 @@ input[type=range] { width: 220px; vertical-align: middle; }
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     box-shadow: var(--dsw-elevation-soft);
+  }
+
+  /* The stock scrim is back, so the footer already stands on paper: the sheet
+     would only paint the same paper twice, and its grain would become the one
+     grained surface on an otherwise flat page. */
+  .mode[data-mode="light"] [data-composer-seat] [data-composer-dock] {
+    padding-bottom: 0;
+    margin-bottom: 0;
+    background: none;
   }
 }
 

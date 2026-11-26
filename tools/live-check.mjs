@@ -36,7 +36,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { GLASS, GLASS_LIGHT } from './glass.mjs'
 import { derivePaper } from './paper.mjs'
-import { IDENTITY } from './identity.mjs'
+import { ROUND } from './round.mjs'
 import { STAMP } from './stamp.mjs'
 import { CODEBLOCK } from './codeblock.mjs'
 import { TOC } from './toc.mjs'
@@ -80,11 +80,11 @@ const EXPECT = {
     // The recipe as CSS serialises it: what `getComputedStyle().backdropFilter`
     // returns for the composer card.
     dark: `blur(${GLASS.blurPx}px) saturate(${GLASS.saturate / 100}) brightness(${GLASS.brightness})`,
-    light: `blur(${GLASS_LIGHT.blurPx}px) saturate(${GLASS_LIGHT.saturate / 100})`,
+    light: `blur(${GLASS_LIGHT.blurPx}px) saturate(${GLASS_LIGHT.saturate / 100}) brightness(${GLASS_LIGHT.brightness})`,
   },
   // The later layers check their own geometry, exported by the generator that
   // draws them — no second copy of "56px" lives in this file.
-  identity: IDENTITY,
+  round: ROUND,
   stamp: STAMP,
   codeblock: CODEBLOCK,
   toc: TOC,
@@ -286,20 +286,73 @@ function probeSource(expect) {
       problems.push('气泡不在 [data-chat-turn] 里')
     } else {
       const ts = getComputedStyle(turn)
-      const before = getComputedStyle(turn, '::before').content
+      const marker = getComputedStyle(turn, '::before')
       // Chromium floors border widths to whole device pixels, so at DPR 1.75 a
       // 2px rule measures 1.71429px (3 device pixels). One device pixel of
       // tolerance separates "rendered thinner" from "the rule is wrong".
       const usedBorder = parseFloat(ts.borderLeftWidth)
-      if (!(Math.abs(usedBorder - expect.identity.rulePx) <= 1 / dpr + 1e-6)) {
-        problems.push('左侧线宽 ' + ts.borderLeftWidth + '（设计 ' + expect.identity.rulePx + 'px，DPR ' + dpr + '）')
+      if (!(Math.abs(usedBorder - expect.round.spinePx) <= 1 / dpr + 1e-6)) {
+        problems.push('书脊宽度 ' + ts.borderLeftWidth)
       }
-      if (ts.borderLeftColor !== hexToRgb(expect.prose[mode].quoteRule)) problems.push('左侧线色 ' + ts.borderLeftColor)
-      if (before !== 'none') problems.push('::before 仍在渲染 ' + before)
+      if ([ts.borderTopLeftRadius, ts.borderTopRightRadius].some(r => parseFloat(r) !== expect.round.radiusPx)) problems.push('题头圆角 ' + ts.borderRadius)
+      if (marker.content !== '""' || parseFloat(marker.width) !== expect.round.spinePx || parseFloat(marker.height) !== expect.round.markerPx || marker.backgroundColor !== hexToRgb(expect.accent[mode])) {
+        problems.push('题头朱砂标记 ' + marker.width + ' × ' + marker.height + '，' + marker.backgroundColor)
+      }
     }
     problems.length === 0
-      ? pass('消息身份：页边批注', '无线框、' + expect.identity.rulePx + 'px 朱砂线、无署名')
+      ? pass('消息身份：页边批注', expect.round.radiusPx + 'px 圆角书口、朱砂标记、无署名')
       : fail('消息身份：页边批注', problems.join('；'))
+  }
+
+  // 在桌面端按宿主轮次分组量边。历史分页可能从回答中段开始，只核对有提问的轮次。
+  const visibleTurns = new Map()
+  for (const row of document.querySelectorAll('[data-chat-turn]')) {
+    if (row.parentElement.closest('[data-chat-turn]') || row.getBoundingClientRect().height === 0) continue
+    const key = row.getAttribute('data-chat-turn')
+    if (!visibleTurns.has(key)) visibleTurns.set(key, [])
+    visibleTurns.get(key).push(row)
+  }
+  const complete = [...visibleTurns.values()].filter(rows => rows[0].querySelector('[data-message-bubble]'))
+  if (!complete.length) {
+    pending('回合书口：圆角与接缝', '需要至少一轮带提问的会话')
+  } else {
+    const problems = []
+    for (const rows of complete) {
+      const first = getComputedStyle(rows[0])
+      const last = getComputedStyle(rows[rows.length - 1])
+      const radii = [first.borderTopLeftRadius, first.borderTopRightRadius, last.borderBottomLeftRadius, last.borderBottomRightRadius]
+      const key = rows[0].getAttribute('data-chat-turn')
+      if (!radii.every(r => parseFloat(r) === expect.round.radiusPx)) problems.push('第 ' + key + ' 轮圆角 ' + radii.join('/'))
+      const rects = rows.map(row => row.getBoundingClientRect())
+      if (rects.slice(1).some((rect, i) => Math.max(Math.abs(rect.top - rects[i].bottom), Math.abs(rect.left - rects[0].left), Math.abs(rect.right - rects[0].right)) > 1 / dpr + 0.01)) {
+        problems.push('第 ' + key + ' 轮边缘未接齐')
+      }
+    }
+    problems.length ? fail('回合书口：圆角与接缝', problems.join('；')) : pass('回合书口：圆角与接缝', complete.length + ' 轮首尾闭合，行间接齐')
+  }
+
+  // 版框边界：宿主的 ≥4 列宽表会按 100cqw 撑到整个对话区，框内必须把它收回来。
+  // 判据只用几何——宽表容器的左右边不得越过所在行的内容盒。
+  const wideTables = [...document.querySelectorAll('[data-chat-turn] .md-table-wide')]
+  if (wideTables.length === 0) {
+    pending('版框：宽表留在框内', '会话里没有 ≥4 列的表格（先发一条带四列表格的消息）')
+  } else {
+    const problems = []
+    for (const wide of wideTables) {
+      const row = wide.closest('[data-chat-turn]')
+      const rs = getComputedStyle(row)
+      const rb = row.getBoundingClientRect()
+      const innerLeft = rb.left + parseFloat(rs.borderLeftWidth) + parseFloat(rs.paddingLeft)
+      const innerRight = rb.right - parseFloat(rs.borderRightWidth) - parseFloat(rs.paddingRight)
+      const wb = wide.getBoundingClientRect()
+      const tolerance = 1 / dpr + 0.01
+      if (wb.left < innerLeft - tolerance || wb.right > innerRight + tolerance) {
+        problems.push('表格 ' + Math.round(wb.left) + '→' + Math.round(wb.right) + '，框内 ' + Math.round(innerLeft) + '→' + Math.round(innerRight))
+      }
+    }
+    problems.length === 0
+      ? pass('版框：宽表留在框内', wideTables.length + ' 张宽表在框内横向滚动')
+      : fail('版框：宽表留在框内', problems.join('；'))
   }
 
   // 9. State stamps: only failed and truncated turns carry one.

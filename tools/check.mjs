@@ -443,12 +443,29 @@ check(
 // The composer hook and the seat scrim are the DOM contracts the glass rides
 // on. Menus are deliberately absent: DSH ships its own frosted menu material.
 const conversationSource = readClientBundle(baseline.pkg.dir, 'dsh-client-ui-conversation')
-const glassHooks = ['data-composer-card', 'data-composer-seat', 'data-conversation-region']
+const glassHooks = ['data-composer-card', 'data-composer-seat', 'data-composer-dock', 'data-conversation-region']
 const missingHooks = glassHooks.filter((hook) => conversationSource === null || !conversationSource.includes(hook))
 check(
   'glass DOM contract intact',
   missingHooks.length === 0,
   missingHooks.length === 0 ? glassHooks.join(', ') : `gone upstream: ${missingHooks.join(', ')}`,
+)
+
+// The statistics dock is the one row of the composer that is not material, and
+// it is the row scrolled prose used to print through: with the seat's fade gone
+// (see the glass layer) the readings landed on the same line, in the same size,
+// as the article. Its paper floor is therefore a readability requirement, in
+// both schemes — one mode without it is one mode unreadable.
+const dockFloors = [...glassSource.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+  .filter(([, selector, body]) => selector.includes('[data-composer-dock]') && /background-color:\s*var\(--dsw-alias-bg-base\)/.test(body))
+  .map(([, selector]) => selector.trim())
+const dockFloorBoth = dockFloors.some(isDarkRule) && dockFloors.some(isLightRule)
+check(
+  'composer footer stands on paper',
+  dockFloorBoth,
+  dockFloorBoth
+    ? `${dockFloors.length} dock rules, paper + grain in both schemes`
+    : 'the statistics dock needs an opaque paper ground in both schemes, or the transcript shows through it',
 )
 
 const reimplementsMenus = /--dsw-menu-surface-fill|--dsw-menu-backdrop-filter|--dsw-specific-menu/.test(glassSource)
@@ -1039,6 +1056,7 @@ const LAYER_HOOKS = [
   ['code-block banner', 'dsh-client-ui-chat', ['data-code-block-banner']],
   ['sidebar contents', 'dsh-client-ui-workspace', ['data-row-key', 'session:', 'aria-selected']],
   ['hero seal', 'dsh-client-ui-conversation', ['conversation.hero.brand.mark']],
+  ['wide-table break-out', 'dsh-client-ui-chat', ['md-table-wide']],
 ]
 for (const [label, packageName, hooks] of LAYER_HOOKS) {
   const source = readClientBundle(baseline.pkg.dir, packageName)
@@ -1062,7 +1080,7 @@ const LAYER_GEOMETRY = [
   ['code-block banner', codeblockCss(), [`${CODEBLOCK.languageFontPx}px`, `opacity: ${CODEBLOCK.actionsRestOpacity}`]],
   ['sidebar contents', tocCss(), [`${TOC.markPx}px ${TOC.markThicknessPx}px`]],
   ['hero seal', heroCss(), [`${HERO.sealPx}px`, `${HERO.rulePx}px`]],
-  ['round frames', roundCss(), [`${ROUND.framePx}px`, `${ROUND.innerPx}px`, `${ROUND.radiusPx}px`, `${ROUND.gapPx}px`, `${ROUND.padPx}px`, `${ROUND.sealPx}px`, `${ROUND.tickPx}px`]],
+  ['round frames', roundCss(), [`border-left: ${ROUND.spinePx}px`, `border-right: ${ROUND.framePx}px`, `border-top-left-radius: ${ROUND.radiusPx}px`, `border-bottom-right-radius: ${ROUND.radiusPx}px`, `height: ${ROUND.markerPx}px`]],
 ]
 const geometryDrift = LAYER_GEOMETRY.filter(([, sheet, needles]) => !needles.every((needle) => sheet.includes(needle)))
 check(
@@ -1121,6 +1139,19 @@ check(
   'round frames ship in the injected stylesheet',
   roundWired,
   roundWired ? 'same <style>, same cleanup path' : 'ROUND_CSS is defined but never injected',
+)
+
+// 宿主的 ≥4 列宽表有一条「撑满整个对话区」的通道（`.md-table-wide` 按 100cqw 与
+// --dsh-chat-content-width 反推内缩）。版框的右缘就是这一行的边界，表格撑出去就是
+// 「框外有内容」——宿主自己的留白逻辑没错，是框把那条边界画出来了。所以框内必须
+// 把这条通道收回，横向滚动交回宿主的 .tableScroll。
+const wideTableContained = /\[data-chat-turn\] \.md-table-wide \{[^}]*max-width: 100%/.test(roundCss())
+check(
+  'wide tables stay inside the round frame',
+  wideTableContained,
+  wideTableContained
+    ? 'md-table-wide re-clamped to the message column, scrolls inside the frame'
+    : 'the host break-out is unclamped — a ≥4-column table will cross the frame border',
 )
 
 const nestedHas = /:has\([^)]*:has\(/.test(roundCss())

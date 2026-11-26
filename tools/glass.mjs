@@ -42,6 +42,12 @@
  *     blur(40px)`), so this file does not re-implement them; it does not even
  *     set those variables. The composer is the surface with no material, and
  *     that is what this layer fills in.
+ *
+ * One thing rides here only because of this layer: the statistics dock under
+ * the card gets a sheet of paper of its own. Removing the seat's fade (see
+ * `schemeCss`) is what lets the transcript smear under the glass, and it also
+ * let scrolled prose print through the readings at article size. The card keeps
+ * the smear; the dock, which is chrome and not a surface, gets a floor.
  */
 
 /**
@@ -168,6 +174,17 @@ const LIGHT_SCOPE = 'body:not([data-ds-dark-theme])'
 const pct = (value) => `${Math.round(value * 100)}%`
 
 /**
+ * How far the footer's sheet of paper spills past the dock's own box, in px.
+ *
+ * The dock is the last row of the composer and the InputBar root keeps 4px of
+ * bottom padding under it, so a sheet that stops at the dock's border box
+ * leaves a 4px slot where a clipped line of prose survives. The spill closes
+ * that slot; it changes no height, because the padding it rides on is cancelled
+ * by the same negative margin.
+ */
+const DOCK_SPILL_PX = 16
+
+/**
  * One scheme's rules: the pane, its lens edge, the seat change, and the two
  * fallbacks. Written as a function so both schemes keep the same structure and
  * a future tweak cannot drift between them.
@@ -196,6 +213,15 @@ function schemeCss(glass, scope, label, fill) {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     box-shadow: var(--dsw-elevation-soft);
+  }
+
+  /* The stock scrim is back, so the footer already stands on paper: the sheet
+     would only paint the same paper twice, and its grain would become the one
+     grained surface on an otherwise flat page. */
+  ${scope} [data-composer-seat] [data-composer-dock] {
+    padding-bottom: 0;
+    margin-bottom: 0;
+    background: none;
   }`
 
   return `
@@ -260,9 +286,30 @@ ${scope} [data-composer-card] {
    reason: the stock composer is a solid fill, so scrolled text would crash into
    it. The glass card *is* that readability measure now — its fill and blur are
    gated to clear the text floors over the bound — so keeping the fade would
-   only hide the material. */
+   only hide the material. What the fade also did, without saying so, was end
+   the transcript above the statistics row; the dock rule below gives that one
+   row its floor back. */
 ${scope} [data-composer-seat][data-conversation-region=composer] {
   background: none;
+}
+
+/* The one row of the composer that is not material: the dock under the card
+   (turns and steps, output speed, tokens, cache hits, the context meter, and
+   whatever else a plugin registers there). With the seat's fade gone, scrolled
+   prose prints straight through those readings at the same size, weight and
+   near enough the same colour as the article, and the two cannot be told apart
+   — a readability defect, not a matter of taste.
+   So the fade comes back as a sheet, and only where it is needed: the dock's
+   own box, at the card's full width, in paper and grain. The card keeps its
+   glass and the text still smears under *it*; the footer, which is not a
+   surface the transcript should show through, gets a floor. */
+${scope} [data-composer-seat] [data-composer-dock] {
+  width: 100%;
+  padding-bottom: ${DOCK_SPILL_PX}px;
+  margin-bottom: -${DOCK_SPILL_PX}px;
+  background-color: var(--dsw-alias-bg-base);
+  background-image: var(--cinnabar-grain);
+  background-size: var(--cinnabar-grain-tile) var(--cinnabar-grain-tile);
 }
 
 /* While the caret is in the composer the pane catches a little more light:
