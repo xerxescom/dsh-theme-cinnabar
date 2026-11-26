@@ -1,6 +1,6 @@
 {
   "name": "dsh-theme-cinnabar",
-  "version": "0.16.1",
+  "version": "0.16.2",
   "description": "Cinnabar (朱砂) — a readability-first theme for the DeepSeek Harness web client: one --dsw-* token layer with a contrast gate, a two-scheme liquid-glass material, a once-per-launch whale-mark entrance, a cinnabar accent on the sidebar rows of sessions that are running or waiting on you, a typeset reading surface inside every message, paper grain with warm elevation underneath, cinnabar scrollbar and control details, and higher-contrast and forced-colors adaptation.",
   "type": "module",
   "license": "MIT",

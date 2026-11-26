@@ -2,13 +2,15 @@
 
 装到哪个 profile、怎么确认生效、怎么切深浅。设计取舍见 [design.md](design.md)。
 
-## 唯一的目标：`desktop` profile
+## 验收目标：`desktop` profile
 
-**本项目只以桌面端（Electron）的 `desktop` profile 为准。** 这不是偏好，是约定：
+**本项目的验收范围只有桌面端（Electron）的 `desktop` profile。** 这不是说别处装不上，是约定：
 
 - 视觉验收、渲染截图、`tools/live-check.mjs` 的调试端口，全都对着桌面端做；
-- **不要装进 `web` profile**，也不要用浏览器里的 GUI 判断效果——那里没有这个主题，
-  看到的是 DSH 原生外观，很容易误判成"改了没生效"；
+- **`web` profile 没有验收过**——主题是 web 客户端的一层样式，装进去大概率也生效，但本项目
+  没在那里量过对比度、没跑过探针，所以不宣称支持；
+- 本机刻意不往 `web` profile 装：两边 profile 不同，装错了很难判断"改了没生效"是代码问题
+  还是 profile 问题；
 - 桌面端每次都要**重启**才读新 bundle（`lib/client.js`），运行时不会重读。
 
 装错 profile 的症状很难查：服务端完全正常（层栈、软链、patch 全对），但界面毫无变化。
@@ -17,6 +19,23 @@
 （目录名可以随时改成 `dsh-theme-cinnabar`，包 id 只认 `package.json`）。
 
 ## 安装
+
+包已发布到 npm（`dsh-theme-cinnabar`），所以有两种装法：**用发布的包**，或者**用本地检出**。
+日常使用选前者；改代码、看效果选后者。
+
+### 从 npm 装（推荐）
+
+```sh
+dsh plugin --profile web add dsh-theme-cinnabar
+```
+
+`dsh plugin` 是 pnpm 的转发器：它把包装进 profile 的 `node_modules`，并把包名追加到
+`dsh.profile.bundles` 层栈。**重启对应进程后生效**——运行中的进程不会重读层栈。
+装完确认版本：`node -e "console.log(require('<profile>/node_modules/dsh-theme-cinnabar/package.json').version)"`。
+
+桌面端（`desktop` profile）由 Electron 独占，CLI 会直接拒绝，见下一节。
+
+### 用本地检出（改代码时）
 
 **桌面端（`desktop` profile）**——该 profile 被 Electron 独占，CLI 会直接拒绝：
 
@@ -38,15 +57,6 @@ dsh plugin --profile desktop add <检出目录>
 **不要运行 `pnpm install`。** 改了清单后 pnpm 会判定 `node_modules` 需要重建
 （`hoisted` 模式下会清空整个目录），这个 profile 装着几十个插件，重装失败会导致客户端
 起不来——而本地链接根本不需要重装，软链一步就够了。
-
-**命令行 profile（`web`）——不是本项目的目标，仅作说明**：
-
-```sh
-dsh plugin --profile web add <检出目录>
-```
-
-`dsh plugin` 是 pnpm 的转发器；装完它把包名加进该 profile 的 `dsh.profile.bundles` 层栈。
-**重启对应进程后生效**——运行中的进程不会重读层栈。
 
 卸载：`dsh plugin --profile <name> remove dsh-theme-cinnabar`，`ctx.effect` 精确回收两层。
 desktop profile 同样要走界面或 pnpm。

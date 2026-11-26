@@ -50,16 +50,24 @@ DeepSeek Harness Web 客户端的主题插件。配色方向是**暖墨加一点
 
 ## 目标平台
 
-**只支持桌面端（Electron）的 `desktop` profile。** 浏览器里的 Web GUI 读的是另一套 profile
-（`web`），本项目不装进去；在那里看永远是 DSH 原生外观，不能用来判断效果。
+**验收范围只有桌面端（Electron）的 `desktop` profile。** 主题本身是 web 客户端的一层样式，
+别的 profile 装进去大概率也生效，但本项目**只在桌面端量过对比度、跑过探针**，所以不宣称支持
+`web` profile——那边装错也判断不出是代码问题还是 profile 问题。
 桌面端启动时才读 bundle，所以改完要重启客户端。
-详见 [docs/install.md](docs/install.md#唯一的目标desktop-profile)。
+详见 [docs/install.md](docs/install.md#验收目标desktop-profile)。
 
 ## 快速开始
 
 ```sh
-# 装进桌面端 profile（手工改清单 + 软链，不要跑 pnpm install）
-# 步骤和坑见 docs/install.md
+# 从 npm 装（推荐）：装进对应 profile，重启后生效
+dsh plugin --profile <profile> add dsh-theme-cinnabar
+```
+
+包已发布到 npm（包名 `dsh-theme-cinnabar`）。桌面端的 `desktop` profile 被 Electron 独占，
+CLI 会拒绝，装法见 [docs/install.md](docs/install.md#安装)。
+
+```sh
+# 在本地检出的开发流程
 npm run verify                # 卫生检查 → 调色 → 构建 → 预览 → 产物检查 → 冒烟
 npm run render                # 出浅/深两张渲染图，不启动客户端也能看观感
 npm run live                  # 对着运行中的桌面端核对真实 DOM（需调试端口）
