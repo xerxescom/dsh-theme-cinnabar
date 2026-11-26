@@ -64,3 +64,22 @@ node tools/live-check.mjs
       （SVG 不收），截图走仓库根的 `screenshots.json`，不写进条目
 - [ ] 描述一句话、句号结尾、能被源码核对（数字与 API 名会被逐条核）
 - [ ] 提交后 CI 只看 `dsh.bundle`、仓库年龄、分类与格式；评审会读源码，别让描述跑在实现前面
+
+### npm 发布凭据：2027 年 1 月起要改
+
+实测于 2026-11-26（`dsh-theme-cinnabar@0.16.0` 首发）：
+
+- npm 现在**要求所有发布都带 2FA**，或使用勾了 bypass 2FA 的 granular token。
+  账号没开 2FA 时，`--otp` 传任何码都是 `E403`，提示语会误导成"码不对"。
+- **bypass-2FA 的 token 不能做治理类操作**——`npm unpublish` 会报
+  `Granular access tokens that bypass two-factor authentication may not perform this action`，
+  必须现场过一次交互式 2FA。
+- 新包首发会先挂一个 `0.0.0-stage` 空壳（340 B、无 `dsh.bundle`），真实版本晚 1–2 分钟才登记；
+  这段时间 `dist-tags.latest` 指向占位，装不上属正常。判断看 `versions` 有没有真实版本，
+  不要看 `npm publish` 的输出。这个占位**不影响市场收录**：目录索引的 6974 个版本里
+  一个 `0.0.0-stage` 都没有，生成器会过滤掉。
+- **npm 页面横幅（2026-11-26 抓取）**：绕过 2FA 的 token 正在被限制——账号更改 2026 年 8 月、
+  **直接发布 2027 年 1 月**。也就是说这个 bypass-2FA token 再过约两个月就不能用来发布了，
+  届时要么每次现场给 6 位码，要么改用 trusted publishing（OIDC，见
+  [npm 文档](https://docs.npmjs.com/trusted-publishers)）。
+- 单版本删除只有 CLI 有（`npm unpublish <pkg>@<version>`）；网页端只能整包删。
