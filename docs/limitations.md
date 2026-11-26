@@ -1,5 +1,25 @@
 # 与基线的差异、已知限制
 
+## 已验证宿主版本
+
+主题绑死在桌面端 `app.asar` 的**具体一版**上：token 名字、DOM 钩子和包布局都会随宿主变化。
+下表是真正验收过的那一组，不是"理论上兼容"的范围。
+
+<!-- host-version: 0.2.2-rc.5 -->
+
+| 项 | 值 |
+|---|---|
+| 宿主 | DeepSeek Harness 桌面端 **0.2.2-rc.5**（`resources/app.asar`） |
+| 基线包 | `@deepseek-ai/dsh-client-ui-theme@0.2.2-rc.5`，来源 `desktop app.asar` |
+| profile | `desktop`（Electron 独占，CLI 装不进去） |
+| 主题 | 见 `package.json`——**不在这里写死**，它每次发版都变，而这一栏要回答的是"哪一版宿主验收过" |
+| 最近真机验收 | 2026-11-26，深色、DPR 1.75；浅色与窄窗口仍未复核，见下面的已知限制 |
+| 门禁 | 90/90 产物检查、44/44 运行时冒烟、58 组配对 |
+
+上面那个 `host-version` 标记由 `check.mjs` 核对：装上的 DSH 换了版本而这张表没跟着改，
+`verify` 会直接红，报出"文档写的是 X、实际装的是 Y"。**这不是让你改标记了事**——
+它是在说：这一版宿主还没验收过，按 [development.md](development.md#dsh-升级之后) 的顺序走一遍。
+
 ## 与基线的差异
 
 | 项 | 结论 |

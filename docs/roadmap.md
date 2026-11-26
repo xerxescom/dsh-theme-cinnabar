@@ -139,10 +139,13 @@
 
 项目绑定桌面端 `app.asar` 的 rc.5，主要长期风险不是配色，而是宿主 DOM 与包布局变化。
 
-- 在 [install.md](install.md) 或 [limitations.md](limitations.md) 增加「已验证宿主版本」小节，
-  写明 desktop profile、DSH 版本、主题版本和最近真实验收日期。
-- 每次 DSH 升级按固定顺序处理：先跑 `npm run verify` 让旧基线/旧钩子明确失败，再确认新
-  `app.asar`，审阅 token 与 DOM 差异，更新生成器和契约，最后重跑真实客户端矩阵。
+**状态：已落地（2026-11-27）。** 版本记录与处理顺序都在文档里，且版本记录由门禁核对——
+宿主升级后 `npm run verify` 会先红，逼着按顺序走一遍，而不是让文档继续描述上一版。
+
+- [x] 在 [limitations.md](limitations.md) 增加「已验证宿主版本」小节，写明 desktop profile、DSH 版本、
+  主题版本和最近真实验收日期；并用 `host-version` 标记让 `check.mjs` 核对它（2026-11-27）。
+- [x] 把升级处理顺序写进 [development.md](development.md#dsh-升级之后)：先跑 `npm run verify` 让旧基线/
+  旧钩子明确失败，再按报错类型分四支处理，最后重跑真实客户端矩阵（2026-11-27）。
 - 不为了让检查变绿而直接改基线来源或删除断言；token 消失、钩子变化、哈希类名变化分别处理。
 - 上游一旦公开根级 session-status hook，就替换 `sidebar.footer.action` 的渲染 `null` 借道；
   没有公开入口前保持现状，不再增加第二处借道。
@@ -190,5 +193,6 @@
       在干净 profile 里用 `dsh plugin add dsh-theme-cinnabar` 装过一遍，装到 0.16.0。
 - [x] 0.16.1：包图标换成「一页纸」，重发并核对到干净 profile 装出的图标与仓库逐字节一致。
 - [ ] 给 awesome-dsh-plugin 提条目（`category: theme`），条目 YAML 见 `tmp/market-readiness.md`。
-- [ ] 记录已验证宿主版本，形成每次 DSH 升级的检查节奏。
+- [x] 记录已验证宿主版本，形成每次 DSH 升级的检查节奏：`limitations.md` 的版本表 + `host-version`
+      门禁，`development.md` 的升级处理顺序（2026-11-27）。
 - [ ] 复核工具调用行三版对比图，再决定是否单独立项。

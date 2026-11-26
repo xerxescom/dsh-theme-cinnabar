@@ -3,6 +3,20 @@
 版本号以 `package.json` 为准；每一版只写"使用者能感觉到的东西"和"升级时会踩的坑"。
 设计推理不在这里，见 [docs/design.md](docs/design.md)。
 
+## 0.16.3
+
+只加了"宿主升级后怎么办"的机制，主题外观一行没动。
+
+- **`docs/limitations.md` 新增「已验证宿主版本」**：宿主 DSH 0.2.2-rc.5、基线包、profile、
+  最近真机验收日期与门禁状态。表上方有一个 `<!-- host-version: 0.2.2-rc.5 -->` 标记，
+  由 `check.mjs` 与**实际装上的** `dsh-client-ui-theme` 版本比对。
+- **宿主升级会让 `verify` 先红**，而不是让文档继续描述上一版。这是刻意的：红了要按
+  [docs/development.md](docs/development.md#dsh-升级之后) 的顺序重新验收，改标记不是解药。
+  门禁 90 → 91 项。
+- **升级处理顺序写进 `docs/development.md`**：先跑 `verify` 看它报哪一类（宿主版本、
+  report 过期、token 消失、DOM 钩子变化），四类各对应不同动作，再重跑真实客户端矩阵，
+  最后回写版本表与已知限制。
+
 ## 0.16.2
 
 只改说明文件，代码一行没动。

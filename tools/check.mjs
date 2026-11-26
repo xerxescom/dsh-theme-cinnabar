@@ -1229,6 +1229,26 @@ check(
   staleImages.length === 0 ? images.map((image) => image.path).join(' + ') : staleImages.join('; '),
 )
 
+// The verified host version is written in limitations.md, and that table is the
+// one place a reader looks to answer "does this work on my DSH?". Left alone it
+// keeps describing last month's build after an upgrade, which is the quiet kind
+// of wrong: nothing fails, the claim just stops being true. The marker is
+// compared against what is actually installed, so a host upgrade turns the gate
+// red with the exact pair to look at — and re-verifying is what clears it.
+const LIMITS_DOC = join(ROOT, 'docs', 'limitations.md')
+const HOST_MARKER = /<!--\s*host-version:\s*([^\s]+)\s*-->/
+const limitsDoc = existsSync(LIMITS_DOC) ? readFileSync(LIMITS_DOC, 'utf8') : ''
+const hostRecorded = HOST_MARKER.exec(limitsDoc)?.[1] ?? null
+check(
+  'documented host version matches the installed DSH',
+  hostRecorded === baseline.pkg.version,
+  hostRecorded === null
+    ? 'docs/limitations.md has no <!-- host-version: x --> marker'
+    : hostRecorded === baseline.pkg.version
+      ? `@${hostRecorded}`
+      : `docs say ${hostRecorded}, installed is @${baseline.pkg.version} — re-verify per development.md, then update the marker`,
+)
+
 // The check count is repeated in prose, and prose rots. Rather than trusting a
 // human to update "60 项" after adding a check, the doc carries a marker that
 // this run has to agree with.

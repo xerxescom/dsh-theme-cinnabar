@@ -79,7 +79,7 @@ ffmpeg -i tmp/harness/dark.png  -vf crop=1400:720:0:0 assets/screenshots/dark.pn
 
 **数量写在文档里会烂。** 所以 `docs` 不靠人肉同步两个数字，而是各放一个标记，由脚本自己核对：
 
-<!-- check-count: 90 -->
+<!-- check-count: 91 -->
 <!-- smoke-count: 44 -->
 
 `check.mjs` 断言 `check-count` 等于本次实际跑了多少项，`smoke.mjs` 断言 `smoke-count`；
@@ -158,6 +158,41 @@ Node 22+ 才有内置 `WebSocket`，更低版本会明确报出来。
    `derivePaper()` 派生出的两段墨色模糊层去比对结尾。
 
 这两条都只在真实客户端里暴露：`new Script` 只证明探针能编译，不证明它问对了问题。
+
+### DSH 升级之后
+
+主题不是"跑在浏览器里的 CSS"，它读的是桌面端 `app.asar` 里那一份 DSH：token 名字、DOM 钩子、
+包布局都可能变。升级宿主后按下面的顺序走，**每一步先看它自己报什么，再决定改哪里**。
+
+```sh
+npm run verify          # 1. 先让它红
+node tools/check.mjs    #    红在哪一条，决定了后面走哪条支路
+```
+
+`verify` 会以三种方式拦住你，各自对应不同的事：
+
+| 报的是什么 | 说明 | 该做什么 |
+|---|---|---|
+| `documented host version matches the installed DSH` 红 | 宿主版本变了，但 [limitations.md](limitations.md) 里那张「已验证宿主版本」表还没更新 | 下面整段流程走完再改标记；**不要先改标记把灯变绿** |
+| `report.json is from the installed DSH` 红 | `tools/report.json` 是旧宿主生成的 | 重跑 `node tools/palette.mjs`，看新基线产出什么 |
+| `token still exists in the installed DSH` 红 | 宿主删了或改名了 token | 按提示的候选改名；确实没了就改生成器，不要伪造一个值 |
+| `… DOM contract intact` 红 | 宿主改了属性名（`data-chat-turn`、`data-message-bubble`、`data-code-block-banner` 等） | 改对应的选择器；**不要**改用哈希类名凑合，那会在下一次升级静默失效 |
+
+然后：
+
+1. **确认新基线。** `node tools/check.mjs` 输出的 `installed @deepseek-ai/dsh-client-ui-theme@<版本>`
+   要和 `report.json` 的 `generatedFrom` 一致，来源必须是 `desktop app.asar`——不是 npm 全局 CLI，
+   也不是 `web` profile 里的那份。
+2. **审差异，不要审总数。** 重跑调色后看 `tools/report.json` 的 `counts` 与 `failures`：
+   token 数量变了是信号（新控件、新浮层），配对失败是必须修的东西。最弱的三组要逐条看。
+3. **重跑真实客户端矩阵。** 带调试端口重启桌面端后 `node tools/live-check.mjs`：
+   通过 / 待准备数据 / 失败三态分开看，缺状态就补状态，不要为了凑齐去改真实会话。
+   **带调试端口重启会中断当前会话，动手前先征得同意。**
+4. **回写。** 更新 [limitations.md](limitations.md) 的版本表与 `host-version` 标记、把新发现的
+   边界写进「已知限制」，再提交。文档和门禁要在同一次提交里对齐。
+
+两条不许做的事：**不为了让检查变绿而换基线来源或删断言**；**不把本机安装路径当成通用环境**——
+`check.mjs` 依赖本机桌面 `app.asar`，所以这套门禁不能直接搬上 CI。
 
 ### 重新调色
 
@@ -301,7 +336,9 @@ Node 22+ 才有内置 `WebSocket`，更低版本会明确报出来。
 
 55. `preview.png` / `assets/icon-180.png` 与各自的 json 里两个哈希都还对得上当前的 `tokens.json`
     （改了调色板却没重绘图就红）；
-56. 本文档里的 `check-count` 标记等于本次实际跑了多少项检查。
+56. [limitations.md](limitations.md) 的 `host-version` 标记等于当前安装的
+    `dsh-client-ui-theme` 版本——宿主升级后没重新验收，就红在这一条；
+57. 本文档里的 `check-count` 标记等于本次实际跑了多少项检查。
 
 （其余为上面的产物/契约检查；总数以 `check.mjs` 的输出和本文的 `check-count` 标记为准，
 不在正文里再抄一个数字。）
