@@ -22,12 +22,12 @@ npm run render                # 只跑渲染还原
 ```
 
 市场详情页的两张截图是 `render-harness` 的裁切，路径写在仓库根的 `screenshots.json`，
-图片签在 `docs/images/`：
+图片签在 `assets/screenshots/`（不进 npm 包：`files` 只点名了 `assets/icon-*`）：
 
 ```sh
 node tools/render-harness.mjs
-ffmpeg -i tmp/harness/light.png -vf crop=1400:720:0:0 docs/images/light.png
-ffmpeg -i tmp/harness/dark.png  -vf crop=1400:720:0:0 docs/images/dark.png
+ffmpeg -i tmp/harness/light.png -vf crop=1400:720:0:0 assets/screenshots/light.png
+ffmpeg -i tmp/harness/dark.png  -vf crop=1400:720:0:0 assets/screenshots/dark.png
 ```
 
 沙箱里起不了浏览器时它以退出码 2 结束并给出 `tmp/harness/*.html`，在放宽权限的环境里重跑即可。

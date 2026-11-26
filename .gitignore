@@ -8,3 +8,6 @@ node_modules/
 .tmp/
 tmp/
 debug.log
+
+# pnpm 在本目录跑 dsh plugin 时会落一个 store，别提交
+.pnpm-store/
