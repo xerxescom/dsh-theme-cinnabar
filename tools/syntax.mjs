@@ -31,9 +31,20 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..')
 const SKIP = new Set(['node_modules', '.git', '.tmp', 'tmp', '.idea'])
 
+/**
+ * Whether a directory holds repository content.
+ *
+ * Hidden directories are never content: they are VCS state, an IDE project, or
+ * a package-manager cache. The last one earned this rule — running `dsh plugin`
+ * from the checkout makes pnpm drop a `.pnpm-store/` here, and a store with a
+ * pruned project directory makes `statSync` throw ENOENT mid-walk. A hygiene
+ * gate that a cache can break is not a gate.
+ */
+const isContentDir = (name) => !SKIP.has(name) && !name.startsWith('.')
+
 function walk(pred, dir = ROOT, out = []) {
   for (const name of readdirSync(dir)) {
-    if (SKIP.has(name)) continue
+    if (!isContentDir(name)) continue
     const full = join(dir, name)
     const stat = statSync(full)
     if (stat.isDirectory()) walk(pred, full, out)

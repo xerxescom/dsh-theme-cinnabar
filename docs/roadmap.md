@@ -172,6 +172,8 @@
 - [x] 已复核真实引用块与空会话欢迎页（2026-11-26）。失败和截断印章仍待对应会话样本。
 - [ ] 完成浅/深两套配色的真机复核，修复并补回归，回写限制与状态。
 - [x] 按发布清单收口 **0.16.0**，决定分发方式：npm 发布 + 上架市场（2026-11-26，图标/本地化/兼容性字段已补）。
-- [ ] 在干净 profile 里按市场命令装一遍，再给 awesome-dsh-plugin 提条目。
+- [x] 发布到 npm：`dsh-theme-cinnabar@0.16.0`（2026-11-26），`dist-tags.latest` 与 `dist.tarball` 均已核对；
+      在干净 profile 里用 `dsh plugin add dsh-theme-cinnabar` 装过一遍，装到 0.16.0。
+- [ ] 给 awesome-dsh-plugin 提条目（`category: theme`），条目 YAML 见 `tmp/market-readiness.md`。
 - [ ] 记录已验证宿主版本，形成每次 DSH 升级的检查节奏。
 - [ ] 复核工具调用行三版对比图，再决定是否单独立项。
