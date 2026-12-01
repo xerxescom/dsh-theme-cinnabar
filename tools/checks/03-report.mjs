@@ -1,0 +1,56 @@
+import { join } from 'node:path'
+import { gate, generate } from '../palette.mjs'
+import { check, pkg, tokens, report, baseline } from './context.mjs'
+
+// --------------------------------------------------------------------------
+// report.json describes the current tokens.json, and the gate is clean
+// --------------------------------------------------------------------------
+
+const regenerated = generate()
+const regenerateDiff = Object.keys({ ...regenerated.tokens, ...tokens }).filter((name) => {
+  const a = regenerated.tokens[name]
+  const b = tokens[name]
+  if (a === undefined || b === undefined) return true
+  return a.light !== b.light || a.dark !== b.dark
+})
+check(
+  'tokens.json matches the generator',
+  regenerateDiff.length === 0,
+  regenerateDiff.length === 0 ? 'deterministic' : `stale: ${regenerateDiff.slice(0, 6).join(', ')}`,
+)
+
+const freshGate = gate(tokens)
+check(
+  'readability gate passes',
+  freshGate.failures.length === 0,
+  freshGate.failures.length === 0
+    ? `${freshGate.pairs.length} pairs, ${freshGate.shiki.length} code colours, 0 broken`
+    : `${freshGate.failures.length} broken: ${freshGate.failures.slice(0, 4).map((f) => `${f.fg ?? f.token}@${f.mode}`).join(', ')}`,
+)
+
+const reportStale = report.generatedFrom !== `@deepseek-ai/dsh-client-ui-theme@${baseline.pkg.version}`
+check(
+  'report.json is from this baseline',
+  !reportStale,
+  reportStale ? `report says ${report.generatedFrom}, installed is @${baseline.pkg.version}` : report.generatedFrom,
+)
+
+// The desktop app ships its own DSH inside `app.asar`, and that is the build a
+// theme actually paints. A silent fallback to the npm-global CLI install would
+// make every number in this run describe a build nobody is looking at, so the
+// *source* is asserted too: when the desktop profile is running, the baseline
+// must have come through the asar reader from `app.asar`.
+const desktopExpected = process.env.DSH_PROFILE === 'desktop' && typeof process.env.DSH_INSTALL_DIR === 'string'
+const baselineFromDesktop = !desktopExpected || baseline.pkg.source === 'desktop app.asar'
+const sourceAgrees = report.baselineSource === undefined || report.baselineSource === baseline.pkg.source
+check(
+  'baseline comes from the running build',
+  baselineFromDesktop && sourceAgrees,
+  `${baseline.pkg.source} · @${baseline.pkg.version}${baselineFromDesktop ? '' : ' — desktop profile but not app.asar'}`,
+)
+
+check(
+  'report gate is clean',
+  Array.isArray(report.failures) && report.failures.length === 0,
+  `${report.failures?.length ?? 'missing'} broken pairs recorded`,
+)

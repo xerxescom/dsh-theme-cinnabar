@@ -85,6 +85,18 @@ ffmpeg -i tmp/harness/dark.png  -vf crop=1400:720:0:0 assets/screenshots/dark.pn
 `check.mjs` 断言 `check-count` 等于本次实际跑了多少项，`smoke.mjs` 断言 `smoke-count`；
 加一条检查却没更新标记，构建就红。
 
+### 门禁的代码布局
+
+`tools/check.mjs` 只做编排：按顺序 import `tools/checks/` 下的 19 节，打印结果，有红就以退出码 1 结束。
+每一节自查一层——token 形状、上游契约、report、表面、内嵌调色板、加载器与动效、玻璃、阅读面、
+身份、印章、代码块、目录、空态、纸纹、细节、无障碍、接线、DOM 契约、预览新鲜度。
+
+- **加检查就加到对应那一节**，别往 `check.mjs` 里堆。顺序由 import 顺序决定。
+- 只有跨节共用的东西才进 `checks/context.mjs`（一次 run 的输入与结果数组）或 `checks/util.mjs`
+  （纯函数，目前只有 `normalise`）；某一节专用的中间变量留在自己文件里。
+- 拆分的验收标准是**输出逐字节相同**：条数、顺序、每一条的 detail 都不许变。改这一层之前先
+  `node tools/check.mjs > before.txt`，改完再 diff 一次，别只看"92/92 通过"。
+
 ### 为什么没有"样式段注册表"
 
 `tools/` 下有十个模块各自生成一段 CSS（动效、玻璃、阅读面、纸纹、细节、系统适配、运行中竖条…），
