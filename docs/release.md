@@ -2,6 +2,114 @@
 
 发一版之前按顺序走完，任何一步红了就停下来修，不要带着已知的红发布。
 
+下面第 1–6 节是每一步**为什么**要这么做；真要动手时用本节，命令可以直接粘贴，
+`$V` 全程是这一版的版本号。
+
+## 直通版：一次发布的命令序列
+
+### 0. 起点干净
+
+```sh
+cd /e/github_own/dsh-theme-inkstone
+git status --porcelain             # 必须没有输出
+git fetch origin
+git log --oneline -1 origin/main   # 记下位置，push 要基于它
+```
+
+> 本机 DSH 沙箱下 `.git` 对受限进程不可写，`git add` / `commit` / `tag` 会报
+> `index.lock: Permission denied`。这几条需要在带批准的会话里跑。
+
+### 1. 版本与说明（人工改两个文件）
+
+- `package.json` 的 `version`
+- `CHANGELOG.md` 顶部加一节
+
+```sh
+V=$(node -p "require('./package.json').version")
+echo "$V"                     # 就是要发的版本
+git diff --stat               # 期望只涉及这两个文件 + 本次功能改动
+```
+
+### 2. 门禁
+
+```sh
+npm run verify 2>&1 | tail -4
+```
+
+最后两行应当是 `92/92 checks passed` 与 `44/44 runtime checks passed`。
+数字对不上说明 `check-count` / `smoke-count` 标记没跟着改。
+
+### 3. 真机探针（有调试端口时）
+
+```sh
+node tools/live-check.mjs
+```
+
+退出码 `2` 表示"没连上调试端口"，不是门禁红；带 `--remote-debugging-port=9222`
+重启客户端会中断当前会话，动手前先问。
+
+### 4. 打包预检
+
+```sh
+npm pack --dry-run 2>&1 | tail -6
+```
+
+核对 `version` 是新号、`total files` 与上一版一致（当前 21）、清单里没有 `tmp/`。
+
+### 5. 提交与 tag
+
+```sh
+git add package.json CHANGELOG.md <本次改动路径>
+git commit -F tmp/msg-$V.txt          # UTF-8 文件，别用 -m 传中文
+git tag -a "v$V" -m "朱砂 $V"
+git log --oneline -1
+git tag --points-at HEAD              # 期望看到 v$V
+```
+
+### 6. 发布（要 6 位码）
+
+```sh
+npm publish --otp=<6位码>
+```
+
+`E403` 且提示语像"码不对"时，通常其实是账号没开 2FA，不是码错了。
+
+### 7. 确认真的登记了
+
+```sh
+npm view dsh-theme-cinnabar dist-tags.latest      # 要等于 $V
+npm view "dsh-theme-cinnabar@$V" dist.tarball     # 要能取到 URL
+```
+
+`latest` 还指着 `0.0.0-stage` 表示真实版本尚未登记，等 1–2 分钟再查；
+不要拿 `npm publish` 的输出当成功依据。
+
+### 8. push 与 CI
+
+```sh
+git push origin main
+git push origin "v$V"
+```
+
+GitHub Actions 的 `verify` 会跑离线门禁。它**预期是"91/92、恰好 1 项失配"**：
+第 92 项来源检查要求基线来自 `app.asar`，在 CI 上必然不成立，工作流已显式断言
+只允许这一项红。报出 2 项以上失配就是真问题。
+
+### 9. 市场条目
+
+按第 6 节逐条过。版本号变了但描述没变时，条目本身不用动，索引会跟着 npm 走。
+
+### 10. 发坏了怎么退
+
+```sh
+npm deprecate "dsh-theme-cinnabar@$V" "此版本有问题，请升级到修好的版本"   # 首选，不删包
+npm unpublish "dsh-theme-cinnabar@$V"    # 能不能删取决于时间窗与被依赖情况，且要现场过交互式 2FA
+git push origin ":refs/tags/v$V" && git tag -d "v$V"
+```
+
+`deprecate` 不会让已装的人掉主题，只是提示升级；`unpublish` 会让依赖这一版的
+配置直接装不上，只有在发错包名或泄密这种时候才用。
+
 ## 1. 版本与说明
 
 - [ ] `package.json` 的 `version` 递增（改动配色或行为 → minor，只修文字 → patch）
