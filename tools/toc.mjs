@@ -1,3 +1,5 @@
+import { composite, parseColor } from './color.mjs'
+
 /**
  * The sidebar as a table of contents (目录).
  *
@@ -7,8 +9,8 @@
  *
  *   - each session row sits on a hairline (a faint rule, not a border, so the
  *     row keeps its height and its two inset shadows),
- *   - the row that is open gets a 24px cinnabar stroke along its bottom edge,
- *     the way a finger marks the entry you are on.
+ *   - the row that is open gets its own warm fill and a 24px cinnabar stroke
+ *     along its bottom edge.
  *
  * Two hooks, both real attributes rather than CSS-module hashes:
  *
@@ -16,14 +18,29 @@
  *     `role="treeitem"` and `aria-selected` on its own session row element.
  *   `[aria-selected="true"]`     — the session currently open.
  *
- * The rules are painted into `background-image` on purpose: the leading running
+ * The lines are painted into `background-image` on purpose: the leading running
  * bar and the trailing waiting mark are `box-shadow` insets from
  * `tools/running.mjs`, and a second shadow on the same element would erase one
  * of them. Background layers never collide with shadows.
  *
- * No new tokens: the rule is the secondary label at 14%, the stroke is the
- * business accent (already gated on paper at 5.7:1).
+ * The fill mixes the primary label into the sidebar surface. The lighter
+ * paper and darker ink need different weights to keep timestamps legible.
  */
+
+/** Current-row geometry and colour weights shared by the checks. */
+export const TOC = {
+  markPx: 24,
+  markThicknessPx: 2,
+  markInsetPx: 10,
+  selectionInk: { light: 9, dark: 13 },
+}
+
+/** Opaque selected-row colour, in the same sRGB space as the stylesheet. */
+export function tocSelectionColor(tokens, mode) {
+  const [r, g, b] = parseColor(tokens['--dsw-alias-label-primary'][mode])
+  const surface = parseColor(tokens['--dsw-specific-sidebar-fill'][mode])
+  return composite([r, g, b, TOC.selectionInk[mode] / 100], surface)
+}
 
 /**
  * The table-of-contents stylesheet.
@@ -44,9 +61,7 @@ body [data-row-key^="session:"] {
   background-repeat: no-repeat;
 }
 
-/* The open session: a short cinnabar stroke on the row's bottom edge, 10px in
-   from the left and 24px long — long enough to read as a mark, short enough
-   that it never looks like an underline for a link. */
+/* The open session: an independent fill and a short cinnabar stroke. */
 body [data-row-key^="session:"][aria-selected="true"] {
   background-image:
     linear-gradient(90deg,
@@ -55,12 +70,26 @@ body [data-row-key^="session:"][aria-selected="true"] {
     linear-gradient(90deg,
       color-mix(in srgb, var(--dsw-alias-label-secondary) 14%, transparent),
       transparent 82%);
-  background-size: 24px 2px, 100% 1px;
-  background-position: 10px 100%, left top;
+  background-size: ${TOC.markPx}px ${TOC.markThicknessPx}px, 100% 1px;
+  background-position: ${TOC.markInsetPx}px 100%, left top;
   background-repeat: no-repeat;
+}
+
+@media (forced-colors: none) {
+  body [data-row-key^="session:"][aria-selected="true"] {
+    background-color: color-mix(in srgb, var(--dsw-alias-label-primary) ${TOC.selectionInk.light}%, var(--dsw-specific-sidebar-fill));
+  }
+  body[data-ds-dark-theme] [data-row-key^="session:"][aria-selected="true"] {
+    background-color: color-mix(in srgb, var(--dsw-alias-label-primary) ${TOC.selectionInk.dark}%, var(--dsw-specific-sidebar-fill));
+  }
+}
+
+/* System colours suppress the two gradient lines. Keep a selection cue
+   in currentColor without replacing the host's keyboard focus outline. */
+@media (forced-colors: active) {
+  body [data-row-key^="session:"][aria-selected="true"] {
+    text-decoration-line: underline;
+  }
 }
 `
 }
-
-/** Geometry of the current-row stroke, checked against the live page. */
-export const TOC = { markPx: 24, markThicknessPx: 2, markInsetPx: 10 }

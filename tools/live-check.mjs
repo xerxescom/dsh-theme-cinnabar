@@ -39,7 +39,7 @@ import { derivePaper } from './paper.mjs'
 import { ROUND } from './round.mjs'
 import { STAMP } from './stamp.mjs'
 import { CODEBLOCK } from './codeblock.mjs'
-import { TOC } from './toc.mjs'
+import { TOC, tocSelectionColor } from './toc.mjs'
 import { HERO } from './hero.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -88,6 +88,9 @@ const EXPECT = {
   stamp: STAMP,
   codeblock: CODEBLOCK,
   toc: TOC,
+  tocSelection: Object.fromEntries(['light', 'dark'].map((mode) => [
+    mode, tocSelectionColor(tokens, mode).slice(0, 3).map(Math.round),
+  ])),
   hero: HERO,
 }
 
@@ -408,29 +411,44 @@ function probeSource(expect) {
     }
   }
 
-  // 11. Sidebar contents page: one hairline per entry, a stroke on the open one.
+  // 11. Sidebar contents page: the open row has its own fill and marker.
+  const selectionProbe = '侧栏目录：当前行选中态'
   const sessionRows = [...document.querySelectorAll('[data-row-key^="session:"]')]
   if (sessionRows.length === 0) {
     pending('侧栏目录：目录线', '侧栏没有会话行')
-    pending('侧栏目录：当前行划线', '侧栏没有会话行')
+    pending(selectionProbe, '侧栏没有会话行')
   } else {
-    const ruled = sessionRows.filter((row) => getComputedStyle(row).backgroundImage.includes('linear-gradient')).length
-    ruled === sessionRows.length
-      ? pass('侧栏目录：目录线', sessionRows.length + ' 行都压了渐隐细线')
-      : fail('侧栏目录：目录线', ruled + '/' + sessionRows.length + ' 行有细线')
+    const forced = matchMedia('(forced-colors: active)').matches
+    if (!forced) {
+      const ruled = sessionRows.filter((row) => getComputedStyle(row).backgroundImage.includes('linear-gradient')).length
+      ruled === sessionRows.length
+        ? pass('侧栏目录：目录线', sessionRows.length + ' 行都压了渐隐细线')
+        : fail('侧栏目录：目录线', ruled + '/' + sessionRows.length + ' 行有细线')
+    }
     const selected = sessionRows.find((row) => row.getAttribute('aria-selected') === 'true')
     if (selected === undefined) {
-      pending('侧栏目录：当前行划线', '没有 aria-selected="true" 的会话行')
+      pending(selectionProbe, '没有 aria-selected="true" 的会话行')
+    } else if (forced) {
+      getComputedStyle(selected).textDecorationLine.includes('underline')
+        ? pass(selectionProbe, '强制颜色下有下划线')
+        : fail(selectionProbe, '强制颜色下缺少下划线')
     } else {
-      const layers = getComputedStyle(selected).backgroundImage.split('linear-gradient').length - 1
-      layers >= 2
-        ? pass('侧栏目录：当前行划线', layers + ' 层背景（' + expect.toc.markPx + 'px 划线 + 目录线）')
-        : fail('侧栏目录：当前行划线', '背景只有 ' + layers + ' 层')
+      const style = getComputedStyle(selected)
+      const canvas = new OffscreenCanvas(1, 1).getContext('2d')
+      canvas.fillStyle = style.backgroundColor
+      canvas.fillRect(0, 0, 1, 1)
+      const rgba = canvas.getImageData(0, 0, 1, 1).data
+      const fillOk = rgba[3] === 255 && expect.tocSelection[mode].every((channel, i) => Math.abs(channel - rgba[i]) <= 1)
+      const layers = style.backgroundImage.split('linear-gradient').length - 1
+      const markOk = layers === 2 && style.backgroundSize.startsWith(expect.toc.markPx + 'px ' + expect.toc.markThicknessPx + 'px,')
+      const detail = '底色 ' + style.backgroundColor + '，背景尺寸 ' + style.backgroundSize
+      fillOk && markOk
+        ? pass(selectionProbe, detail)
+        : fail(selectionProbe, detail + '，期望底色 rgb(' + expect.tocSelection[mode].join(', ') + ') 和朱砂短线')
     }
   }
 
-  // 12. The status bars still own their edges: the contents layer paints
-  // background-image only, so both inset shadows must survive.
+  // 12. The status bars still own their edges alongside the selection fill.
   const liveRows = [...document.querySelectorAll('[data-row-key][data-cinnabar-live="running"]')]
   const waitingRows = [...document.querySelectorAll('[data-row-key][data-cinnabar-pending]')]
   if (liveRows.length + waitingRows.length === 0) {

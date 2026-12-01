@@ -79,7 +79,7 @@ ffmpeg -i tmp/harness/dark.png  -vf crop=1400:720:0:0 assets/screenshots/dark.pn
 
 **数量写在文档里会烂。** 所以 `docs` 不靠人肉同步两个数字，而是各放一个标记，由脚本自己核对：
 
-<!-- check-count: 91 -->
+<!-- check-count: 92 -->
 <!-- smoke-count: 44 -->
 
 `check.mjs` 断言 `check-count` 等于本次实际跑了多少项，`smoke.mjs` 断言 `smoke-count`；
@@ -137,7 +137,7 @@ node tools/live-check.mjs --url ws://127.0.0.1:9222/devtools/page/<id>
 它通过 CDP 在页面里跑一次求值，核对的事：token 层是否装入、链接色、引用块底色与边线、
 输入框玻璃配方、纸纹是不是内联 SVG、暖阴影变量、入场幕布是否已回收、样式表里是否有阅读面，
 以及后加的五层——页边批注（线宽/线色，并反向断言 `::before` 是空）、状态印章（印文/尺寸）、代码块语言印与操作静止态、
-侧栏目录线与当前行划线、运行中/待回答竖条的 inset 阴影是否还在（防止目录层盖掉），还有欢迎页的
+侧栏目录线、当前会话底色与短线、运行中/待回答竖条的 inset 阴影是否还在，还有欢迎页的
 鲸鱼落印。期望值从 `tokens.json` / `report.json` / 各层生成器读，几何数字由生成器导出，
 不在脚本里写死第二份。
 

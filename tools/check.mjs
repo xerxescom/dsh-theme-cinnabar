@@ -29,7 +29,7 @@ import { IDENTITY, identityCss } from './identity.mjs'
 import { ROUND, roundCss } from './round.mjs'
 import { STAMP, stampCss } from './stamp.mjs'
 import { CODEBLOCK, codeblockCss } from './codeblock.mjs'
-import { TOC, tocCss } from './toc.mjs'
+import { TOC, tocCss, tocSelectionColor } from './toc.mjs'
 import { HERO, heroCss } from './hero.mjs'
 import { deriveAccess, gate, generate } from './palette.mjs'
 import { PAPER, derivePaper, paperCss, paperVariables } from './paper.mjs'
@@ -707,21 +707,38 @@ check(
   tocWired ? 'same <style>, same cleanup path' : 'TOC_CSS is defined but never injected',
 )
 
-const tocRules = [...tocSource.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)]
+const tocDeclarations = tocSource.replace(/\/\*[\s\S]*?\*\//g, '')
+const tocRules = [...tocDeclarations.matchAll(/([^{}]+)\{/g)]
   .map((match) => match[1].trim())
   .filter((selector) => selector.length > 0 && !selector.startsWith('@'))
 // The running bar and the waiting mark are inset shadows on the same element;
 // a third shadow here would silently erase one of them.
 const tocLeaks = tocRules.filter(
-  (selector) => !selector.startsWith('body [data-row-key^="session:"]') || /box-shadow\s*:/.test(selector),
+  (selector) => !/^body(?:\[data-ds-dark-theme\])? \[data-row-key\^="session:"\]/.test(selector),
 )
 check(
   'sidebar contents layer only paints session rows, never shadows',
-  tocLeaks.length === 0,
+  tocLeaks.length === 0 && !/box-shadow\s*:/.test(tocDeclarations),
   tocLeaks.length === 0
-    ? `${tocRules.length} rules, background layers only`
+    ? `${tocRules.length} rules scoped to session rows`
     : `unexpected: ${tocLeaks[0]}`,
 )
+
+const tocContrast = ['light', 'dark'].map((mode) => {
+  const color = (name) => parseColor(tokens[name]?.[mode] ?? baseline.modes[mode][name])
+  const surface = color('--dsw-specific-sidebar-fill')
+  const hover = composite(color('--dsw-alias-interactive-bg-hover'), surface)
+  const selected = tocSelectionColor(tokens, mode)
+  const fill = contrast(selected, surface)
+  const title = contrast(color('--dsw-alias-label-primary'), selected)
+  const time = contrast(color('--dsw-alias-label-tertiary'), selected)
+  const accent = contrast(color('--dsw-alias-state-business-primary'), selected)
+  return {
+    ok: fill > contrast(hover, surface) && title >= 7 && time >= 4.5 && accent >= 3,
+    detail: `${mode}: fill ${fill.toFixed(2)}, hover ${contrast(hover, surface).toFixed(2)}, title ${title.toFixed(2)}, time ${time.toFixed(2)}, accent ${accent.toFixed(2)}`,
+  }
+})
+check('sidebar selected fill preserves contrast', tocContrast.every(({ ok }) => ok), tocContrast.map(({ detail }) => detail).join(' / '))
 
 // --------------------------------------------------------------------------
 // 5e-nonies. Empty-session hero

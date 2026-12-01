@@ -28,7 +28,7 @@ DeepSeek Harness Web 客户端的主题插件。配色方向是**暖墨加一点
 | 配色 | 165 个 token + 8 个非颜色声明，按 `{light, dark}` 成对写出，58 组对比度门禁 | [design](docs/design.md#它做了什么) |
 | 启动动效 | 铺纸 → 官方鲸鱼标记浮出 → 雾化 → 揭幕，约 1.5s，可关，`reduced-motion` 下不播 | [design](docs/design.md#启动动效) |
 | 运行中竖条 | 侧栏正在跑的会话行首一条 2px 朱砂竖条，随状态呼吸；等你回答的会话行尾一条 4px 实心竖条 | [design](docs/design.md#运行中与等你回答) |
-| 侧栏目录 | 会话行之间一条渐隐细线，当前会话下缘一道 24px 朱砂短线；只画背景，不碰两条状态竖条 | [design](docs/design.md#侧栏目录) |
+| 侧栏目录 | 会话行之间一条渐隐细线，当前会话用独立暖底和 24px 朱砂短线标记 | [design](docs/design.md#侧栏目录) |
 | 欢迎页落印 | 空会话的鲸鱼变成 56px 实心朱砂印（鲸鱼镂空成纸色），标题换衬线并压一道 48px 朱砂短线 | [design](docs/design.md#欢迎页落印) |
 | 消息身份 | 用户消息改成页边批注：撤掉气泡，左侧一条朱砂线，正文回到整栏（不写「你」这类署名） | [design](docs/design.md#消息身份页边批注) |
 | 回合版框 | 每轮问答合成一页，12px 圆角、左侧墨色书脊，衬线提问旁有一道朱砂短线 | [design](docs/design.md#回合版框) |
@@ -83,7 +83,7 @@ npm run live                  # 对着运行中的桌面端核对真实 DOM（�
 | [docs/design.md](docs/design.md) | 每一层做了什么、为什么这样做、实测数字 |
 | [docs/development.md](docs/development.md) | 工具链、重新调色、门禁查什么、真实 DOM 验证 |
 | [docs/limitations.md](docs/limitations.md) | 与基线的差异、已知限制、为什么某些地方没做 |
-| [docs/roadmap.md](docs/roadmap.md) | 后续开发计划：真实客户端验收、0.16 发版、升级维护与工具调用行候选 |
+| [docs/roadmap.md](docs/roadmap.md) | 上架后计划、侧栏与输入框验收结果、宿主升级维护 |
 | [docs/release.md](docs/release.md) | 发版前的检查清单 |
 | [CHANGELOG.md](CHANGELOG.md) | 逐版变化 |
 | [NOTICE](NOTICE) | 鲸鱼标记的商标说明 |

@@ -2,22 +2,8 @@ import { WHALE_PATH, WHALE_VIEWBOX } from './whale.mjs'
 
 // 此文件只被离线渲染器引用。类名用于还原桌面布局，候选样式只用公开属性。
 const candidateCss = `
-body {
-  --preview-row-rule: color-mix(in srgb, var(--dsw-alias-label-secondary) 8%, transparent);
-  --preview-selection: color-mix(in srgb, var(--dsw-alias-label-primary) 5%, var(--dsw-alias-bg-base));
-}
 body[data-ds-dark-theme] {
-  --preview-row-rule: color-mix(in srgb, var(--dsw-alias-label-secondary) 5%, transparent);
-  --preview-selection: color-mix(in srgb, var(--dsw-alias-label-primary) 9%, var(--dsw-alias-bg-base));
   --cinnabar-round-frame: color-mix(in srgb, var(--dsw-alias-label-secondary) 23%, transparent);
-}
-body [data-row-key^="session:"] {
-  background-image: linear-gradient(90deg, var(--preview-row-rule), transparent 82%);
-}
-body [data-row-key^="session:"][aria-selected="true"] {
-  background-color: var(--preview-selection);
-  background-image: linear-gradient(var(--dsw-alias-state-business-primary), var(--dsw-alias-state-business-primary)),
-    linear-gradient(90deg, var(--preview-row-rule), transparent 82%);
 }
 @supports (backdrop-filter: blur(1px)) {
   @media (prefers-reduced-transparency: no-preference) {
@@ -40,7 +26,7 @@ body[data-ds-dark-theme] [data-conversation-content] :has(> span > [data-slot="c
 const stageCss = `
 body { margin: 0; color: var(--dsw-alias-label-primary); font: 14px/1.6 "Segoe UI", "Microsoft YaHei", sans-serif; }
 .preview-shell { display:grid; grid-template-columns:clamp(190px,22vw,300px) minmax(0,1fr); height:100dvh; }
-.preview-sidebar {padding:22px 14px; background:var(--dsw-alias-bg-layer-1); border-right:1px solid var(--dsw-alias-border-l2); }
+.preview-sidebar {padding:22px 14px; background:var(--dsw-specific-sidebar-fill); border-right:1px solid var(--dsw-alias-border-l2); }
 .preview-brand {font-weight:600; font-size:16px; margin-bottom:20px; display:flex; align-items:center; gap:9px}
 .preview-new {width:100%; color:inherit; border:1px solid var(--dsw-alias-border-l2); background:var(--dsw-alias-bg-base); border-radius:8px; padding:8px;}
 .preview-heading {color:var(--dsw-alias-label-secondary); margin:26px 8px 7px}
@@ -77,7 +63,7 @@ function sidebar(chat) {
   return `<aside class="preview-sidebar"><div class="preview-brand">${fish(26)}DeepSeek Harness</div>
     <button class="preview-new">＋ 新会话</button><div class="preview-heading">工作区</div>
     <div class="wnFoaW_projectRow">⌄　读书笔记</div><div role="tree" aria-label="会话">
-    ${sessions.map(([title, attrs], i) => `<div tabindex="0" class="wnFoaW_sessionRow" role="treeitem" data-row-key="session:${i}" ${attrs}><span class="wnFoaW_title">${title}</span></div>`).join('\n')}
+    ${sessions.map(([title, attrs], i) => `<div tabindex="0" class="wnFoaW_sessionRow" role="treeitem" data-row-key="session:${i}" ${attrs}><span class="wnFoaW_title">${title}</span><span class="wnFoaW_rowResting">12:30</span></div>`).join('\n')}
     </div></aside>`
 }
 
