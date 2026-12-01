@@ -1,0 +1,123 @@
+# 离线门禁：不依赖本机 app.asar 也能跑的那部分。
+#
+# 为什么不是完整的 `npm run verify`：
+#   `palette.mjs` / `build-client.mjs` / `render-preview.mjs` 都要从**正在运行的**
+#   DSH 里读基线，CI 上没有那份安装，跑出来的产物也不能代表任何人的桌面。
+#   所以 CI 只跑「不需要宿主也能判定对错」的检查，产物一致性仍由本机 `verify` 负责。
+#
+# 为什么 `check.mjs` 会**预期失败 1 项**：
+#   第 92 项「baseline comes from the running build」断言基线必须来自 app.asar，
+#   并在 desktop profile 下比对 `report.json` 的 `baselineSource`。CI 用 npm 上的
+#   同名同版本包当基线，来源必然对不上，所以下面显式断言「恰好只红这一项」——
+#   其他任何一项红都会让 job 失败。要让 CI 全绿，得给 `check.mjs` 加一个只接受
+#   「包内容哈希与提交产物一致」的 CI 模式，那是单独一件事，别在这里顺手放宽。
+name: verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # 与 docs/limitations.md 的 `host-version` 标记一致；下面的「标记对齐」步骤会核对，
+  # 换宿主验收版本时两处一起改。
+  DSH_PIN: 0.2.2-rc.5
+
+jobs:
+  offline:
+    name: 产物检查与冒烟（离线）
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 锁定版本与文档标记对齐
+        run: |
+          set -euo pipefail
+          marker=$(sed -n 's/.*host-version: \([^ ]*\).*/\1/p' docs/limitations.md | head -1)
+          echo "docs/limitations.md → $marker"
+          echo "workflow DSH_PIN → $DSH_PIN"
+          if [ -z "$marker" ]; then
+            echo "::error::docs/limitations.md 里找不到 host-version 标记"
+            exit 1
+          fi
+          if [ "$marker" != "$DSH_PIN" ]; then
+            echo "::error::DSH_PIN 与文档里的 host-version 标记不一致"
+            exit 1
+          fi
+
+      - name: 语法（bundle 能解析、占位符都换掉了）
+        run: node tools/syntax.mjs
+
+      - name: 运行时冒烟（纯 stub，不需要宿主）
+        run: node tools/smoke.mjs
+
+      - name: 装基线包与同级 UI 包
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/base"
+          cd "$RUNNER_TEMP/base"
+          npm init -y >/dev/null
+          npm i --no-audit --no-fund \
+            "@deepseek-ai/dsh-client-ui-theme@$DSH_PIN" \
+            "@deepseek-ai/dsh-client-ui-chat@$DSH_PIN" \
+            "@deepseek-ai/dsh-client-ui-workspace@$DSH_PIN" \
+            "@deepseek-ai/dsh-client-ui-conversation@$DSH_PIN"
+
+      - name: 产物检查（基线取自 npm 同名同版本包）
+        env:
+          DSH_UI_THEME_DIR: ${{ runner.temp }}/base/node_modules/@deepseek-ai/dsh-client-ui-theme
+        run: |
+          set -uo pipefail
+          node tools/check.mjs > check.log 2>&1
+          status=$?
+          cat check.log
+
+          if [ "$status" -eq 0 ]; then
+            echo "::error::门禁报告全绿——说明来源断言被放宽了，请确认 check.mjs 是否被改动"
+            exit 1
+          fi
+
+          fails=$(grep -c '^ FAIL' check.log || true)
+          if [ "$fails" -ne 1 ]; then
+            echo "::error::预期只有 1 项失配（来源检查），实际 $fails 项"
+            exit 1
+          fi
+          if ! grep -q '^ FAIL  baseline comes from the running build' check.log; then
+            echo "::error::唯一失配项不是来源检查，见上面的输出"
+            exit 1
+          fi
+
+      - name: 打包清单
+        run: |
+          set -euo pipefail
+          npm pack --dry-run > pack.log 2>&1
+          cat pack.log
+          for expected in lib/client.js lib/index.js locale/en.json locale/zh.json preview.png cordis.patch.yml; do
+            grep -q " $expected$" pack.log || { echo "::error::发布包里缺少 $expected"; exit 1; }
+          done
+          if grep -q ' tmp/' pack.log; then
+            echo "::error::发布包里混进了 tmp/"
+            exit 1
+          fi
+
+      - name: 门禁不写工作区
+        run: |
+          set -euo pipefail
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --porcelain
+            echo "::error::检查过程改动了工作区，产物与源码不同步"
+            exit 1
+          fi
