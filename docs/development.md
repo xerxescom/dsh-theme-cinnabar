@@ -67,7 +67,7 @@ ffmpeg -i tmp/harness/dark.png  -vf crop=1400:720:0:0 assets/screenshots/dark.pn
 
 | 文件 | 谁写 | 为什么签入 |
 |---|---|---|
-| `tools/tokens.json` | `palette.mjs` | 全部 165 个 token 的唯一真值，`client.js` 与报告都从它派生 |
+| `tools/tokens.json` | `palette.mjs` | 全部 168 个 token 的唯一真值，`client.js` 与报告都从它派生 |
 | `tools/report.json` | `palette.mjs` | 门禁明细与基线来源；`check.mjs` 逐项核对是否来自当前安装 |
 | `tools/preview.json` | `render-preview.mjs` | `tokens.json` 与 `preview.png` 的 sha256，用来判断预览图是否过期 |
 | `preview.png` | `render-preview.mjs` | README 里的配色卡，由真实 token 值绘制 |
@@ -79,7 +79,7 @@ ffmpeg -i tmp/harness/dark.png  -vf crop=1400:720:0:0 assets/screenshots/dark.pn
 
 **数量写在文档里会烂。** 所以 `docs` 不靠人肉同步两个数字，而是各放一个标记，由脚本自己核对：
 
-<!-- check-count: 92 -->
+<!-- check-count: 94 -->
 <!-- smoke-count: 44 -->
 
 `check.mjs` 断言 `check-count` 等于本次实际跑了多少项，`smoke.mjs` 断言 `smoke-count`；
@@ -95,7 +95,7 @@ ffmpeg -i tmp/harness/dark.png  -vf crop=1400:720:0:0 assets/screenshots/dark.pn
 - 只有跨节共用的东西才进 `checks/context.mjs`（一次 run 的输入与结果数组）或 `checks/util.mjs`
   （纯函数，目前只有 `normalise`）；某一节专用的中间变量留在自己文件里。
 - 拆分的验收标准是**输出逐字节相同**：条数、顺序、每一条的 detail 都不许变。改这一层之前先
-  `node tools/check.mjs > before.txt`，改完再 diff 一次，别只看"92/92 通过"。
+  `node tools/check.mjs > before.txt`，改完再对照逐项结果。
 
 ### 为什么没有"样式段注册表"
 
@@ -129,6 +129,20 @@ node tools/render-harness.mjs --mode dark --width 1440 --height 900
 前提：需要能起 Chrome 子进程（文件沙箱会拒绝，报 `EPERM` 并以退出码 2 结束——此时 HTML 已经
 生成，可以直接在浏览器里打开）。浏览器缺失时同样退出 2，不会假装成功。
 
+### 桌面样式回归
+
+```sh
+npm run regression -- --core
+npm run regression
+npm run regression -- --compare tmp/regression-<基准目录>/report.json
+```
+
+命令读取桌面安装包中的 CSS 和生成好的主题 bundle，使用独立的无头 Chromium 运行固定会话样本。需要 Node 22+，可用 `CHROME` 指定浏览器路径。若终端无法定位桌面归档，可将 `DSH_INSTALL_DIR` 设为 `<app.asar>/dsh/node_modules/@deepseek-ai/dsh`。
+
+- 基础矩阵包含浅色、深色和 680px、1280px。完整矩阵把常规、高对比、减少透明度、强制颜色及高对比叠加减少透明度分别与 DPR 1/1.25/1.75/2、100%/125%/175%/200% 缩放组合。DPR 和缩放分别变化，另测强制颜色与 DPR 1.75、200% 缩放叠加的情况。桌面缩放以 CSS 视口和有效 DPR 模拟。
+- 每次保存在独立的 `tmp/regression-*/`。打开 `index.html` 看截图、对比度、字号、行高和检查结果。指定 `--compare` 后，相同条件的截图并排，数值标出变化量。失败仍会输出报告，退出码为 1，运行出错为 2。
+- 报告探针检查玻璃与纸纹、侧栏选中与双状态、版框几何、宽表边界、链接下划线和文本对比度。真实窗口的键盘交互、系统配色与宿主渲染状态仍用桌面端复核。
+
 ### 真实 DOM 验证
 
 验证一律对着 **桌面端（`desktop` profile）** 做；浏览器里的 Web GUI 没装本主题，不在验收范围内。
@@ -144,6 +158,7 @@ node tools/render-harness.mjs --mode dark --width 1440 --height 900
 node tools/live-check.mjs                      # 自动发现 127.0.0.1:9222 的页面
 node tools/live-check.mjs --port 9333
 node tools/live-check.mjs --url ws://127.0.0.1:9222/devtools/page/<id>
+node tools/live-check.mjs --reading            # 只输出当前已渲染回答的字号、行高和对比度
 ```
 
 它通过 CDP 在页面里跑一次求值，核对的事：token 层是否装入、链接色、引用块底色与边线、
@@ -173,6 +188,8 @@ Node 22+ 才有内置 `WebSocket`，更低版本会明确报出来。
 
 ### DSH 升级之后
 
+`npm run host:drift` 用同一份 [DOM 钩子清单](../tools/host-contract.mjs) 检查本地宿主。GitHub 工作流每日香港时间 10:23 读取官方 Windows x64 更新源和 npm 的 `latest`、`next`、`alpha` 标签，也可手动运行。工作流下载候选版本的 UI 包并扫描 bundle，在摘要中列出包名和缺失钩子。官方桌面频道用更新源确定候选版本，随后取同版本的 npm UI 包。所有可提供同一钩子的候选包都缺少信号时，该项检查失败。绿色表示静态契约仍在，升级验收仍以桌面安装包和实际 DOM 为准。
+
 主题不是"跑在浏览器里的 CSS"，它读的是桌面端 `app.asar` 里那一份 DSH：token 名字、DOM 钩子、
 包布局都可能变。升级宿主后按下面的顺序走，**每一步先看它自己报什么，再决定改哪里**。
 
@@ -197,7 +214,7 @@ node tools/check.mjs    #    红在哪一条，决定了后面走哪条支路
    也不是 `web` profile 里的那份。
 2. **审差异，不要审总数。** 重跑调色后看 `tools/report.json` 的 `counts` 与 `failures`：
    token 数量变了是信号（新控件、新浮层），配对失败是必须修的东西。最弱的三组要逐条看。
-3. **重跑真实客户端矩阵。** 带调试端口重启桌面端后 `node tools/live-check.mjs`：
+3. **重跑对照矩阵。** 先用 `npm run regression -- --compare <旧报告>` 对照宿主升级前后。带调试端口重启桌面端后跑 `node tools/live-check.mjs`：
    通过 / 待准备数据 / 失败三态分开看，缺状态就补状态，不要为了凑齐去改真实会话。
    **带调试端口重启会中断当前会话，动手前先征得同意。**
 4. **回写。** 更新 [limitations.md](limitations.md) 的版本表与 `host-version` 标记、把新发现的
@@ -243,7 +260,7 @@ node tools/check.mjs    #    红在哪一条，决定了后面走哪条支路
 
 **基线来源**
 
-桌面端把整套 DSH 打进 `resources/app.asar`（当前 0.2.2-rc.5），工具链通过 `tools/asar.mjs`
+桌面端把整套 DSH 打进 `resources/app.asar`（当前 0.3.0-rc.1），工具链通过 `tools/asar.mjs`
 直接读这份归档——**不是** npm 全局的 CLI 安装。profile 是 `desktop` 且 `DSH_INSTALL_DIR`
 指向 asar 时，基线必须来自 `desktop app.asar`，否则这一项直接红；`report.json` 里的
 `baselineSource` 也一并核对，防止用旧基线生成的报告冒充当前构建。

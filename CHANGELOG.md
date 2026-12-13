@@ -3,6 +3,25 @@
 版本号以 `package.json` 为准；每一版只写"使用者能感觉到的东西"和"升级时会踩的坑"。
 设计推理不在这里，见 [docs/design.md](docs/design.md)。
 
+## 0.17.0
+
+适配宿主 0.3.0-rc.1：放开版本范围，基线读取兼容新包布局。外观一行没动。
+
+- **兼容范围从 `<0.3.0-0` 放宽到 `<0.4.0-0`**（`engines.dsh` 与 `dsh.compatibility.dsh` 两处）。
+  0.3.0-rc.1 原先落在范围外，DSH 会拒绝激活这个 bundle——重启升级后主题会静默失效、
+  界面回到原生外观，且不会提示原因。
+- **`tools/baseline.mjs` 支持 0.3 的样式布局**：bundle 里的样式从 `var <name>_css_default = …`
+  改成 `"src/styles/<file>": { text: … }` 映射。读取顺序为旧字面量 → 新映射 → 包内
+  `src/styles/*.css` 文件，三处都失败才报错。两种布局都已验证可读
+  （rc.5：82 ramp / 146 semantic / 11 shiki）。
+- **0.3.0 基线新增 3 个 alias 自动纳入覆盖**：`--dsw-alias-bg-presentation-stage`、
+  `--dsw-alias-appearance-selected-fill`、`--dsw-alias-appearance-selected-border`。
+  按新基线重跑后 `tokens.json` 165 → 168，58 组配对全 PASS，门禁条数不变。
+- **11 组 DOM 钩子在新宿主里全部仍在**（`data-chat-turn`、`data-message-bubble`、
+  `data-composer-seat`、`data-row-key`、`conversation.hero.brand.mark` 等），选择器未改。
+- **桌面端真机验收通过**（DSH 0.3.0-rc.1，DPR 1.25）：`live-check` 15/15 通过，`--reading`
+  实测正文/标题/列表 14.55:1、代码 8.84:1；`host-version` 标记与版本表已同步升到 `0.3.0-rc.1`。
+
 ## 0.16.4
 
 侧栏当前会话那一行有了自己的底色，另加一道对比度门禁。

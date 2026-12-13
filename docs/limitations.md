@@ -5,26 +5,29 @@
 主题绑死在桌面端 `app.asar` 的**具体一版**上：token 名字、DOM 钩子和包布局都会随宿主变化。
 下表是真正验收过的那一组，不是"理论上兼容"的范围。
 
-<!-- host-version: 0.2.2-rc.5 -->
+<!-- host-version: 0.3.0-rc.1 -->
 
 | 项 | 值 |
 |---|---|
-| 宿主 | DeepSeek Harness 桌面端 **0.2.2-rc.5**（`resources/app.asar`） |
-| 基线包 | `@deepseek-ai/dsh-client-ui-theme@0.2.2-rc.5`，来源 `desktop app.asar` |
+| 宿主 | DeepSeek Harness 桌面端 **0.3.0-rc.1**（`resources/app.asar`） |
+| 基线包 | `@deepseek-ai/dsh-client-ui-theme@0.3.0-rc.1`，来源 `desktop app.asar` |
 | profile | `desktop`（Electron 独占，CLI 装不进去） |
 | 主题 | 见 `package.json`——**不在这里写死**，它每次发版都变，而这一栏要回答的是"哪一版宿主验收过" |
-| 最近真机验收 | 2026-11-27，浅深侧栏选中态与运行中、待回答双状态，以及长代码与宽表在约 674px 窄窗口中的横向滚动。见 [路线图](roadmap.md#本轮交付侧栏当前会话选中态)。 |
-| 门禁 | 92/92 产物检查、44/44 运行时冒烟、58 组配对 |
+| 最近有版本记录的真机验收 | 2026-12-13（DSH 0.3.0-rc.1，DPR 1.25，`live-check` 15/15 通过 + `--reading` 正文/标题/列表 14.55:1、代码 8.84:1）；2026-11-27 侧栏双状态与窄窗口横滚见 [侧栏与输入框验收归档](roadmap-archive.md#本轮交付侧栏当前会话选中态)。 |
+| 门禁 | `npm run verify` 汇总产物检查、运行时冒烟与配色配对 |
 
 上面那个 `host-version` 标记由 `check.mjs` 核对：装上的 DSH 换了版本而这张表没跟着改，
 `verify` 会直接红，报出"文档写的是 X、实际装的是 Y"。**这不是让你改标记了事**——
 它是在说：这一版宿主还没验收过，按 [development.md](development.md#dsh-升级之后) 的顺序走一遍。
 
+0.3.0 把 bundle 里的样式从 `var <name>_css_default = …` 换成 `"src/styles/<file>": { text: … }`
+映射，`tools/baseline.mjs` 已同时支持两种布局（bundle 优先，`src/styles/` 文件兜底）。
+
 ## 与基线的差异
 
 | 项 | 结论 |
 |---|---|
-| 基线来源 | **以桌面端 `app.asar` 里的 rc.5 为准**，不是 npm 全局 CLI。工具链用 `tools/asar.mjs` 直接读归档；`check.mjs` 断言来源，防止对着另一份 DSH 通过检查 |
+| 基线来源 | **以桌面端 `app.asar` 里的当前宿主为准**（0.3.0-rc.1），不是 npm 全局 CLI。工具链用 `tools/asar.mjs` 直接读归档；`check.mjs` 断言来源，防止对着另一份 DSH 通过检查 |
 | 主题选择 | **不注册第三方 id**，改成一层 `overrideTokens`。第三方 id 是会话级的，`ThemeRuntime.adopt()` 会用持久化偏好覆盖它；朱砂的深浅沿用 DSH 的 `light`/`dark`/`system`，所以选择能被设置文档保存，重启即恢复 |
 | 液态玻璃 | 两种配色各一层材质（暗色墨玻璃 / 浅色宣纸玻璃），**不新增 token**、不改配对；玻璃生效时撤掉输入框座位那层不透明渐隐；两套配色都只认深浅 |
 | 状态色阶 | 完全保留基线。状态胶囊底色（`*-tertiary`）跟着色阶走，只换中性阶与强调色 |

@@ -1,10 +1,10 @@
 {
-	"generatedFrom": "@deepseek-ai/dsh-client-ui-theme@0.2.2-rc.5",
+	"generatedFrom": "@deepseek-ai/dsh-client-ui-theme@0.3.0-rc.1",
 	"baselineSource": "desktop app.asar",
 	"counts": {
-		"tokens": 165,
+		"tokens": 168,
 		"ramps": 82,
-		"semantic": 146,
+		"semantic": 149,
 		"shiki": 9
 	},
 	"surface": {
@@ -1016,6 +1016,8 @@
 		"--dsw-static-neutral-bluish-950": "ramp:ink:contrast",
 		"--dsw-static-violet-400": "ramp:violet",
 		"--dsw-static-violet-600": "ramp:violet",
+		"--dsw-alias-appearance-selected-border": "semantic:alias",
+		"--dsw-alias-appearance-selected-fill": "semantic:alias",
 		"--dsw-alias-bg-document-preview": "semantic:alias",
 		"--dsw-alias-bg-layer-1": "semantic:alias",
 		"--dsw-alias-bg-layer-2": "semantic:alias",
@@ -1023,6 +1025,7 @@
 		"--dsw-alias-bg-module-platform": "semantic:alias",
 		"--dsw-alias-bg-multi-select": "semantic:alias",
 		"--dsw-alias-bg-overlay": "semantic:alias",
+		"--dsw-alias-bg-presentation-stage": "semantic:alias",
 		"--dsw-alias-border-selected": "semantic:alias",
 		"--dsw-alias-brand-primary": "semantic:alias",
 		"--dsw-alias-brand-primary-invert": "semantic:alias",

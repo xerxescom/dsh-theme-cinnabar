@@ -208,6 +208,78 @@ function readSheetLiteral(source, identifier) {
   throw new Error(`unterminated stylesheet literal ${identifier}`)
 }
 
+/** CSS comments are not part of a selector; only the formatted source ships them. */
+function stripComments(css) {
+  return css.replace(/\/\*[\s\S]*?\*\//g, '')
+}
+
+/**
+ * Read the string literal starting at the quote character at `index`.
+ * @param {string} source
+ * @param {number} index
+ * @returns {string | null} null when the literal is not terminated.
+ */
+function readQuotedAt(source, index) {
+  const quote = source[index]
+  let out = ''
+  for (let i = index + 1; i < source.length; i += 1) {
+    const ch = source[i]
+    if (ch === '\\') {
+      const next = source[i + 1]
+      out += next === quote || next === '\\' ? next : `\\${next}`
+      i += 1
+      continue
+    }
+    if (ch === quote) return out
+    out += ch
+  }
+  return null
+}
+
+/**
+ * Read one stylesheet across the bundle layouts this toolchain supports:
+ *
+ *   rc.x  — a per-sheet `var <name>_css_default = …` literal.
+ *   0.3+  — a sheet map, `"src/styles/<file>": { text: context => … }`.
+ *
+ * The formatted files under `src/styles/` are the last resort: the bundle is
+ * what the host actually loads, so its copy wins when both exist.
+ *
+ * @param {string} source Bundle source.
+ * @param {string} dir Installed package directory.
+ * @param {string} file Sheet file name, e.g. `design-platform.css`.
+ * @returns {string}
+ */
+function readSheet(source, dir, file) {
+  /** @type {string | null} */
+  let legacy = null
+  try {
+    legacy = readSheetLiteral(source, file.replace(/[.-]/g, '_') + '_default')
+  } catch {
+    legacy = null
+  }
+  if (legacy !== null) return legacy
+
+  const keyAt = source.indexOf(`"src/styles/${file}":`)
+  if (keyAt >= 0) {
+    const textAt = source.indexOf('text:', keyAt)
+    const arrowAt = textAt < 0 ? -1 : source.indexOf('=>', textAt)
+    for (let i = arrowAt + 2; arrowAt >= 0 && i < source.length; i += 1) {
+      const ch = source[i]
+      if (ch === '"' || ch === "'" || ch === '`') {
+        const hit = readQuotedAt(source, i)
+        if (hit !== null) return hit
+        break
+      }
+      if (!/\s/.test(ch)) break
+    }
+  }
+
+  const literal = readTextSmart(join(dir, 'src', 'styles', file))
+  if (literal !== null) return stripComments(literal)
+  throw new Error(`stylesheet ${file} not found in the installed bundle — the bundle layout changed`)
+}
+
 const MODE_SELECTORS = {
   light: ['body', ':root'],
   dark: ['body[data-ds-dark-theme]'],
@@ -247,7 +319,7 @@ export function readBaseline() {
 
   const sheets = {}
   for (const file of SHEET_FILES) {
-    sheets[file] = readSheetLiteral(source, file.replace(/[.-]/g, '_') + '_default')
+    sheets[file] = readSheet(source, pkg.dir, file)
   }
 
   const designBlocks = parseSheets(sheets['design-platform.css'])
