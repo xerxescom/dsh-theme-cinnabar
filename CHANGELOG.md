@@ -19,8 +19,8 @@
   按新基线重跑后 `tokens.json` 165 → 168，58 组配对全 PASS，门禁条数不变。
 - **11 组 DOM 钩子在新宿主里全部仍在**（`data-chat-turn`、`data-message-bubble`、
   `data-composer-seat`、`data-row-key`、`conversation.hero.brand.mark` 等），选择器未改。
-- **桌面端真机验收通过**（DSH 0.3.0-rc.1，DPR 1.25）：`live-check` 15/15 通过，`--reading`
-  实测正文/标题/列表 14.55:1、代码 8.84:1；`host-version` 标记与版本表已同步升到 `0.3.0-rc.1`。
+- **桌面端真机验收通过**（DSH 0.3.0-rc.1，DPR 1.25）：深色与浅色两套 `live-check` 各 15/15 通过，
+  `--reading` 深色正文 14.55:1、代码 8.84:1，浅色正文 18.29:1；`host-version` 标记与版本表已同步升到 `0.3.0-rc.1`。
 
 ## 0.16.4
 
