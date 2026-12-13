@@ -1,0 +1,60 @@
+name: 宿主钩子漂移
+
+on:
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    name: ${{ matrix.channel }} 钩子检查
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: [desktop-win-x64, latest, next, alpha]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      - name: 下载候选版本的 UI bundles
+        env:
+          CHANNEL: ${{ matrix.channel }}
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/dsh/node_modules/@deepseek-ai"
+          if [ "$CHANNEL" = desktop-win-x64 ]; then
+            feed=$(curl --fail --silent --show-error --retry 2 --max-time 20 https://download.deepseek.com/dsh-desk/feeds/win-x64/nightly.yml)
+            version=$(sed -n 's/^version: *//p' <<< "$feed")
+          else
+            version=$(npm view "@deepseek-ai/dsh@$CHANNEL" version)
+          fi
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::无法确定 DSH 的 $CHANNEL 版本"
+            exit 1
+          fi
+          echo "DSH $CHANNEL → $version" >> "$GITHUB_STEP_SUMMARY"
+          packages=$(node tools/host-drift.mjs --packages)
+          while IFS= read -r package; do
+            mkdir -p "$root/$package"
+            if ! archive=$(npm pack "@deepseek-ai/$package@$version" --ignore-scripts --silent --pack-destination "$RUNNER_TEMP"); then
+              echo "- 未取得 \`$package@$version\` 发布包，契约结果见下方" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            if ! tar -xzf "$RUNNER_TEMP/$archive" -C "$root/$package" --strip-components=1 package/package.json package/lib/client.js; then
+              echo "- 无法解出 \`$package@$version\` 的 bundle" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done <<< "$packages"
+          echo "DSH_UI_THEME_DIR=$root/dsh-client-ui-theme" >> "$GITHUB_ENV"
+
+      - name: 对照已验证桌面版本并检查钩子
+        env:
+          DSH_CHECK_CHANNEL: ${{ matrix.channel }} · npm UI bundles
+        run: npm run host:drift

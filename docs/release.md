@@ -36,7 +36,7 @@ git diff --stat               # 期望只涉及这两个文件 + 本次功能改
 npm run verify 2>&1 | tail -4
 ```
 
-最后两行应当是 `92/92 checks passed` 与 `44/44 runtime checks passed`。
+确认产物检查和运行时冒烟均全部通过。
 数字对不上说明 `check-count` / `smoke-count` 标记没跟着改。
 
 ### 3. 真机探针（有调试端口时）
@@ -92,7 +92,7 @@ git push origin "v$V"
 ```
 
 GitHub Actions 的 `verify` 会跑离线门禁。它**预期是"91/92、恰好 1 项失配"**：
-第 92 项来源检查要求基线来自 `app.asar`，在 CI 上必然不成立，工作流已显式断言
+来源检查要求基线来自 `app.asar`，工作流已显式断言
 只允许这一项红。报出 2 项以上失配就是真问题。
 
 ### 9. 市场条目

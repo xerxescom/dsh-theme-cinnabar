@@ -6,7 +6,7 @@
 #   所以 CI 只跑「不需要宿主也能判定对错」的检查，产物一致性仍由本机 `verify` 负责。
 #
 # 为什么 `check.mjs` 会**预期失败 1 项**：
-#   第 92 项「baseline comes from the running build」断言基线必须来自 app.asar，
+#   「baseline comes from the running build」断言基线必须来自 app.asar，
 #   并在 desktop profile 下比对 `report.json` 的 `baselineSource`。CI 用 npm 上的
 #   同名同版本包当基线，来源必然对不上，所以下面显式断言「恰好只红这一项」——
 #   其他任何一项红都会让 job 失败。要让 CI 全绿，得给 `check.mjs` 加一个只接受

@@ -1,5 +1,5 @@
-import { join } from 'node:path'
 import { readClientBundle } from '../baseline.mjs'
+import { contractDetail, inspectContracts } from '../host-contract.mjs'
 import { IDENTITY, identityCss } from '../identity.mjs'
 import { ROUND, roundCss } from '../round.mjs'
 import { STAMP, stampCss } from '../stamp.mjs'
@@ -7,53 +7,14 @@ import { CODEBLOCK, codeblockCss } from '../codeblock.mjs'
 import { TOC, tocCss } from '../toc.mjs'
 import { HERO, heroCss } from '../hero.mjs'
 import { runningCss } from '../running.mjs'
-import { check, pkg, data, tokens, clientSource, baseline } from './context.mjs'
+import { check, clientSource, baseline } from './context.mjs'
 
 // --------------------------------------------------------------------------
 // DOM contract for the background layer, read from the installed bundles
 // --------------------------------------------------------------------------
 
-const ANCHORS = [
-  ['dsh-client-ui-conversation', 'data-conversation-content'],
-  ['dsh-client-ui-conversation', 'data-conversation-scroll'],
-  ['dsh-client-ui-conversation', 'data-conversation-session'],
-  ['dsh-client-ui-chat', 'data-chat-turn'],
-]
-const missingAnchors = []
-for (const [packageName, attribute] of ANCHORS) {
-  const source = readClientBundle(baseline.pkg.dir, packageName)
-  if (source === null || !source.includes(attribute)) missingAnchors.push(`${attribute} (${packageName})`)
-}
-check(
-  'background DOM contract intact',
-  missingAnchors.length === 0,
-  missingAnchors.length === 0 ? ANCHORS.map(([, a]) => a).join(', ') : `gone upstream: ${missingAnchors.join(', ')}`,
-)
-
-// The layers added after the reading surface each ride on one attribute the
-// host emits. Every one of them degrades quietly when that attribute goes away
-// (the bubble comes back, the stamp never appears, the hero keeps its stock
-// mark), which is the right behaviour but the wrong way to learn about an
-// upgrade — so each hook is asserted against the installed bundles.
-const LAYER_HOOKS = [
-  ['message identity', 'dsh-client-ui-chat', ['data-message-bubble']],
-  ['round frames', 'dsh-client-ui-chat', ['data-chat-turn', 'data-message-bubble']],
-  ['state stamps', 'dsh-client-ui-chat', ['data-chat-flow-kind', 'turn-error', 'turn-max-tokens']],
-  ['code-block banner', 'dsh-client-ui-chat', ['data-code-block-banner']],
-  ['sidebar contents', 'dsh-client-ui-workspace', ['data-row-key', 'session:', 'aria-selected']],
-  ['hero seal', 'dsh-client-ui-conversation', ['conversation.hero.brand.mark']],
-  ['wide-table break-out', 'dsh-client-ui-chat', ['md-table-wide']],
-]
-for (const [label, packageName, hooks] of LAYER_HOOKS) {
-  const source = readClientBundle(baseline.pkg.dir, packageName)
-  const missing = hooks.filter((hook) => source === null || !source.includes(hook))
-  check(
-    `${label} DOM contract intact`,
-    missing.length === 0,
-    missing.length === 0
-      ? hooks.join(', ')
-      : `gone upstream in ${packageName}: ${missing.join(', ')}`,
-  )
+for (const row of inspectContracts(baseline.pkg.dir)) {
+  check(`${row.label} DOM contract intact`, row.pass, contractDetail(row))
 }
 
 // `tools/live-check.mjs` asserts the live page against numbers the generators
@@ -75,22 +36,6 @@ check(
   geometryDrift.length === 0
     ? LAYER_GEOMETRY.map(([label]) => label).join(', ')
     : `drifted: ${geometryDrift.map(([label]) => label).join(', ')}`,
-)
-
-// The live-session accent rides on data-row-key, the one stable hook the sidebar
-// row carries (its classes are CSS Module hashes). If DSH stops emitting it the
-// marking stops on its own — the theme keeps working, the accent just never
-// appears — so this is the line that tells you why after an upgrade.
-const sessionRows = readClientBundle(baseline.pkg.dir, 'dsh-client-ui-workspace')
-const liveHookIntact = sessionRows !== null && sessionRows.includes('data-row-key') && sessionRows.includes('session:')
-check(
-  'live-session DOM contract intact',
-  liveHookIntact,
-  sessionRows === null
-    ? 'dsh-client-ui-workspace not readable'
-    : liveHookIntact
-      ? 'data-row-key="session:<id>" still emitted by the sidebar session row'
-      : 'gone upstream: data-row-key on the sidebar session row',
 )
 
 // Drift guard for the embedded copy, same shape as the glass one: the sheet in

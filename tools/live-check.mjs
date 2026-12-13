@@ -32,6 +32,8 @@
  */
 import { readFileSync } from 'node:fs'
 import { Script } from 'node:vm'
+import { Cdp } from './cdp.mjs'
+import { readingExpression, summarizeReading } from './reading-audit.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { GLASS, GLASS_LIGHT } from './glass.mjs'
@@ -105,69 +107,26 @@ function parseArgs(argv) {
     if (arg === '--port') out.port = Number(argv[++i])
     else if (arg === '--url') out.url = argv[++i]
     else if (arg === '--check-only') out.checkOnly = true
+    else if (arg === '--reading') out.reading = true
     else if (arg === '--help' || arg === '-h') out.help = true
   }
   return out
 }
 
 function usage() {
-  console.log(`用法: node tools/live-check.mjs [--port 9222] [--url ws://...]
+  console.log(`用法: node tools/live-check.mjs [--port 9222] [--url ws://...] [--reading]
 
 先让客户端带着调试端口启动（Electron 参数，不是 DSH 参数）:
 
   "DeepSeek Harness.exe" --remote-debugging-port=9222
 
-也可以设置环境变量 DSH_CDP_PORT / DSH_CDP_URL。`)
+也可以设置环境变量 DSH_CDP_PORT / DSH_CDP_URL。
+--reading 输出当前已渲染回答的字号、行高和配色测量，不读取会话正文。`)
 }
 
 // ---------------------------------------------------------------------------
 // A minimal CDP client
 // ---------------------------------------------------------------------------
-
-class Cdp {
-  constructor(socket) {
-    this.socket = socket
-    this.nextId = 1
-    this.pending = new Map()
-    socket.addEventListener('message', (event) => {
-      const frame = JSON.parse(String(event.data))
-      const waiter = this.pending.get(frame.id)
-      if (waiter === undefined) return
-      this.pending.delete(frame.id)
-      if (frame.error) waiter.reject(new Error(frame.error.message))
-      else waiter.resolve(frame.result)
-    })
-  }
-
-  static async connect(url) {
-    if (typeof WebSocket === 'undefined') {
-      throw new Error('需要 Node 22+（内置 WebSocket）。当前 Node: ' + process.version)
-    }
-    const socket = new WebSocket(url)
-    await new Promise((resolve, reject) => {
-      socket.addEventListener('open', resolve, { once: true })
-      socket.addEventListener('error', () => reject(new Error(`无法连接 ${url}`)), { once: true })
-    })
-    return new Cdp(socket)
-  }
-
-  send(method, params = {}) {
-    const id = this.nextId++
-    this.socket.send(JSON.stringify({ id, method, params }))
-    return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject })
-      setTimeout(() => {
-        if (!this.pending.has(id)) return
-        this.pending.delete(id)
-        reject(new Error(`${method} 超时`))
-      }, 15000)
-    })
-  }
-
-  close() {
-    this.socket.close()
-  }
-}
 
 async function resolveTarget({ port, url }) {
   if (url !== null) return url
@@ -505,9 +464,9 @@ if (args.checkOnly) {
   process.exit(0)
 }
 
-let socketUrl
+let cdp
 try {
-  socketUrl = await resolveTarget(args)
+  cdp = await Cdp.connect(await resolveTarget(args))
 } catch (error) {
   console.error(`连不上调试端口：${error.message}`)
   console.error('')
@@ -515,32 +474,37 @@ try {
   process.exit(2)
 }
 
-const cdp = await Cdp.connect(socketUrl)
 try {
-  const result = await cdp.send('Runtime.evaluate', {
-    expression: probeText,
-    returnByValue: true,
-    awaitPromise: false,
-  })
-  if (result.exceptionDetails !== undefined) {
-    console.error('页面里执行探针失败：', result.exceptionDetails.text ?? JSON.stringify(result.exceptionDetails))
-    process.exitCode = 1
+  if (args.reading) {
+    const reading = summarizeReading(await cdp.evaluate(readingExpression()))
+    console.log(JSON.stringify(reading, null, 2))
+    if (!Object.values(reading).some(row => row.count > 0)) process.exitCode = 1
   } else {
-    const rows = result.result.value
-    let failed = 0
-    let pendingCount = 0
-    for (const { name, status, detail } of rows) {
-      if (status === 'fail') failed++
-      if (status === 'pending') pendingCount++
-      const tag = status === 'fail' ? ' FAIL ' : status === 'pending' ? '  --  ' : '  ok  '
-      console.log(`${tag} ${name}${detail ? ` — ${detail}` : ''}`)
+    const result = await cdp.send('Runtime.evaluate', {
+      expression: probeText,
+      returnByValue: true,
+      awaitPromise: false,
+    })
+    if (result.exceptionDetails !== undefined) {
+      console.error('页面里执行探针失败：', result.exceptionDetails.text ?? JSON.stringify(result.exceptionDetails))
+      process.exitCode = 1
+    } else {
+      const rows = result.result.value
+      let failed = 0
+      let pendingCount = 0
+      for (const { name, status, detail } of rows) {
+        if (status === 'fail') failed++
+        if (status === 'pending') pendingCount++
+        const tag = status === 'fail' ? ' FAIL ' : status === 'pending' ? '  --  ' : '  ok  '
+        console.log(`${tag} ${name}${detail ? ` — ${detail}` : ''}`)
+      }
+      const covered = rows.length - pendingCount
+      console.log(
+        `\n${covered - failed}/${covered} live checks passed` +
+          (pendingCount > 0 ? ` · ${pendingCount} 项待准备数据（未计入）` : ''),
+      )
+      if (failed > 0) process.exitCode = 1
     }
-    const covered = rows.length - pendingCount
-    console.log(
-      `\n${covered - failed}/${covered} live checks passed` +
-        (pendingCount > 0 ? ` · ${pendingCount} 项待准备数据（未计入）` : ''),
-    )
-    if (failed > 0) process.exitCode = 1
   }
 } finally {
   cdp.close()

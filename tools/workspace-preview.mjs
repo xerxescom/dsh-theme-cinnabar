@@ -76,7 +76,7 @@ function composer(chat) {
     </div></div>`
 }
 
-function chatView() {
+function chatView(reading = '') {
   return `<div class="preview-tabs"><strong>从书目整理出阅读顺序</strong><span>对话</span><span>轨迹</span></div>
     <div class="preview-scroll" data-conversation-scroll><div class="preview-flow" data-slot="conversation.chat.flow">
     <div data-chat-turn="1"><div data-message-bubble>这几章先读哪一章？</div></div>
@@ -86,6 +86,7 @@ function chatView() {
     <div data-chat-turn="2"><blockquote>清早的船靠岸时，沿街的门才开了一半。</blockquote>
     <pre><code>notes.find(entry =&gt; entry.chapter === 2 &amp;&amp; entry.references.some(reference =&gt; reference.location === "旧渡口" &amp;&amp; reference.kind === "访谈记录"))</code></pre></div>
     <div data-chat-turn="3"><div data-message-bubble>下一章呢？</div></div>
+    ${reading}
     </div></div>${composer(true)}`
 }
 
@@ -96,11 +97,16 @@ function welcomeView() {
     </div><div class="WOwLGG_body">${composer(false)}</div></div></div>`
 }
 
-export function workspacePreview(scene, mode, css) {
+export function workspacePreview(scene, mode, css, { reading, candidates = true } = {}) {
   const chat = scene === 'chat'
+  const readingCss = reading ? `
+    .preview-scroll {container-type:inline-size;}
+    .preview-flow {--dsh-chat-content-width:min(100%,740px);}
+    #reading-audit p {padding:0;}
+  ` : ''
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>朱砂 · ${chat ? '对话' : '欢迎页'}</title><style>${css}\n${stageCss}\n${candidateCss}</style></head>
+    <title>朱砂 · ${chat ? '对话' : '欢迎页'}</title><style>${css}\n${stageCss}\n${readingCss}\n${candidates ? candidateCss : ''}</style></head>
     <body ${mode === 'dark' ? 'data-ds-dark-theme' : ''}><div class="preview-shell">${sidebar(chat)}
-    <main class="preview-workspace" data-conversation-content>${chat ? chatView() : welcomeView()}</main></div></body></html>`
+    <main class="preview-workspace" data-conversation-content>${chat ? chatView(reading) : welcomeView()}</main></div></body></html>`
 }
 
