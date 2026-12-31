@@ -29,7 +29,7 @@ concurrency:
 env:
   # 与 docs/limitations.md 的 `host-version` 标记一致；下面的「标记对齐」步骤会核对，
   # 换宿主验收版本时两处一起改。
-  DSH_PIN: 0.2.2-rc.5
+  DSH_PIN: 0.4.0-rc.2
 
 jobs:
   offline:
@@ -74,7 +74,9 @@ jobs:
             "@deepseek-ai/dsh-client-ui-theme@$DSH_PIN" \
             "@deepseek-ai/dsh-client-ui-chat@$DSH_PIN" \
             "@deepseek-ai/dsh-client-ui-workspace@$DSH_PIN" \
-            "@deepseek-ai/dsh-client-ui-conversation@$DSH_PIN"
+            "@deepseek-ai/dsh-client-ui-conversation@$DSH_PIN" \
+            "@deepseek-ai/dsh-client-ui-tool@$DSH_PIN" \
+            "@deepseek-ai/dsh-client-ui-primitives@$DSH_PIN"
 
       - name: 产物检查（基线取自 npm 同名同版本包）
         env:
