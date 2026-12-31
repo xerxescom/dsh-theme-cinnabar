@@ -93,7 +93,7 @@ ffmpeg -i tmp/harness/dark.png  -vf crop=1400:720:0:0 assets/screenshots/dark.pn
 
 - **加检查就加到对应那一节**，别往 `check.mjs` 里堆。顺序由 import 顺序决定。
 - 只有跨节共用的东西才进 `checks/context.mjs`（一次 run 的输入与结果数组）或 `checks/util.mjs`
-  （纯函数，目前只有 `normalise`）；某一节专用的中间变量留在自己文件里。
+  （纯函数，如 `normalise` 和 `contrastRowsAgree`）；某一节专用的中间变量留在自己文件里。
 - 拆分的验收标准是**输出逐字节相同**：条数、顺序、每一条的 detail 都不许变。改这一层之前先
   `node tools/check.mjs > before.txt`，改完再对照逐项结果。
 
@@ -264,6 +264,13 @@ node tools/check.mjs    #    红在哪一条，决定了后面走哪条支路
 直接读这份归档——**不是** npm 全局的 CLI 安装。profile 是 `desktop` 且 `DSH_INSTALL_DIR`
 指向 asar 时，基线必须来自 `desktop app.asar`，否则这一项直接红；`report.json` 里的
 `baselineSource` 也一并核对，防止用旧基线生成的报告冒充当前构建。
+
+GitHub Actions 的离线检查用锁定版本的 npm 包代替桌面归档。脚本先捕获并打印
+`check.mjs` 的结果，只有退出码为 1 且唯一失败项是该版本的基线来源时才放行。
+本机 `npm run verify` 仍要求全部通过。
+
+阅读面和高对比报告逐行核对。Node 20 和 24 重算同一颜色时，比值末位可能不同，
+因此只有 `ratio` 允许最多 `4 × Number.EPSILON` 的相对误差。对比度下限不使用容差。
 
 **产物自洽**
 

@@ -3,7 +3,7 @@ import { contrast } from '../color.mjs'
 import { accessCss, accessVariables } from '../access.mjs'
 import { deriveAccess } from '../palette.mjs'
 import { check, tokens, report, clientSource } from './context.mjs'
-import { normalise } from './util.mjs'
+import { contrastRowsAgree, normalise } from './util.mjs'
 
 // --------------------------------------------------------------------------
 // Accessibility layer
@@ -42,7 +42,7 @@ check(
   accessWired ? 'same <style>, same cleanup path' : 'ACCESS_CSS is defined but never injected',
 )
 
-const accessRowsAgree = report.access !== undefined && JSON.stringify(report.access.contrast) === JSON.stringify(accessGate.contrast)
+const accessRowsAgree = contrastRowsAgree(report.access?.contrast, accessGate.contrast)
 check(
   'raised floors are measured and met',
   accessRowsAgree && accessGate.failures.length === 0,

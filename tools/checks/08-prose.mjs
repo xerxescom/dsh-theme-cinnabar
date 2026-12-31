@@ -3,7 +3,7 @@ import { contrast } from '../color.mjs'
 import { gate } from '../palette.mjs'
 import { deriveProse, proseCss, proseVariables } from '../prose.mjs'
 import { check, data, tokens, report, clientSource } from './context.mjs'
-import { normalise } from './util.mjs'
+import { contrastRowsAgree, normalise } from './util.mjs'
 
 // --------------------------------------------------------------------------
 // Reading surface
@@ -68,8 +68,7 @@ check(
 // The tints are not tokens, so the rows are re-measured here from tokens.json.
 // A stale report and a tint that drifted are different failures; both are named.
 const proseGate = deriveProse(tokens)
-const reportedProse = report.prose
-const proseRowsAgree = reportedProse !== undefined && JSON.stringify(reportedProse.contrast) === JSON.stringify(proseGate.contrast)
+const proseRowsAgree = contrastRowsAgree(report.prose?.contrast, proseGate.contrast)
 check(
   'reading-surface tints stay readable',
   proseRowsAgree && proseGate.failures.length === 0,
