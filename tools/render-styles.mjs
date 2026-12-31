@@ -16,6 +16,9 @@ export function renderStyles({ workspace = false } = {}) {
     'dsh-client-ui-sidebar',
     'dsh-client-ui-conversation',
     'dsh-client-ui-chat',
+    // 0.4+ 把 Markdown 正文与宽表样式搬进了共享组件包；少了它，回归样本
+    // 找不到 `_markdown` 根与 `.md-table-wide` 的规则。
+    'dsh-client-ui-primitives',
     ...(workspace ? ['dsh-client-ui-workspace'] : []),
   ]
 
@@ -23,7 +26,12 @@ export function renderStyles({ workspace = false } = {}) {
   for (const name of HOST_PACKAGES) {
     const text = readClientBundle(baseline.pkg.dir, name)
     if (!text) throw new Error(`cannot read ${name} from the installed DSH — is the desktop app present?`)
-    const sheets = [...text.matchAll(/(?:const css(?:\$\d+)?|var \w+_css_default)\s*=\s*`([\s\S]*?)`\s*;/g)]
+    // 0.4+ 把内联 CSS 装进 `"src/…css":{text:context=>`…`}` 的映射；rc.x 是
+    // `const css = `…`` / `var x_css_default = `…``。两种都要读，否则 0.4
+    // 之后 hostSheets 会悄悄为空（只剩 ui-theme 的 sheet）。
+    const legacy = [...text.matchAll(/(?:const css(?:\$\d+)?|var \w+_css_default)\s*=\s*`([\s\S]*?)`\s*;/g)]
+    const mapped = [...text.matchAll(/"src\/[^"]+\.css":\{text:context=>`([\s\S]*?)`\}/g)]
+    const sheets = [...mapped, ...legacy]
     hostSheets.push(...sheets.map(match => match[1]))
     if (name === 'dsh-client-ui-theme' && !sheets.some(match => match[1] === baseline.sheets['design-platform.css'])) {
       hostSheets.unshift(...Object.values(baseline.sheets))
@@ -79,6 +87,7 @@ export function renderStyles({ workspace = false } = {}) {
     'TOC_CSS',
     'HERO_CSS',
     'ROUND_CSS',
+    'TOOLROW_CSS',
   ].map(literal).join('\n')
 
   /** The palette as the runtime publishes it: one rule per scheme. */

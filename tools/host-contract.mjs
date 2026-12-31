@@ -27,6 +27,13 @@ const contracts = [
   ['hero seal', { [conversation]: ['conversation.hero.brand.mark'] }],
   ['wide-table break-out', { [chat]: ['md-table-wide'] }],
   ['live-session', { [workspace]: ['data-row-key', 'session:'] }],
+  // 工序行（工具调用、思考块）：外壳属性在 ui-tool / ui-chat，展开结构在共享
+  // 组件包；0.4 的「程序调用行」外壳换成了 data-program-call，同样带 data-state。
+  ['tool rows', {
+    'dsh-client-ui-tool': ['data-tool', 'data-state'],
+    'dsh-client-ui-chat': ['data-variant', 'think', 'data-expanded'],
+    [primitives]: ['data-disclosure-header', 'data-disclosure-row', 'data-open'],
+  }],
   ['composer glass', { [conversation]: ['data-composer-seat', 'data-composer-card', 'data-composer-dock', 'data-conversation-region'] }],
   ['theme and overlay', { 'dsh-client-ui-theme': ['data-ds-dark-theme', 'data-menu-material'] }],
 ]

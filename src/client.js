@@ -80,6 +80,7 @@ window.__ModuleLoader__.load({
 		 * round findable in a column of five. See tools/round.mjs.
 		 */
 		const ROUND_CSS = __ROUND_CSS__;
+		const TOOLROW_CSS = __TOOLROW_CSS__;
 
 		/**
 		 * Exceptional states — a failed turn, a truncated one — get a seal.
@@ -485,7 +486,7 @@ window.__ModuleLoader__.load({
 			// cleanup path retracts all of them.
 			const style = document.createElement("style");
 			style.dataset.plugin = SOURCE;
-			style.textContent = MOTION_VARIABLES + MOTION_CSS + GLASS_CSS + RUNNING_CSS + PROSE_VARIABLES + PROSE_CSS + IDENTITY_CSS + STAMP_CSS + CODEBLOCK_CSS + PAPER_VARIABLES + PAPER_CSS + DETAILS_CSS + ACCESS_VARIABLES + ACCESS_CSS + TOC_CSS + HERO_CSS + ROUND_CSS;
+			style.textContent = MOTION_VARIABLES + MOTION_CSS + GLASS_CSS + RUNNING_CSS + PROSE_VARIABLES + PROSE_CSS + IDENTITY_CSS + STAMP_CSS + CODEBLOCK_CSS + PAPER_VARIABLES + PAPER_CSS + DETAILS_CSS + ACCESS_VARIABLES + ACCESS_CSS + TOC_CSS + HERO_CSS + ROUND_CSS + TOOLROW_CSS;
 			style.disabled = !readEnabled();
 			document.head.appendChild(style);
 			styleElement = style;

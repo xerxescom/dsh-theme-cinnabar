@@ -1,5 +1,5 @@
 {
-	"generatedFrom": "@deepseek-ai/dsh-client-ui-theme@0.3.0-rc.1",
+	"generatedFrom": "@deepseek-ai/dsh-client-ui-theme@0.4.0-rc.2",
 	"baselineSource": "desktop app.asar",
 	"counts": {
 		"tokens": 168,

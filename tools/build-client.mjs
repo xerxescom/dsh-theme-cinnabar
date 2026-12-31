@@ -29,6 +29,7 @@ import { derivePaper, paperCss, paperVariables } from './paper.mjs'
 import { proseCss, proseVariables } from './prose.mjs'
 import { runningCss } from './running.mjs'
 import { roundCss } from './round.mjs'
+import { toolrowCss } from './toolrow.mjs'
 import { stampCss } from './stamp.mjs'
 import { tocCss } from './toc.mjs'
 import { heroCss } from './hero.mjs'
@@ -93,6 +94,7 @@ const values = {
   __PROSE_CSS__: template(proseCss(), 'reading-surface CSS'),
   __IDENTITY_CSS__: template(identityCss(), 'message-identity CSS'),
   __ROUND_CSS__: template(roundCss(), 'round-frame CSS'),
+  __TOOLROW_CSS__: template(toolrowCss(), 'tool-row CSS'),
   __STAMP_CSS__: template(stampCss(), 'state-stamp CSS'),
   __CODEBLOCK_CSS__: template(codeblockCss(), 'code-block CSS'),
   __TOC_CSS__: template(tocCss(), 'sidebar-toc CSS'),

@@ -79,7 +79,7 @@ ffmpeg -i tmp/harness/dark.png  -vf crop=1400:720:0:0 assets/screenshots/dark.pn
 
 **数量写在文档里会烂。** 所以 `docs` 不靠人肉同步两个数字，而是各放一个标记，由脚本自己核对：
 
-<!-- check-count: 94 -->
+<!-- check-count: 95 -->
 <!-- smoke-count: 44 -->
 
 `check.mjs` 断言 `check-count` 等于本次实际跑了多少项，`smoke.mjs` 断言 `smoke-count`；

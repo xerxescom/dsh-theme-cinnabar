@@ -1,12 +1,12 @@
 {
   "name": "dsh-theme-cinnabar",
-  "version": "0.17.1",
+  "version": "0.18.0",
   "description": "Cinnabar (朱砂) — a readability-first theme for the DeepSeek Harness web client: one --dsw-* token layer with a contrast gate, a two-scheme liquid-glass material, a once-per-launch whale-mark entrance, a cinnabar accent on the sidebar rows of sessions that are running or waiting on you, a typeset reading surface inside every message, paper grain with warm elevation underneath, cinnabar scrollbar and control details, and higher-contrast and forced-colors adaptation.",
   "type": "module",
   "license": "MIT",
   "engines": {
     "node": ">=18",
-    "dsh": ">=0.2.2-rc.5 <0.4.0-0"
+    "dsh": ">=0.2.2-rc.5 <0.5.0-0"
   },
   "keywords": [
     "deepseek",
@@ -45,7 +45,7 @@
       "patch": "./cordis.patch.yml"
     },
     "compatibility": {
-      "dsh": ">=0.2.2-rc.5 <0.4.0-0"
+      "dsh": ">=0.2.2-rc.5 <0.5.0-0"
     },
     "client": {
       "platform": "web",
