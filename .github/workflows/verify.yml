@@ -81,11 +81,15 @@ jobs:
       - name: 产物检查（基线取自 npm 同名同版本包）
         env:
           DSH_UI_THEME_DIR: ${{ runner.temp }}/base/node_modules/@deepseek-ai/dsh-client-ui-theme
+          # 不重置桌面 profile 变量：check 的来源断言会拿它与 DSH_UI_THEME_DIR 交叉核对。
+          DSH_PROFILE: ''
+          DSH_INSTALL_DIR: ''
         run: |
           set -uo pipefail
           node tools/check.mjs > check.log 2>&1
           status=$?
-          cat check.log
+          # 逐行打印：cat 一个大文件在 runner 上可能缓冲超时，导致整段输出丢失、只看得到 exit 1。
+          while IFS= read -r line; do printf '%s\n' "$line"; done < check.log
 
           if [ "$status" -eq 0 ]; then
             echo "::error::门禁报告全绿——说明来源断言被放宽了，请确认 check.mjs 是否被改动"
