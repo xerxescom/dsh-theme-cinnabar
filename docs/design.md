@@ -5,17 +5,17 @@
 
 ## 它做了什么
 
-**168 个 token + 8 个非颜色声明**，全部按 `{light, dark}` 成对写出：
+**183 个 token + 8 个非颜色声明**，全部按 `{light, dark}` 成对写出（另有 4 套墨韵点缀色增量）：
 
 | 来源 | 数量 | 说明 |
 |---|---|---|
 | 色阶成员 | 63 | 暖墨中性阶（80°）、朱砂强调（30°）、原样保留的绿/琥珀/红/蓝/紫族 |
-| 语义 token | 94 | 由色阶别名派生，字面量 hex 改为指向色阶，纯前景色单独抬到下限，1 个阅读表面；其中 16 个是 rc.5 新增、3 个是 0.3.0-rc.1 新增（演示舞台底色、外观选中填充与边框） |
-| 代码高亮 | 11 | 9 个 `--shiki-token-*` 对代码块重新定标 + 前景/背景 |
-| 非颜色 | 8 | 正文/代码字体栈（`--dsh-font-*`，设置里的字体行读的就是它们）、圆角 |
+| 语义与工作台 token | 109 | 由色阶别名派生、字面量冷色与图表矿石色重解（含菜单分组标题与拖拽蒙版）、纯前景抬升、1 个阅读表面、DSH 0.4 文档选区与 7 个 JSON 树 token |
+| 代码高亮 | 11 | 9 个 `--shiki-token-*` 对代码块重新定标（含多点缀色色相排斥）+ 前景/背景 |
+| 非颜色 | 8 | 正文/代码字体栈（`--dsh-font-*`，设置里的字体行读的就是它们；代码栈末尾省略裸 `monospace`）、圆角 |
 
-另外八层——启动动效、阅读面、消息身份、纸纹与暖影、滚动条与细节、液态玻璃、运行中竖条——都**不新增 token**，
-也不改任何一组配对；它们的颜色要么来自已定标的 token，要么由 `tools/prose.mjs` / `tools/paper.mjs` 现算。
+其余装饰层——启动动效、阅读面、消息身份、回合版框、工具行与思考块、状态印章、代码块语言印、侧栏目录、欢迎页落印、右侧 Dockkit 页签书签、纸纹与暖影、滚动条与细节、液态玻璃（关闭/润泽/晶透）、运行中/待交互/完成提醒竖条——都**不新增 token**，
+也不改任何一组配对；它们的颜色要么来自已定标的 token，要么由各生成器现算。
 
 ### 启动动效
 
@@ -59,14 +59,12 @@
 - **重绘挂在手势上，不挂 MutationObserver。** 展开工作区分组会挂出列表里从没出现过的行，
   而列表数据没变；`click` / `keydown` / `focusin` / `visibilitychange` 四个捕获阶段监听加 rAF 合帧，
   比盯整个 `body` 便宜得多——会话流式输出时 `body` 每秒要变几百次。
-- **「等你回答」走另一条路：一个渲染 `null` 的槽位组件。** `SessionSummary` 只有 `running`；
-  待审批、待回答在 `sessionStatus` store 里，而这个 store 由 `dsh-client-ui-session` 注册成
-  **根级 slot hook**（`ctx.slots.provideRoot({hooks:{sessionStatus}})`），插件侧没有
-  `ctx.slots.root` 之类的读取入口——它只以 `useSessionStatus` 的形式作为 prop 传给槽位组件。
-  所以主题往 `sidebar.footer.action`（root 作用域、常驻）注册了一个**什么都不渲染**的组件，
-  它唯一的工作是订阅这个 hook 并把 `pendingInteraction.kind` 抄到行上
-  （`data-cinnabar-pending="approval|plan-review|question"`）。手势重绘会拿最后一次快照重新刷，
-  所以后来展开的行也能标上。控件找不到这个 hook 时组件返回 `null`，整层静默失效。
+- **「等你回答」与「完成提醒」直连 `ctx.uiSession.sessionStatus`。** DSH 0.4 起主题通过可选
+  `ctx.inject(['uiSession', 'uiSession:sessionStatus'])` 直接订阅会话状态表，不再挂载隐藏的
+  `sidebar.footer.action` 桥接组件：运行中标 `data-cinnabar-live="running"`（行首 2px 呼吸竖条），
+  待审批/计划评审/提问标 `data-cinnabar-pending`（行尾 4px 实心竖条），两者都不存在时若存在
+  完成未读或失败则分别标 `data-cinnabar-completion="unread"`（行尾 2px 柔化强调色）或
+  `"failed"`（行尾 3px 错误色）。宿主未提供该服务时自动回退至 `ctx.sessions.list` 只标注运行中。
 - **只认三个 kind。** `visiblePendingKind()` 在侧栏里认 `approval` / `plan-review` / `question`，
   主题抄同一份白名单；未知值不落到属性上，免得宿主加了新状态就自动变成一条看不懂的竖条。
 
@@ -90,7 +88,7 @@
 0.157 彩度，出来的就是 `#f07461`——比旧的 `#db6150` 亮一档，但仍是朱砂而不是荧光粉。
 旧的 0.64 上限只做到 4.51:1，等于把"留余量"变成了"贴着下限"，rc.5 对齐时一并修掉。
 
-### 可读性门禁：58 组配对
+### 可读性门禁：74 组配对
 
 所有配对都在**合成后**的颜色上算：半透明 token 先叠到表面上，再算 WCAG 对比度。
 基线本身有 3 组低于阈值（caption 2.13、warning 2.79、success 2.28），本主题**全部修到下限之上**：
@@ -102,6 +100,7 @@
 | 气泡 | `label-primary` on `specific-bubble` | 16.22:1 | 11.33:1 | PASS（下限 7.0） |
 | 输入框 | `label-primary` on `input-major` | 17.71:1 | 11.33:1 | PASS（下限 7.0） |
 | 引用块 | `label-primary` on `markdown-citation` | 16.10:1 | 10.00:1 | PASS（下限 7.0） |
+| 菜单分组标题 | `label-primary` on `menu-group-header-fill` | 17.91:1 | 12.55:1 | PASS（下限 7.0） |
 | 次要文字 | `label-secondary` | 5.44:1 | 11.05:1 | PASS（下限 4.5） |
 | 辅助文字 | `label-tertiary` | 5.42:1 | 7.59:1 | PASS（下限 4.5） |
 | 朱砂链接 | `link` on `bg-base` | 5.74:1 | 5.70:1 | PASS（下限 4.5） |
@@ -115,7 +114,8 @@
 | 焦点环 · 页面 | `state-business-primary` on `bg-base` | 5.74:1 | 5.70:1 | PASS（下限 3.0，非文字） |
 | 焦点环 · 输入框 | `state-business-primary` on `input-major` | 5.76:1 | 4.17:1 | PASS（下限 3.0，非文字） |
 
-**58 组全部 PASS，没有 INHERITED，没有 BROKEN。** 基线那 3 组低于阈值的
+**4 套墨韵点缀色（朱砂 / 靛青 / 竹青 / 松烟）各自 74 组全部 PASS，没有 INHERITED，没有 BROKEN。**
+并且彩色点缀色（朱砂 / 靛青 / 竹青）启用了语法色相排斥（`resolveSyntaxRoles`）：当 Shiki 或 JSON 树的高彩度角色与当前点缀色角距 `< 24°` 时自动切换至安全替代色相（例如靛青的 `constant`/`keyword` 移至 `205°`，竹青的 `string` 移至 `115°`），避免链接与代码高亮撞色；门禁断言全部角距 `≥ 20°`。
 （caption 2.13、warning 2.79、success 2.28）全部被抬到下限之上；success 是绿族，
 属于"不动颜色含义"的范围，它靠的是中性的不动 + 表面色略深一点的重新计算，不是改绿。
 
@@ -249,10 +249,10 @@ span（标题文字）           > span:first-child
 **覆盖表面（均绑定 DSH 0.4 稳定 `data-*` 钩子）：**
 
 - 输入框 `[data-composer-card]`（聚焦时增强高光、透镜环与光晕；同时撤掉座位渐隐并给页脚 `[data-composer-dock]` 垫整宽纸底）。
-- 接管卡片：`[data-approval-key] > div`、`[data-question-key] > section`、`[data-plan-review-key] > section`（含 `::before` 1px 渐变透镜环）。
+- 接管卡片：`[data-approval-key] > div`、`[data-question-key] > section`、`[data-plan-review-key] > section`（玻璃在 `::before`，1px 渐变透镜环在 `::after`）。
 - 底部叠栏：`[data-goal-bar] > div::before`、`[data-queue-dock] > div::before`（保留宿主原有 `::after` 边框，退路中不隐藏其 `::before`）。
-- 会话面板：`[data-session-panel]`（因自带 `overflow-y: auto`，不挂 `::before` 透镜环）。
-- 设置弹窗与浮动窗口：`[data-shortcut-modal="settings"]`、`[data-dockkit-float]:not([data-dockkit-content])`（含 `::before` 透镜环；设置弹窗重绑 `--dsw-alias-settings-card-fill` 为润泽 `72%` / 晶透 `58%` 透明底，让弹窗玻璃透出）。
+- 会话面板：`[data-session-panel]`（因自带 `overflow-y: auto`，不挂 `::after` 透镜环）。
+- 设置弹窗与浮动窗口：`[data-shortcut-modal="settings"]`、`[data-dockkit-float]:not([data-dockkit-content])`（玻璃在 `::before`，1px 渐变透镜环在 `::after`；设置弹窗重绑 `--dsw-alias-settings-card-fill` 为润泽 `72%` / 晶透 `58%` 透明底，让弹窗玻璃透出）。
 
 **两档门禁怎么算：**
 
@@ -288,7 +288,7 @@ span（标题文字）           > span:first-child
 
 配色收口之后，会话里剩下的问题是**形状**：DSH 自带的 Markdown 样式里，标题只是字号变大，
 引用块是一条灰色边，表格只有每行一条细线，分隔线还是同一条细线。都不算错，但都不像"纸"。
-这一层只负责画，不改字号、不动排版 token，所以它和上面 168 个 token 完全不冲突。
+这一层只负责画，不改字号、不动排版 token，所以它和上面 183 个 token 完全不冲突。
 唯一的例外是**标题的字形**：0.16 起 h1–h6 换衬线栈，理由见下方「为什么只给标题换衬线」。
 
 | 元素 | 宿主原本 | 主题加了什么 |
@@ -543,6 +543,12 @@ DSH 的 Markdown 样式给勾选框 `accent-color: var(--dsw-alias-label-seconda
 - **不改滚动条宽度。** 宽度参与布局，宿主已经定在 5px；主题只改颜色。
 - **不给拇指加过渡。** 滚动条是浏览器绘制的，hover 过渡不可靠；换色本身已经够安静。
 - **不碰输入框和浮层。** checkbox 与 kbd 都限定在 `[data-chat-turn]`。
+
+## DSH 0.4 工作台、工具行与多语言
+
+- **工具行与思考块（`tools/toolrow.mjs`）**：绑定 `[data-tool]`、`[data-program-call]`、`[data-variant="others"]`、`[data-team-command]`、`[data-variant="think"]` 与 `[data-state]`，在页边画 2px 竖线（完成淡墨、运行中半浓强调色、已停止淡墨、失败实心强调色）；思考块改虚线竖线与衬线斜体草稿样式。
+- **右侧工作台页签（`tools/workbench.mjs`）**：在 `[data-dockkit-host] [data-dockkit-pane-active]` 当前活跃页签下缘画 18px 书签短线（强制颜色模式下改为下划线），不修改页签几何。
+- **插件专属配置页与双语（`src/client.js`）**：注册 `plugins.bundle.config` 槽位（与通用设置页共享同一 store）；接入 `ctx.locale` 实时切换中英文文案，并为全部 `999px` 胶囊与圆点补齐 `cornerShape: "round"` 以适配超椭圆圆角。
 
 ## 系统适配
 

@@ -17,6 +17,8 @@ import { derivePaper, paperCss, paperVariables } from './paper.mjs'
 import { deriveProse, proseCss, proseVariables } from './prose.mjs'
 import { identityCss } from './identity.mjs'
 import { roundCss } from './round.mjs'
+import { toolrowCss } from './toolrow.mjs'
+import { workbenchCss } from './workbench.mjs'
 import { stampCss } from './stamp.mjs'
 import { codeblockCss } from './codeblock.mjs'
 import { tocCss } from './toc.mjs'
@@ -123,6 +125,8 @@ const workbenchCinnabarCss = scopeToWorkbench(
     proseCss(),
     identityCss(),
     roundCss(),
+    toolrowCss(),
+    workbenchCss(),
     stampCss(),
     codeblockCss(),
     tocCss(),
@@ -501,13 +505,27 @@ body[data-ds-dark-theme] .segmented button[aria-pressed="true"] {
   border-left: 2px solid var(--cinnabar-prose-quote-rule) !important;
   padding-left: 16px !important;
 }
-#workbench[data-no-glass] [data-composer-card] {
+#workbench[data-no-glass] [data-composer-card],
+#workbench[data-no-glass] [data-approval-key] > div,
+#workbench[data-no-glass] [data-question-key] > section,
+#workbench[data-no-glass] [data-plan-review-key] > section {
   background: var(--dsw-specific-input-major) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   box-shadow: var(--dsw-elevation-soft) !important;
 }
-#workbench[data-no-glass] [data-composer-card]::before { display: none !important; }
+#workbench[data-no-glass] [data-composer-card]::before,
+#workbench[data-no-glass] [data-composer-card]::after,
+#workbench[data-no-glass] [data-approval-key] > div::before,
+#workbench[data-no-glass] [data-approval-key] > div::after,
+#workbench[data-no-glass] [data-question-key] > section::before,
+#workbench[data-no-glass] [data-question-key] > section::after,
+#workbench[data-no-glass] [data-plan-review-key] > section::before,
+#workbench[data-no-glass] [data-plan-review-key] > section::after {
+  display: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
 #workbench[data-no-glass] [data-composer-seat] {
   background: linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-bg-base) 0%, transparent) 0px, var(--dsw-alias-bg-base) 32px) !important;
 }
@@ -851,6 +869,81 @@ body[data-ds-dark-theme] .segmented button[aria-pressed="true"] {
   border: 0.5px solid var(--dsw-alias-border-l2);
 }
 
+.wb-topbar .wb-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+}
+.wb-topbar [data-dockkit-tab] {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 10px;
+  color: var(--dsw-alias-label-tertiary);
+}
+.wb-topbar [data-dockkit-tab][aria-selected="true"] {
+  color: var(--dsw-alias-label-primary);
+  font-weight: 500;
+}
+.wb-toolrow {
+  font-size: 12px;
+  color: var(--dsw-alias-label-tertiary);
+  padding: 3px 0;
+  margin: 2px 0;
+}
+.wb-toolrow summary { cursor: pointer; }
+.wb-toolrow-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wb-toolrow-tag {
+  font-size: 10.5px;
+  color: var(--dsw-alias-label-tertiary);
+  opacity: 0.85;
+}
+.wb-approval {
+  margin: 10px 0 12px;
+}
+.wb-approval-card {
+  position: relative;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 12.5px;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-specific-input-major);
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+#workbench:not([data-stock]) .wb-approval-card { border: 0; }
+.wb-approval-meta {
+  font-size: 11.5px;
+  color: var(--dsw-alias-label-secondary);
+}
+.wb-approval-actions {
+  display: inline-flex;
+  gap: 6px;
+}
+.wb-approval-btn {
+  font: inherit;
+  font-size: 11.5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-secondary);
+}
+.wb-approval-btn.primary {
+  background: var(--dsw-alias-state-business-primary);
+  color: var(--dsw-alias-bg-base);
+  border-color: transparent;
+}
 .wb-details {
   font-size: 12px;
   color: var(--dsw-alias-label-tertiary);
@@ -1421,11 +1514,13 @@ ${bootEntranceCss()}
         <div class="wb-main" data-conversation-content>
           <!-- Scene 1: Conversation -->
           <div class="wb-scene" data-scene="chat" data-active="true">
-            <div class="wb-topbar">
+            <div class="wb-topbar" data-dockkit-host>
               <strong id="wbConvTitle">《东京梦华录》摘录索引</strong>
-              <span class="active-tab">对话</span>
-              <span>轨迹</span>
-              <span>上下文</span>
+              <div class="wb-tabs" data-dockkit-pane-active role="tablist" aria-label="工作台页签">
+                <span role="tab" data-dockkit-tab aria-selected="true">对话</span>
+                <span role="tab" data-dockkit-tab aria-selected="false">轨迹</span>
+                <span role="tab" data-dockkit-tab aria-selected="false">上下文</span>
+              </div>
             </div>
 
             <div class="wb-scroll" data-conversation-scroll data-conversation-session>
@@ -1434,10 +1529,24 @@ ${bootEntranceCss()}
                   <div data-message-bubble>把第三卷里提到茶坊和瓦舍的段落理出来，再写一个按关键词检索的函数。</div>
                 </div>
                 <div data-chat-turn="1" data-chat-group-key="search">
-                  <details class="wb-details">
-                    <summary>已查阅 3 份笔记 · 用时 1.8s</summary>
-                    <div class="wb-details-body">卷三_茶坊.md · 卷三_瓦舍.md · 异体字对照表.json</div>
+                  <div class="wb-toolrow" data-variant="think" data-state="ok" data-expanded>
+                    <div data-disclosure-row data-open>
+                      <div data-disclosure-header class="wb-toolrow-head">
+                        <span>思考 · 先校验异体字再建立索引</span>
+                      </div>
+                      <div>「茶坊 / 茶肆」与「瓦舍 / 瓦子」需要归并到同一条目，避免检索漏项。</div>
+                    </div>
+                  </div>
+                  <details class="wb-details wb-toolrow" data-tool="read_file" data-state="ok">
+                    <summary data-disclosure-header>已查阅 3 份笔记 · 用时 1.8s</summary>
+                    <div class="wb-details-body" data-open>卷三_茶坊.md · 卷三_瓦舍.md · 异体字对照表.json</div>
                   </details>
+                  <div class="wb-toolrow" data-program-call data-state="running">
+                    <div data-disclosure-header class="wb-toolrow-head">
+                      <span>程序调用 · build_index.mjs</span>
+                      <span class="wb-toolrow-tag">运行中</span>
+                    </div>
+                  </div>
                 </div>
                 <div data-chat-turn="1">
                   <h2>茶坊与瓦舍摘录</h2>
@@ -1489,6 +1598,18 @@ ${bootEntranceCss()}
                   <div class="wb-stamp-row">达到输出上限：行首盖 24px「断」方印，一眼看出哪里被截断。</div>
                 </div>
                 <div data-chat-turn="3">
+                  <div class="wb-approval" data-approval-key="demo">
+                    <div class="wb-approval-card">
+                      <div>
+                        <div style="font-weight:500">审批接管卡示例</div>
+                        <div class="wb-approval-meta">写回 <code>notes/index.json</code> · 切换「关闭 / 润泽 / 晶透」查看多表面玻璃</div>
+                      </div>
+                      <div class="wb-approval-actions">
+                        <span class="wb-approval-btn">拒绝</span>
+                        <span class="wb-approval-btn primary">允许</span>
+                      </div>
+                    </div>
+                  </div>
                   <p>继续向下滚动，这段正文会从底部的<strong>液态玻璃输入框</strong>背后模糊滑过。默认「润泽」档浅色 ${Math.round(GLASS_LIGHT.fill * 100)}% / ${GLASS_LIGHT.blurPx}px、深色 ${Math.round(GLASS.fill * 100)}% / ${GLASS.blurPx}px；切换到「晶透」档则进一步放开通透度（浅色 ${Math.round(GLASS_CRYSTAL_LIGHT.fill * 100)}% / ${GLASS_CRYSTAL_LIGHT.blurPx}px、深色 ${Math.round(GLASS_CRYSTAL.fill * 100)}% / ${GLASS_CRYSTAL.blurPx}px）。输入框下面那行状态读数另垫了一张纸，正文不会透出来干扰阅读。</p>
                   <p>点击顶部「<strong>对比原生</strong>」，整个工作台会立刻切回 DSH 原生白/灰配色、蓝强调色和聊天圆角气泡，两者的层次感与阅读舒适度一眼可见。</p>
                 </div>

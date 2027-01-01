@@ -37,6 +37,39 @@ check(
   staleImages.length === 0 ? images.map((image) => image.path).join(' + ') : staleImages.join('; '),
 )
 
+// Keep `preview.mjs` in lockstep with the shipped client layers and ensure
+// its off-glass override clears both the `::before` pane and `::after` ring.
+const previewScript = readFileSync(join(TOOLS, 'preview.mjs'), 'utf8')
+const expectedPreviewSheets = [
+  'glassCss()',
+  'glassCrystalCss()',
+  'runningCss()',
+  'proseCss()',
+  'identityCss()',
+  'roundCss()',
+  'toolrowCss()',
+  'workbenchCss()',
+  'stampCss()',
+  'codeblockCss()',
+  'tocCss()',
+  'heroCss()',
+  'paperCss()',
+  'detailsCss()',
+]
+const missingPreviewSheets = expectedPreviewSheets.filter((call) => !previewScript.includes(call))
+const noGlassResetsBeforeAndAfter =
+  /#workbench\[data-no-glass\] \[data-composer-card\]::before/.test(previewScript) &&
+  /#workbench\[data-no-glass\] \[data-composer-card\]::after/.test(previewScript)
+check(
+  'preview.mjs embeds all decorative stylesheets',
+  missingPreviewSheets.length === 0 && noGlassResetsBeforeAndAfter,
+  missingPreviewSheets.length > 0
+    ? `missing in preview.mjs: ${missingPreviewSheets.join(', ')}`
+    : noGlassResetsBeforeAndAfter
+      ? `${expectedPreviewSheets.length} sheets + ::before/::after off-glass reset`
+      : 'preview.mjs [data-no-glass] must reset both ::before and ::after',
+)
+
 // The verified host version is written in limitations.md, and that table is the
 // one place a reader looks to answer "does this work on my DSH?". Left alone it
 // keeps describing last month's build after an upgrade, which is the quiet kind

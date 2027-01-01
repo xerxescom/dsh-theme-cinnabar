@@ -2,7 +2,7 @@
 	"generatedFrom": "@deepseek-ai/dsh-client-ui-theme@0.4.0-rc.2",
 	"baselineSource": "desktop app.asar",
 	"counts": {
-		"tokens": 181,
+		"tokens": 183,
 		"ramps": 82,
 		"semantic": 149,
 		"shiki": 9
@@ -532,6 +532,24 @@
 			"why": "侧栏选中项",
 			"mode": "dark",
 			"ratio": 8.833370857426369,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-label-primary",
+			"bg": "--dsw-alias-menu-group-header-fill",
+			"floor": 7,
+			"why": "菜单分组标题",
+			"mode": "light",
+			"ratio": 17.907032860420536,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-label-primary",
+			"bg": "--dsw-alias-menu-group-header-fill",
+			"floor": 7,
+			"why": "菜单分组标题",
+			"mode": "dark",
+			"ratio": 12.549054016877982,
 			"status": "PASS"
 		},
 		{
@@ -1172,14 +1190,14 @@
 		"--dsw-alias-button-primary-hover": "semantic:alias",
 		"--dsw-alias-card-fill": "semantic:alias",
 		"--dsw-alias-card-fill-hover": "semantic:alias",
-		"--dsw-alias-chart-messages": "semantic:alias",
+		"--dsw-alias-chart-messages": "semantic:hue",
 		"--dsw-alias-chart-system": "semantic:alias",
-		"--dsw-alias-chart-tools": "semantic:alias",
+		"--dsw-alias-chart-tools": "semantic:hue",
 		"--dsw-alias-hovercard-bg": "semantic:alias",
 		"--dsw-alias-hovercard-label-primary": "semantic:alias",
 		"--dsw-alias-hovercard-label-secondary": "semantic:alias",
 		"--dsw-alias-hovercard-label-tertiary": "pair:contrast",
-		"--dsw-alias-hovercard-state-done": "semantic:alias",
+		"--dsw-alias-hovercard-state-done": "semantic:hue",
 		"--dsw-alias-illustration-background": "semantic:alias",
 		"--dsw-alias-illustration-backing": "semantic:alias",
 		"--dsw-alias-illustration-detail": "semantic:alias",
@@ -1238,6 +1256,8 @@
 		"--dsw-alias-interactive-bg-hover-accent": "semantic:hue",
 		"--dsw-alias-button-tool-bar-fill": "semantic:hue",
 		"--dsw-alias-button-tool-bar-hover": "semantic:hue",
+		"--dsw-alias-menu-group-header-fill": "semantic:hue",
+		"--dsw-alias-bg-mask-drop": "semantic:hue",
 		"--dsw-alias-border-inverted": "semantic:literal-remapped",
 		"--dsw-alias-border-inverted2": "semantic:literal-remapped",
 		"--dsw-alias-brand-primary-new-colorprimary-new-color": "semantic:literal-remapped",
@@ -1520,8 +1540,8 @@
 				"failures": []
 			},
 			"failures": [],
-			"passCount": 72,
-			"totalPairs": 72,
+			"passCount": 74,
+			"totalPairs": 74,
 			"shikiCount": 18
 		},
 		"indigo": {
@@ -1782,8 +1802,8 @@
 				"failures": []
 			},
 			"failures": [],
-			"passCount": 72,
-			"totalPairs": 72,
+			"passCount": 74,
+			"totalPairs": 74,
 			"shikiCount": 18
 		},
 		"pine": {
@@ -2044,8 +2064,8 @@
 				"failures": []
 			},
 			"failures": [],
-			"passCount": 72,
-			"totalPairs": 72,
+			"passCount": 74,
+			"totalPairs": 74,
 			"shikiCount": 18
 		},
 		"ink": {
@@ -2306,8 +2326,8 @@
 				"failures": []
 			},
 			"failures": [],
-			"passCount": 72,
-			"totalPairs": 72,
+			"passCount": 74,
+			"totalPairs": 74,
 			"shikiCount": 18
 		}
 	}

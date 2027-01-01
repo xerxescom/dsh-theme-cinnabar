@@ -108,6 +108,11 @@ export const SEMANTIC_HUES = {
   '--dsw-alias-interactive-bg-hover-accent': { hue: 30, chroma: 1.4 },
   '--dsw-alias-button-tool-bar-fill': { hue: 80, chroma: 0.6 },
   '--dsw-alias-button-tool-bar-hover': { hue: 80, chroma: 0.6 },
+  '--dsw-alias-menu-group-header-fill': { hue: 80, chroma: 0.7 },
+  '--dsw-alias-bg-mask-drop': { hue: 80, chroma: 0.7 },
+  '--dsw-alias-chart-messages': { hue: 235, chroma: 0.65 },
+  '--dsw-alias-chart-tools': { hue: 305, chroma: 0.62 },
+  '--dsw-alias-hovercard-state-done': { hue: 305, chroma: 0.62 },
 }
 
 /** Literal-hex semantic tokens that should follow a ramp value instead. */
@@ -123,14 +128,14 @@ const LITERAL_ALIASES = {
  * cinnabar (30°), the warm slot goes to amber and keywords take violet-magenta,
  * so highlighted keywords do not look like links.
  */
-const SHIKI_ROLES = {
-  '--shiki-token-constant': { hue: 250, chroma: 1.0 },
-  '--shiki-token-string': { hue: 150, chroma: 0.9 },
-  '--shiki-token-string-expression': { hue: 150, chroma: 0.9 },
+export const SHIKI_ROLES = {
+  '--shiki-token-constant': { hue: 250, chroma: 1.0, altHue: 205 },
+  '--shiki-token-string': { hue: 150, chroma: 0.9, altHue: 115 },
+  '--shiki-token-string-expression': { hue: 150, chroma: 0.9, altHue: 115 },
   '--shiki-token-comment': { hue: 80, chroma: 0.5 },
-  '--shiki-token-keyword': { hue: 335, chroma: 1.0 },
-  '--shiki-token-parameter': { hue: 55, chroma: 0.9 },
-  '--shiki-token-function': { hue: 285, chroma: 0.95 },
+  '--shiki-token-keyword': { hue: 335, chroma: 1.0, altHue: 315 },
+  '--shiki-token-parameter': { hue: 55, chroma: 0.9, altHue: 75 },
+  '--shiki-token-function': { hue: 285, chroma: 0.95, altHue: 315 },
   '--shiki-token-punctuation': { hue: 80, chroma: 0.35 },
   '--shiki-token-link': { hue: 30, chroma: 1.6 },
 }
@@ -144,10 +149,37 @@ export const JSON_TREE_HOVER = { token: '--dsw-alias-json-tree-hover', hue: 80, 
 export const JSON_TREE_ROLES = {
   '--dsw-alias-json-tree-icon': { hue: 80, chroma: 0.6, floor: 3.0, indicator: true, why: 'JSON 树图标' },
   '--dsw-alias-json-tree-punctuation': { hue: 80, chroma: 0.35, floor: 4.5, why: 'JSON 树标点' },
-  '--dsw-alias-json-tree-property': { hue: 285, chroma: 0.95, floor: 4.5, why: 'JSON 树键名' },
-  '--dsw-alias-json-tree-keyword': { hue: 250, chroma: 1.0, floor: 4.5, why: 'JSON 树关键字' },
-  '--dsw-alias-json-tree-number': { hue: 55, chroma: 0.9, floor: 4.5, why: 'JSON 树数值' },
-  '--dsw-alias-json-tree-string': { hue: 150, chroma: 0.9, floor: 4.5, why: 'JSON 树字符串' },
+  '--dsw-alias-json-tree-property': { hue: 285, chroma: 0.95, altHue: 315, floor: 4.5, why: 'JSON 树键名' },
+  '--dsw-alias-json-tree-keyword': { hue: 250, chroma: 1.0, altHue: 205, floor: 4.5, why: 'JSON 树关键字' },
+  '--dsw-alias-json-tree-number': { hue: 55, chroma: 0.9, altHue: 75, floor: 4.5, why: 'JSON 树数值' },
+  '--dsw-alias-json-tree-string': { hue: 150, chroma: 0.9, altHue: 115, floor: 4.5, why: 'JSON 树字符串' },
+}
+
+/** Circular angular distance in degrees [0, 180]. */
+export function hueDistance(a, b) {
+  const diff = Math.abs((((a - b) % 360) + 360) % 360)
+  return diff > 180 ? 360 - diff : diff
+}
+
+/**
+ * Shift high-chroma syntax roles away from the active chromatic accent so code
+ * tokens do not visually collide with links. Neutral accents (pine soot) leave
+ * syntax hues untouched.
+ */
+export function resolveSyntaxRoles(roles, accent) {
+  const avoid = (accent?.minChroma ?? 0) >= 0.05 && typeof accent?.hue === 'number'
+  /** @type {Record<string, any>} */
+  const out = {}
+  for (const [name, spec] of Object.entries(roles)) {
+    const shouldShift =
+      avoid &&
+      name !== '--shiki-token-link' &&
+      spec.chroma >= 0.7 &&
+      spec.altHue !== undefined &&
+      hueDistance(spec.hue, accent.hue) < 24
+    out[name] = shouldShift ? { ...spec, hue: spec.altHue } : spec
+  }
+  return out
 }
 
 /**
@@ -700,9 +732,10 @@ export function generate(accent = ACCENTS.cinnabar) {
     },
   }
   const shikiRoles = {
-    ...SHIKI_ROLES,
+    ...resolveSyntaxRoles(SHIKI_ROLES, accent),
     '--shiki-token-link': { hue: accent.hue, chroma: accent.chroma },
   }
+  const jsonTreeRoles = resolveSyntaxRoles(JSON_TREE_ROLES, accent)
   const targets = {
     ...TARGETS,
     '--dsw-static-deepseek-500': { target: 5.6, maxLightness: accent.maxLightness },
@@ -924,7 +957,7 @@ export function generate(accent = ACCENTS.cinnabar) {
   }
 
   if (tokens['--dsw-alias-bg-layer-1'] !== undefined) {
-    for (const [name, spec] of Object.entries(JSON_TREE_ROLES)) {
+    for (const [name, spec] of Object.entries(jsonTreeRoles)) {
       const lRaw = resolveToken(name, modes.light)
       const dRaw = resolveToken(name, modes.dark)
       if (lRaw === null || dRaw === null || !isColor(lRaw) || !isColor(dRaw)) continue

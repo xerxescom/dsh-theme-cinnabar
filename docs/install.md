@@ -112,7 +112,7 @@ getComputedStyle(document.body).getPropertyValue('--dsw-alias-bg-base')
 - `#faf7f2`（浅色）/ `#23201c`（深色）→ 生效
 - `#fff` / `#151517` → 未生效，先查是不是装错了 profile
 
-再查链接色 `--dsw-alias-link`：生效时是 `#c41002`（浅）/ `#db6150`（深），
+再查链接色 `--dsw-alias-link`：生效时是 `#c41002`（浅）/ `#f07461`（深），
 未生效时是基线的 `#4176e6` / `#7aaaff`。
 
 启动动画查这两个节点：启动后约 1.5 秒内 `document.querySelectorAll('.cinnabar-boot, .cinnabar-boot-mark')`

@@ -1,16 +1,8 @@
-# 离线门禁：不依赖本机 app.asar 也能跑的那部分。
+# 离线门禁：通过 `--baseline-mode=npm-ci` 对齐锁定版本的 npm UI 包。
 #
-# 为什么不是完整的 `npm run verify`：
-#   `palette.mjs` / `build-client.mjs` / `render-preview.mjs` 都要从**正在运行的**
-#   DSH 里读基线，CI 上没有那份安装，跑出来的产物也不能代表任何人的桌面。
-#   所以 CI 只跑「不需要宿主也能判定对错」的检查，产物一致性仍由本机 `verify` 负责。
-#
-# 为什么 `check.mjs` 会**预期失败 1 项**：
-#   「baseline comes from the running build」断言基线必须来自 app.asar，
-#   并在 desktop profile 下比对 `report.json` 的 `baselineSource`。CI 用 npm 上的
-#   同名同版本包当基线，来源必然对不上，所以下面显式断言「恰好只红这一项」——
-#   其他任何一项红都会让 job 失败。要让 CI 全绿，得给 `check.mjs` 加一个只接受
-#   「包内容哈希与提交产物一致」的 CI 模式，那是单独一件事，别在这里顺手放宽。
+# 本机 `npm run verify` 仍严格要求基线来自桌面端 `app.asar`；CI 没有那份桌面归档，
+# 因此显式传入 `--baseline-mode=npm-ci`，仍执行全部产物、门禁、契约与新鲜度校验，
+# 要求全部检查通过（退出码 0）。
 name: verify
 
 on:
@@ -86,33 +78,10 @@ jobs:
             "@deepseek-ai/dsh-client-ui-user-questions@$DSH_PIN" \
             "@deepseek-ai/dsh-client-ui-goal@$DSH_PIN"
 
-      - name: 产物检查（基线取自 npm 同名同版本包）
+      - name: 产物检查（npm-ci 基线模式）
         env:
           DSH_UI_THEME_DIR: ${{ runner.temp }}/base/node_modules/@deepseek-ai/dsh-client-ui-theme
-        run: |
-          set -euo pipefail
-          # Actions 默认用 bash -e。只捕获 check 的退出码，先打印报告再判断失配项。
-          status=0
-          report=$(node tools/check.mjs 2>&1) || status=$?
-          printf '%s\n' "$report"
-
-          if [ "$status" -eq 0 ]; then
-            echo "::error::门禁报告全绿——说明来源断言被放宽了，请确认 check.mjs 是否被改动"
-            exit 1
-          elif [ "$status" -ne 1 ]; then
-            echo "::error::产物检查异常退出（退出码 $status）"
-            exit "$status"
-          fi
-
-          fails=$(grep -c '^ FAIL' <<< "$report" || true)
-          if [ "$fails" -ne 1 ]; then
-            echo "::error::预期只有 1 项失配（来源检查），实际 $fails 项"
-            exit 1
-          fi
-          if ! grep -Fxq " FAIL  baseline comes from the running build — DSH_UI_THEME_DIR · @$DSH_PIN" <<< "$report"; then
-            echo "::error::唯一失配项不是来源检查，见上面的输出"
-            exit 1
-          fi
+        run: node tools/check.mjs --baseline-mode=npm-ci
 
       - name: 打包清单
         run: |

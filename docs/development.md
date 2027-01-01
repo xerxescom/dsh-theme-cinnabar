@@ -67,7 +67,7 @@ ffmpeg -i tmp/harness/dark.png  -vf crop=1400:720:0:0 assets/screenshots/dark.pn
 
 | 文件 | 谁写 | 为什么签入 |
 |---|---|---|
-| `tools/tokens.json` | `palette.mjs` | 全部 168 个 token 的唯一真值，`client.js` 与报告都从它派生 |
+| `tools/tokens.json` | `palette.mjs` | 全部颜色 token（当前数量见 `tools/report.json` 的 `counts.tokens`）与四套点缀色增量的唯一真值，`client.js` 与报告都从它派生 |
 | `tools/report.json` | `palette.mjs` | 门禁明细与基线来源；`check.mjs` 逐项核对是否来自当前安装 |
 | `tools/preview.json` | `render-preview.mjs` | `tokens.json` 与 `preview.png` 的 sha256，用来判断预览图是否过期 |
 | `preview.png` | `render-preview.mjs` | README 里的配色卡，由真实 token 值绘制 |
@@ -79,7 +79,7 @@ ffmpeg -i tmp/harness/dark.png  -vf crop=1400:720:0:0 assets/screenshots/dark.pn
 
 **数量写在文档里会烂。** 所以 `docs` 不靠人肉同步两个数字，而是各放一个标记，由脚本自己核对：
 
-<!-- check-count: 110 -->
+<!-- check-count: 112 -->
 <!-- smoke-count: 64 -->
 
 `check.mjs` 断言 `check-count` 等于本次实际跑了多少项，`smoke.mjs` 断言 `smoke-count`；
@@ -260,14 +260,14 @@ node tools/check.mjs    #    红在哪一条，决定了后面走哪条支路
 
 **基线来源**
 
-桌面端把整套 DSH 打进 `resources/app.asar`（当前 0.3.0-rc.1），工具链通过 `tools/asar.mjs`
+桌面端把整套 DSH 打进 `resources/app.asar`（已验证版本见 [limitations.md](limitations.md#已验证宿主版本)），工具链通过 `tools/asar.mjs`
 直接读这份归档——**不是** npm 全局的 CLI 安装。profile 是 `desktop` 且 `DSH_INSTALL_DIR`
 指向 asar 时，基线必须来自 `desktop app.asar`，否则这一项直接红；`report.json` 里的
 `baselineSource` 也一并核对，防止用旧基线生成的报告冒充当前构建。
 
-GitHub Actions 的离线检查用锁定版本的 npm 包代替桌面归档。脚本先捕获并打印
-`check.mjs` 的结果，只有退出码为 1 且唯一失败项是该版本的基线来源时才放行。
-本机 `npm run verify` 仍要求全部通过。
+GitHub Actions 的离线检查通过显式参数 `node tools/check.mjs --baseline-mode=npm-ci`
+使用锁定版本的 npm UI 包代替桌面归档：仍严格核对版本号与全部产物、门禁、契约及新鲜度，
+期望退出码为 `0`。本机 `npm run verify` 不传该参数，仍要求基线来自 `desktop app.asar`。
 
 阅读面和高对比报告逐行核对。Node 20 和 24 重算同一颜色时，比值末位可能不同，
 因此只有 `ratio` 允许最多 `4 × Number.EPSILON` 的相对误差。对比度下限不使用容差。
@@ -379,7 +379,7 @@ GitHub Actions 的离线检查用锁定版本的 npm 包代替桌面归档。脚
 （其余为上面的产物/契约检查；总数以 `check.mjs` 的输出和本文的 `check-count` 标记为准，
 不在正文里再抄一个数字。）
 
-`node tools/smoke.mjs` 另跑 44 项运行时断言，`check.mjs` 看不到的那类问题归它：它用 Node 的
+`node tools/smoke.mjs` 另跑运行时断言（条数见上方 `smoke-count` 标记），`check.mjs` 看不到的那类问题归它：它用 Node 的
 `vm` 加载**真实的** `lib/client.js`，配一份会像 `ThemeRuntime` 一样 `adopt()` 持久化偏好的桩，
 验证 token 层装上、adopt 之后不被撤掉、开关真的能撤层和停样式表、点「深色」写的是内置偏好、
 旧 key 迁移一次，以及卸载后 `<style>` 和层都收回。启动幕布那 9 条也在里面：节点挂上、带官方

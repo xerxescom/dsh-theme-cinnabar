@@ -25,3 +25,6 @@ export const tokens = data.tokens
 
 /** The installed DSH this run describes. Read once: every contract check needs it. */
 export const baseline = readBaseline()
+
+/** Explicit CI mode allows verifying against a pinned npm UI bundle instead of desktop app.asar. */
+export const baselineMode = process.argv.includes('--baseline-mode=npm-ci') ? 'npm-ci' : 'default'

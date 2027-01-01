@@ -66,7 +66,18 @@ git log --oneline -1
 git tag --points-at HEAD              # 期望看到 v$V
 ```
 
-### 6. 发布（要 6 位码）
+### 6. 推送 tag 触发 OIDC 发布（或手动本地 2FA）
+
+优先走 [`.github/workflows/release.yml`](../.github/workflows/release.yml)（npm OIDC Trusted Publishing，无需长期 token）：
+
+```sh
+git push origin main
+git push origin "v$V"
+```
+
+也可以在 GitHub Actions 页面手动触发 `release` 工作流（`dry_run` 默认为 `true`，可先预演打包与门禁）。
+
+若临时需要从本地 CLI 发布（需账号已开启 2FA）：
 
 ```sh
 npm publish --otp=<6位码>
@@ -84,16 +95,10 @@ npm view "dsh-theme-cinnabar@$V" dist.tarball     # 要能取到 URL
 `latest` 还指着 `0.0.0-stage` 表示真实版本尚未登记，等 1–2 分钟再查；
 不要拿 `npm publish` 的输出当成功依据。
 
-### 8. push 与 CI
+### 8. CI 核验
 
-```sh
-git push origin main
-git push origin "v$V"
-```
-
-GitHub Actions 的 `verify` 会跑离线门禁。它**预期是"91/92、恰好 1 项失配"**：
-来源检查要求基线来自 `app.asar`，工作流已显式断言
-只允许这一项红。报出 2 项以上失配就是真问题。
+GitHub Actions 的 `verify` 会运行 `node tools/check.mjs --baseline-mode=npm-ci`，
+**期望全绿（退出码 0）**。若报任何失配，说明产物或契约与锁定版本不一致。
 
 ### 9. 市场条目
 
@@ -173,21 +178,21 @@ node tools/live-check.mjs
 - [ ] 描述一句话、句号结尾、能被源码核对（数字与 API 名会被逐条核）
 - [ ] 提交后 CI 只看 `dsh.bundle`、仓库年龄、分类与格式；评审会读源码，别让描述跑在实现前面
 
-### npm 发布凭据：2027 年 1 月起要改
+### npm 发布凭据：已迁移至 OIDC Trusted Publishing
 
-实测于 2026-11-26（`dsh-theme-cinnabar@0.16.0` 首发）：
+实测于 2026-11-26（`dsh-theme-cinnabar@0.16.0` 首发）并结合 2027-01 节点调整：
 
-- npm 现在**要求所有发布都带 2FA**，或使用勾了 bypass 2FA 的 granular token。
-  账号没开 2FA 时，`--otp` 传任何码都是 `E403`，提示语会误导成"码不对"。
-- **bypass-2FA 的 token 不能做治理类操作**——`npm unpublish` 会报
-  `Granular access tokens that bypass two-factor authentication may not perform this action`，
-  必须现场过一次交互式 2FA。
-- 新包首发会先挂一个 `0.0.0-stage` 空壳（340 B、无 `dsh.bundle`），真实版本晚 1–2 分钟才登记；
-  这段时间 `dist-tags.latest` 指向占位，装不上属正常。判断看 `versions` 有没有真实版本，
-  不要看 `npm publish` 的输出。这个占位**不影响市场收录**：目录索引的 6974 个版本里
-  一个 `0.0.0-stage` 都没有，生成器会过滤掉。
-- **npm 页面横幅（2026-11-26 抓取）**：绕过 2FA 的 token 正在被限制——账号更改 2026 年 8 月、
-  **直接发布 2027 年 1 月**。也就是说这个 bypass-2FA token 再过约两个月就不能用来发布了，
-  届时要么每次现场给 6 位码，要么改用 trusted publishing（OIDC，见
-  [npm 文档](https://docs.npmjs.com/trusted-publishers)）。
-- 单版本删除只有 CLI 有（`npm unpublish <pkg>@<version>`）；网页端只能整包删。
+- npm 限制绕过 2FA 的 granular token 直接发布（2027 年 1 月起生效），仓库已新增
+  [`.github/workflows/release.yml`](../.github/workflows/release.yml)，使用 Node 24（内置 npm 11+）
+  与 `permissions: id-token: write` 执行 `npm publish --provenance --access public`。
+- **一次性配置步骤（在 npmjs.com 网页端操作）**：
+  1. 打开包 `dsh-theme-cinnabar` 的 **Settings → Trusted Publisher**；
+  2. Provider 选择 **GitHub Actions**；
+  3. 填写 Organization/Owner：`xerxescom`，Repository：`dsh-theme-cinnabar`，Workflow filename：`release.yml`；
+  4. 保存后即可推 `v*` tag 自动完成校验、发布与 GitHub Release 创建（无需保存任何 `NPM_TOKEN` secret）。
+- 历史踩坑备忘：
+  - **bypass-2FA 的 token 不能做治理类操作**——`npm unpublish` 仍须现场过交互式 2FA。
+  - 新包首发会先挂一个 `0.0.0-stage` 空壳（340 B、无 `dsh.bundle`），真实版本晚 1–2 分钟才登记；
+    这段时间 `dist-tags.latest` 指向占位，装不上属正常。判断看 `versions` 有没有真实版本，
+    不要看 `npm publish` 的输出。
+  - 单版本删除只有 CLI 有（`npm unpublish <pkg>@<version>`）；网页端只能整包删。

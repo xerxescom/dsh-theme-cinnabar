@@ -1,6 +1,7 @@
 import { join } from 'node:path'
-import { ACCENTS, JSON_TREE_HOVER, JSON_TREE_ROLES, SEMANTIC_HUES, gate, generate } from '../palette.mjs'
-import { check, pkg, tokens, report, baseline, clientSource } from './context.mjs'
+import { parseColor, toOklch } from '../color.mjs'
+import { ACCENTS, JSON_TREE_HOVER, JSON_TREE_ROLES, SEMANTIC_HUES, SHIKI_ROLES, gate, generate, hueDistance } from '../palette.mjs'
+import { check, data, pkg, tokens, report, baseline, baselineMode, clientSource } from './context.mjs'
 
 // --------------------------------------------------------------------------
 // report.json describes the current tokens.json, and the gate is clean
@@ -43,11 +44,22 @@ check(
 const desktopExpected = process.env.DSH_PROFILE === 'desktop' && typeof process.env.DSH_INSTALL_DIR === 'string'
 const baselineFromDesktop = !desktopExpected || baseline.pkg.source === 'desktop app.asar'
 const sourceAgrees = report.baselineSource === undefined || report.baselineSource === baseline.pkg.source
-check(
-  'baseline comes from the running build',
-  baselineFromDesktop && sourceAgrees,
-  `${baseline.pkg.source} · @${baseline.pkg.version}${baselineFromDesktop ? '' : ' — desktop profile but not app.asar'}`,
-)
+if (baselineMode === 'npm-ci') {
+  const npmCiOk = baseline.pkg.source === 'DSH_UI_THEME_DIR' && !reportStale
+  check(
+    'baseline comes from the running build',
+    npmCiOk,
+    npmCiOk
+      ? `npm-ci · @${baseline.pkg.version}`
+      : `npm-ci expected DSH_UI_THEME_DIR matching ${report.generatedFrom}, got ${baseline.pkg.source} · @${baseline.pkg.version}`,
+  )
+} else {
+  check(
+    'baseline comes from the running build',
+    baselineFromDesktop && sourceAgrees,
+    `${baseline.pkg.source} · @${baseline.pkg.version}${baselineFromDesktop ? '' : ' — desktop profile but not app.asar'}`,
+  )
+}
 
 check(
   'report gate is clean',
@@ -116,4 +128,36 @@ check(
     : missingEmbeddedAccents.length === 0
       ? expectedAccents.join(', ')
       : `missing: ${missingEmbeddedAccents.join(', ')}`,
+)
+
+// High-chroma syntax colours (Shiki + JSON tree) must stay visually distinct
+// from every chromatic accent preset so links do not blend into code tokens.
+const syntaxRoleSpecs = [
+  ...Object.entries(SHIKI_ROLES).filter(([name]) => name !== '--shiki-token-link'),
+  ...Object.entries(JSON_TREE_ROLES),
+].filter(([, spec]) => spec.chroma >= 0.7)
+const hueCollisions = []
+for (const [id, preset] of Object.entries(ACCENTS)) {
+  if (preset.minChroma < 0.05) continue
+  const merged = { ...tokens, ...(data.accents?.[id]?.tokens ?? {}) }
+  for (const mode of ['light', 'dark']) {
+    const accentHex = merged['--dsw-alias-state-business-primary']?.[mode]
+    const accentRgba = accentHex ? parseColor(accentHex) : null
+    if (!accentRgba) continue
+    const accentHue = toOklch(accentRgba).h
+    for (const [name] of syntaxRoleSpecs) {
+      const hex = merged[name]?.[mode]
+      const rgba = hex ? parseColor(hex) : null
+      if (!rgba) continue
+      const dist = hueDistance(toOklch(rgba).h, accentHue)
+      if (dist < 20) hueCollisions.push(`${id}/${mode}/${name}=${dist.toFixed(1)}°`)
+    }
+  }
+}
+check(
+  'accent presets avoid syntax hue collisions',
+  hueCollisions.length === 0,
+  hueCollisions.length === 0
+    ? `${Object.values(ACCENTS).filter((p) => p.minChroma >= 0.05).length} chromatic accents × ${syntaxRoleSpecs.length} syntax roles ≥ 20°`
+    : hueCollisions.slice(0, 6).join(', '),
 )
