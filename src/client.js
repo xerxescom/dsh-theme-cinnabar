@@ -37,6 +37,22 @@ window.__ModuleLoader__.load({
 		const PAPER_KEY = "dsh-theme-cinnabar:paper";
 		const ROUND_KEY = "dsh-theme-cinnabar:round";
 		const GLASS_KEY = "dsh-theme-cinnabar:glass";
+		/** Optional per-scheme accent & glass memory (light/dark decoupled). */
+		const PER_SCHEME_KEY = "dsh-theme-cinnabar:per-scheme";
+		const SCHEME_PREFS_KEY = "dsh-theme-cinnabar:scheme-prefs";
+		/** Body attributes driving the single static stylesheet (no full CSS rewrites). */
+		const ATTR_ACCENT = "data-cinnabar-accent";
+		const ATTR_PAPER = "data-cinnabar-paper";
+		const ATTR_ROUND = "data-cinnabar-round";
+		const ATTR_GLASS = "data-cinnabar-glass";
+		const GLASS_MODES = ["off", "standard", "crystal"];
+		/** One-click scene presets orthogonal to the chosen accent. */
+		const PRESETS = {
+			study: { glass: "standard", paper: true, round: true },
+			reading: { glass: "off", paper: true, round: false },
+			crystal: { glass: "crystal", paper: true, round: true },
+		};
+		const PRESET_ORDER = ["study", "reading", "crystal"];
 		/** Curtain runtime is 1080ms of mark + 420ms of lift; the fallback only exists for a throttled tab. */
 		const BOOT_FALLBACK_MS = 2600;
 		const BOOT_CLASS = "cinnabar-boot";
@@ -157,9 +173,8 @@ window.__ModuleLoader__.load({
 
 		/** Multi-accent presets sharing the warm paper / warm ink neutral ladder. */
 		const ACCENT_PRESETS = __ACCENT_PRESETS__;
+		const ACCENT_VARIABLES_CSS = __ACCENT_VARIABLES_CSS__;
 		const ACCENT_ORDER = Object.keys(ACCENT_PRESETS);
-
-		const PAPER_OFF_CSS = "\nbody [data-conversation-scroll], body [data-composer-seat] [data-composer-dock] { background-image: none; }\n";
 
 		function buildPalette(accentId) {
 			const preset = ACCENT_PRESETS[accentId];
@@ -201,6 +216,20 @@ window.__ModuleLoader__.load({
 				"glass.standard": "润泽",
 				"glass.crystal": "晶透",
 				"glass.aria": "液态玻璃：{mode}",
+				"presets.label": "场景预设",
+				"presets.groupAria": "选择场景预设",
+				"preset.study": "文房标准",
+				"preset.reading": "纯粹阅读",
+				"preset.crystal": "晶透光影",
+				"preset.aria": "场景预设：{name}",
+				"perScheme.title": "浅深独立配色",
+				"perScheme.aria": "启用浅深独立配色",
+				"perScheme.on": "浅色与深色分别记住点缀色与液态玻璃",
+				"perScheme.off": "关闭，浅色与深色共用同一套点缀色与玻璃",
+				"shortcut.toggle": "开关朱砂主题",
+				"shortcut.cycleAccent": "切换墨韵点缀色",
+				"shortcut.cycleGlass": "切换液态玻璃档位",
+				"shortcut.toggleRound": "开关回合版框",
 				"summary": "宣纸暖白与暖墨主题：四套墨韵点缀色、液态玻璃、纸纹与回合版框均可独立开关。",
 			},
 			en: {
@@ -234,6 +263,20 @@ window.__ModuleLoader__.load({
 				"glass.standard": "Soft",
 				"glass.crystal": "Crystal",
 				"glass.aria": "Liquid glass: {mode}",
+				"presets.label": "Presets",
+				"presets.groupAria": "Choose a scene preset",
+				"preset.study": "Classic Study",
+				"preset.reading": "Pure Reading",
+				"preset.crystal": "Crystal Glass",
+				"preset.aria": "Preset: {name}",
+				"perScheme.title": "Per-scheme palette",
+				"perScheme.aria": "Enable per-scheme palette",
+				"perScheme.on": "Remember accent and glass separately for light and dark",
+				"perScheme.off": "Off, share one accent and glass mode across schemes",
+				"shortcut.toggle": "Toggle Cinnabar theme",
+				"shortcut.cycleAccent": "Cycle Cinnabar accent",
+				"shortcut.cycleGlass": "Cycle liquid glass intensity",
+				"shortcut.toggleRound": "Toggle round frames",
 				"summary": "Warm paper-and-ink theme with 4 stationery accents, liquid glass, paper grain, and round frames.",
 			},
 		};
@@ -405,6 +448,59 @@ window.__ModuleLoader__.load({
 			};
 		}
 
+		function readPerScheme() {
+			try {
+				return globalThis.localStorage?.getItem(PER_SCHEME_KEY) === "true";
+			} catch {
+				return false;
+			}
+		}
+
+		function writePerScheme(on) {
+			try {
+				globalThis.localStorage?.setItem(PER_SCHEME_KEY, on ? "true" : "false");
+			} catch {
+				/* session only */
+			}
+		}
+
+		function sanitizeSchemeEntry(entry, fallback) {
+			const accent = entry && ACCENT_PRESETS[entry.accent] ? entry.accent : fallback.accent;
+			const glass = entry && GLASS_MODES.indexOf(entry.glass) !== -1 ? entry.glass : fallback.glass;
+			return { accent, glass };
+		}
+
+		function readSchemePrefs(fallback) {
+			try {
+				const raw = globalThis.localStorage?.getItem(SCHEME_PREFS_KEY);
+				if (!raw) return null;
+				const parsed = JSON.parse(raw);
+				if (!parsed || typeof parsed !== "object") return null;
+				return {
+					light: sanitizeSchemeEntry(parsed.light, fallback),
+					dark: sanitizeSchemeEntry(parsed.dark, fallback),
+				};
+			} catch {
+				return null;
+			}
+		}
+
+		function writeSchemePrefs(prefs) {
+			try {
+				globalThis.localStorage?.setItem(SCHEME_PREFS_KEY, JSON.stringify(prefs));
+			} catch {
+				/* session only */
+			}
+		}
+
+		function activePresetId(layers) {
+			for (const id of PRESET_ORDER) {
+				const p = PRESETS[id];
+				if (layers.glass === p.glass && layers.paper === p.paper && layers.round === p.round) return id;
+			}
+			return null;
+		}
+
 
 		/**
 		 * Carry the old package's state over, once. Its on/off switch moves to
@@ -486,6 +582,14 @@ window.__ModuleLoader__.load({
 			return preference === "light" || preference === "dark" ? preference : "system";
 		}
 
+		/** The effective light/dark scheme currently painted (resolving "system"). */
+		function resolveActiveScheme(ctx) {
+			const pref = readPreference(ctx);
+			if (pref === "light" || pref === "dark") return pref;
+			if (globalThis.document?.body?.hasAttribute?.("data-ds-dark-theme")) return "dark";
+			return globalThis.matchMedia?.("(prefers-color-scheme: dark)")?.matches === true ? "dark" : "light";
+		}
+
 		/**
 		 * Choose the colour scheme. This writes DSH's own preference: the settings
 		 * document persists it, the Appearance row above shows it, and the palette
@@ -524,6 +628,8 @@ window.__ModuleLoader__.load({
 				const motion = state.motion;
 				const accent = state.accent;
 				const layers = state.layers;
+				const perScheme = state.perScheme;
+				const presetId = activePresetId(layers);
 				const label = accentName(accent);
 				return h("div", { style: props.framed ? FRAMED_ROW_STYLE : ROW_STYLE },
 					h("div", { style: SECTION_FIRST_STYLE },
@@ -559,6 +665,25 @@ window.__ModuleLoader__.load({
 								},
 								schemeLabel(accent, id),
 							)),
+						),
+					),
+					// One-click scene presets (orthogonal to accent colour).
+					on && h("div", { style: SECTION_ROW_STYLE },
+						h("div", { style: SUBTITLE_STYLE }, t("presets.label")),
+						h("div", { role: "radiogroup", "aria-label": t("presets.groupAria"), style: ACCENT_GROUP_STYLE },
+							PRESET_ORDER.map((id) => {
+								const name = t("preset." + id);
+								const active = presetId === id;
+								return h("button", {
+									key: id,
+									type: "button",
+									role: "radio",
+									"aria-checked": active,
+									"aria-label": t("preset.aria", { name }),
+									onClick: () => props.applyPreset(id),
+									style: chipStyle(active),
+								}, name);
+							}),
 						),
 					),
 					// Accent presets (墨韵系列): same warm paper / ink base, different accent.
@@ -621,6 +746,20 @@ window.__ModuleLoader__.load({
 							}, text)),
 						),
 					),
+					on && h("div", { style: SECTION_ROW_STYLE },
+						h("div", null,
+							h("div", { style: SUBTITLE_STYLE }, t("perScheme.title")),
+							h("div", { style: HINT_STYLE }, perScheme ? t("perScheme.on") : t("perScheme.off")),
+						),
+						h("button", {
+							type: "button",
+							role: "switch",
+							"aria-checked": perScheme,
+							"aria-label": t("perScheme.aria"),
+							onClick: () => props.setPerScheme(!perScheme),
+							style: switchStyle(perScheme),
+						}, h("span", { style: knobStyle(perScheme) })),
+					),
 					on && h("div", { style: SECTION_LAST_STYLE },
 						h("div", null,
 							h("div", { style: SUBTITLE_STYLE }, t("motion.title")),
@@ -639,19 +778,45 @@ window.__ModuleLoader__.load({
 			}
 
 			// One store for the row: whether the theme is on, the live preference,
-			// the accent preset, the entrance switch, and optional layer toggles.
+			// the accent preset, the entrance switch, per-scheme memory, and layer toggles.
 			let enabled = readEnabled();
 			let motion = readMotion();
 			let accent = currentAccent;
 			let layers = Object.assign({}, currentLayers);
+			let perScheme = readPerScheme();
+			let schemePrefs = readSchemePrefs({ accent, glass: layers.glass });
+			let lastScheme = resolveActiveScheme(ctx);
 			const listeners = new Set();
 			const notify = () => {
 				for (const fn of listeners) fn();
 			};
 
+			const applySchemeEntry = (schemeKey) => {
+				if (!schemePrefs || !schemePrefs[schemeKey]) return;
+				const entry = sanitizeSchemeEntry(schemePrefs[schemeKey], { accent, glass: layers.glass });
+				const accentChanged = entry.accent !== accent;
+				const glassChanged = entry.glass !== layers.glass;
+				if (!accentChanged && !glassChanged) return;
+				accent = entry.accent;
+				currentAccent = accent;
+				writeAccent(accent);
+				if (enabled && accentChanged) applyPalette(ctx, true, accent);
+				layers = Object.assign({}, layers, { glass: entry.glass });
+				currentLayers = Object.assign({}, layers);
+				writeGlassMode(entry.glass);
+				syncBodyAttrs(enabled, accent, layers);
+			};
+
 			// Re-render when the scheme changes anywhere: the chips mirror DSH's own
-			// preference, so the Appearance row above moves them too.
-			if (typeof ctx.on === "function") ctx.effect(() => ctx.on("theme/change", notify), SOURCE + ": row subscription");
+			// preference, so the Appearance row above moves them too. When per-scheme
+			// mode is enabled, also restore that scheme's saved accent and glass mode.
+			const onThemeChange = () => {
+				const nextScheme = resolveActiveScheme(ctx);
+				if (perScheme && nextScheme !== lastScheme) applySchemeEntry(nextScheme);
+				lastScheme = nextScheme;
+				notify();
+			};
+			if (typeof ctx.on === "function") ctx.effect(() => ctx.on("theme/change", onThemeChange), SOURCE + ": row subscription");
 			step("register locale", () => installLocale(ctx, notify));
 
 			const useStore = (selector) => {
@@ -660,15 +825,18 @@ window.__ModuleLoader__.load({
 					listeners.add(force);
 					return () => listeners.delete(force);
 				}, []);
-				return selector({ enabled, preference: readPreference(ctx), motion, accent, layers });
+				return selector({ enabled, preference: readPreference(ctx), motion, accent, layers, perScheme });
 			};
 
 			const setEnabled = (next) => {
 				if (next === enabled) return;
-				enabled = next;
-				writeEnabled(next);
-				applyPalette(ctx, next, accent);
-				setStyleEnabled(next);
+				withThemeFade(() => {
+					enabled = next;
+					writeEnabled(next);
+					applyPalette(ctx, next, accent);
+					setStyleEnabled(next);
+					syncBodyAttrs(next, accent, layers);
+				});
 				notify();
 			};
 
@@ -676,11 +844,22 @@ window.__ModuleLoader__.load({
 
 			const setAccent = (next) => {
 				if (!ACCENT_PRESETS[next] || next === accent) return;
-				accent = next;
-				writeAccent(next);
-				if (enabled) applyPalette(ctx, true, next);
-				else currentAccent = next;
-				syncStyleLayer();
+				withThemeFade(() => {
+					accent = next;
+					writeAccent(next);
+					if (perScheme) {
+						const key = resolveActiveScheme(ctx);
+						schemePrefs = Object.assign({}, schemePrefs || {
+							light: { accent: currentAccent, glass: layers.glass },
+							dark: { accent: currentAccent, glass: layers.glass },
+						});
+						schemePrefs[key] = { accent: next, glass: layers.glass };
+						writeSchemePrefs(schemePrefs);
+					}
+					if (enabled) applyPalette(ctx, true, next);
+					else currentAccent = next;
+					syncBodyAttrs(enabled, next, layers);
+				});
 				notify();
 			};
 
@@ -689,12 +868,72 @@ window.__ModuleLoader__.load({
 					? (next === "off" || next === "crystal" ? next : "standard")
 					: Boolean(next);
 				if (layers[key] === value) return;
-				layers = Object.assign({}, layers, { [key]: value });
-				currentLayers = Object.assign({}, layers);
-				if (key === "paper") writeFlag(PAPER_KEY, value);
-				else if (key === "round") writeFlag(ROUND_KEY, value);
-				else if (key === "glass") writeGlassMode(value);
-				syncStyleLayer();
+				withThemeFade(() => {
+					layers = Object.assign({}, layers, { [key]: value });
+					currentLayers = Object.assign({}, layers);
+					if (key === "paper") writeFlag(PAPER_KEY, value);
+					else if (key === "round") writeFlag(ROUND_KEY, value);
+					else if (key === "glass") {
+						writeGlassMode(value);
+						if (perScheme) {
+							const schemeKey = resolveActiveScheme(ctx);
+							schemePrefs = Object.assign({}, schemePrefs || {
+								light: { accent, glass: value },
+								dark: { accent, glass: value },
+							});
+							schemePrefs[schemeKey] = { accent, glass: value };
+							writeSchemePrefs(schemePrefs);
+						}
+					}
+					syncBodyAttrs(enabled, accent, layers);
+				});
+				notify();
+			};
+
+			const applyPreset = (presetId) => {
+				const preset = PRESETS[presetId];
+				if (!preset) return;
+				if (layers.glass === preset.glass && layers.paper === preset.paper && layers.round === preset.round) return;
+				withThemeFade(() => {
+					layers = Object.assign({}, layers, {
+						glass: preset.glass,
+						paper: preset.paper,
+						round: preset.round,
+					});
+					currentLayers = Object.assign({}, layers);
+					writeGlassMode(preset.glass);
+					writeFlag(PAPER_KEY, preset.paper);
+					writeFlag(ROUND_KEY, preset.round);
+					if (perScheme) {
+						const schemeKey = resolveActiveScheme(ctx);
+						schemePrefs = Object.assign({}, schemePrefs || {
+							light: { accent, glass: preset.glass },
+							dark: { accent, glass: preset.glass },
+						});
+						schemePrefs[schemeKey] = { accent, glass: preset.glass };
+						writeSchemePrefs(schemePrefs);
+					}
+					syncBodyAttrs(enabled, accent, layers);
+				});
+				notify();
+			};
+
+			const setPerScheme = (next) => {
+				const flag = Boolean(next);
+				if (flag === perScheme) return;
+				perScheme = flag;
+				writePerScheme(flag);
+				if (flag) {
+					if (!schemePrefs) {
+						schemePrefs = {
+							light: { accent, glass: layers.glass },
+							dark: { accent, glass: layers.glass },
+						};
+						writeSchemePrefs(schemePrefs);
+					}
+					lastScheme = resolveActiveScheme(ctx);
+					applySchemeEntry(lastScheme);
+				}
 				notify();
 			};
 
@@ -708,18 +947,31 @@ window.__ModuleLoader__.load({
 				notify();
 			};
 
+			step("register shortcuts", () => installShortcuts(ctx, {
+				toggleEnabled: () => setEnabled(!enabled),
+				cycleAccent: () => {
+					const idx = ACCENT_ORDER.indexOf(accent);
+					setAccent(ACCENT_ORDER[(idx + 1) % ACCENT_ORDER.length]);
+				},
+				cycleGlass: () => {
+					const idx = GLASS_MODES.indexOf(layers.glass);
+					setLayer("glass", GLASS_MODES[(idx + 1) % GLASS_MODES.length]);
+				},
+				toggleRound: () => setLayer("round", !layers.round),
+			}));
+
 			ctx.slots.inject("settings.general.item", () => ctx.slots.register({
 				name: "settings.general.item",
 				id: "cinnabar-theme",
 				// 13 sits between font-size (11) and transcript-view (12)... which is taken;
 				// 13 keeps us next to the other appearance rows without colliding.
 				order: 13,
-				inject: () => ({ useStore, setEnabled, setScheme, setAccent, setLayer, setMotion }),
+				inject: () => ({ useStore, setEnabled, setScheme, setAccent, setLayer, applyPreset, setPerScheme, setMotion }),
 			}, CinnabarRow));
 
 			function CinnabarBundleConfig(props) {
 				if (props && props.view === "summary") return t("summary");
-				return h(CinnabarRow, { framed: true, useStore, setEnabled, setScheme, setAccent, setLayer, setMotion });
+				return h(CinnabarRow, { framed: true, useStore, setEnabled, setScheme, setAccent, setLayer, applyPreset, setPerScheme, setMotion });
 			}
 
 			ctx.slots.inject("plugins.bundle.config", () => ctx.slots.register({
@@ -861,24 +1113,61 @@ window.__ModuleLoader__.load({
 		/** The one <style> this plugin owns; disabled (not removed) while the theme is off. */
 		let styleElement = null;
 
-		const ALL_LAYERS_CSS = MOTION_VARIABLES + MOTION_CSS + GLASS_CSS + RUNNING_CSS + PROSE_VARIABLES + PROSE_CSS + IDENTITY_CSS + STAMP_CSS + CODEBLOCK_CSS + PAPER_VARIABLES + PAPER_CSS + DETAILS_CSS + ACCESS_VARIABLES + ACCESS_CSS + TOC_CSS + HERO_CSS + ROUND_CSS + TOOLROW_CSS + WORKBENCH_CSS;
+		const ALL_LAYERS_CSS = MOTION_VARIABLES + MOTION_CSS + GLASS_CSS + RUNNING_CSS + PROSE_VARIABLES + PROSE_CSS + IDENTITY_CSS + STAMP_CSS + CODEBLOCK_CSS + PAPER_VARIABLES + PAPER_CSS + DETAILS_CSS + ACCESS_VARIABLES + ACCESS_CSS + TOC_CSS + HERO_CSS + ROUND_CSS + TOOLROW_CSS + WORKBENCH_CSS + GLASS_CRYSTAL_CSS + ACCENT_VARIABLES_CSS;
 
-		function buildStyleText(accentId, layers) {
-			const glassCssText = layers.glass === "crystal"
-				? GLASS_CRYSTAL_CSS
-				: layers.glass === "off"
-					? ""
-					: GLASS_CSS;
-			const base = layers.glass === "standard" && layers.round
-				? ALL_LAYERS_CSS
-				: MOTION_VARIABLES + MOTION_CSS + glassCssText + RUNNING_CSS + PROSE_VARIABLES + PROSE_CSS + IDENTITY_CSS + STAMP_CSS + CODEBLOCK_CSS + PAPER_VARIABLES + PAPER_CSS + DETAILS_CSS + ACCESS_VARIABLES + ACCESS_CSS + TOC_CSS + HERO_CSS + (layers.round ? ROUND_CSS : "") + TOOLROW_CSS + WORKBENCH_CSS;
-			const paperOff = layers.paper ? "" : PAPER_OFF_CSS;
-			const accentVars = ACCENT_PRESETS[accentId]?.variablesCss || "";
-			return base + paperOff + (accentVars ? "\n" + accentVars : "");
+		function clearBodyAttrs() {
+			const body = globalThis.document?.body;
+			if (!body || typeof body.removeAttribute !== "function") return;
+			body.removeAttribute(ATTR_ACCENT);
+			body.removeAttribute(ATTR_PAPER);
+			body.removeAttribute(ATTR_ROUND);
+			body.removeAttribute(ATTR_GLASS);
 		}
 
-		function syncStyleLayer() {
-			if (styleElement !== null) styleElement.textContent = buildStyleText(currentAccent, currentLayers);
+		function syncBodyAttrs(enabled, accentId, layers) {
+			const body = globalThis.document?.body;
+			if (!body || typeof body.setAttribute !== "function" || typeof body.removeAttribute !== "function") return;
+			if (!enabled) {
+				clearBodyAttrs();
+				return;
+			}
+			if (accentId && accentId !== "cinnabar" && ACCENT_PRESETS[accentId]) body.setAttribute(ATTR_ACCENT, accentId);
+			else body.removeAttribute(ATTR_ACCENT);
+			if (layers.paper) body.removeAttribute(ATTR_PAPER);
+			else body.setAttribute(ATTR_PAPER, "off");
+			if (layers.round) body.removeAttribute(ATTR_ROUND);
+			else body.setAttribute(ATTR_ROUND, "off");
+			if (layers.glass === "crystal" || layers.glass === "off") body.setAttribute(ATTR_GLASS, layers.glass);
+			else body.removeAttribute(ATTR_GLASS);
+		}
+
+		function installShortcuts(ctx, actions) {
+			const commands = [
+				{ id: "cinnabar.toggle", label: () => t("shortcut.toggle"), aliases: ["cinnabar", "theme", "toggle"], run: actions.toggleEnabled },
+				{ id: "cinnabar.cycleAccent", label: () => t("shortcut.cycleAccent"), aliases: ["cinnabar", "accent", "color"], run: actions.cycleAccent },
+				{ id: "cinnabar.cycleGlass", label: () => t("shortcut.cycleGlass"), aliases: ["cinnabar", "glass", "liquid"], run: actions.cycleGlass },
+				{ id: "cinnabar.toggleRound", label: () => t("shortcut.toggleRound"), aliases: ["cinnabar", "round", "frame"], run: actions.toggleRound },
+			];
+			const attach = (scope, shortcuts) => {
+				for (const cmd of commands) {
+					scope.effect(() => shortcuts.register({
+						id: cmd.id,
+						label: cmd.label,
+						aliases: cmd.aliases,
+						defaults: {},
+						regions: ["page", "editable", "terminal"],
+						modals: [],
+						resolve: () => ({ status: "handled", run: cmd.run }),
+					}), SOURCE + ": shortcut " + cmd.id);
+				}
+			};
+			if (typeof ctx.inject === "function") {
+				ctx.inject(["shortcuts"], (scope) => {
+					if (scope.shortcuts && typeof scope.shortcuts.register === "function") attach(scope, scope.shortcuts);
+				});
+			} else if (ctx.shortcuts && typeof ctx.shortcuts.register === "function") {
+				attach(ctx, ctx.shortcuts);
+			}
 		}
 
 		function setStyleEnabled(on) {
@@ -887,19 +1176,23 @@ window.__ModuleLoader__.load({
 
 		function applyStyleLayer(ctx) {
 			if (typeof document === "undefined") return;
-			// One stylesheet for all decorative layers: they share the same <style>
-			// so a single cleanup path retracts all of them.
+			// One static stylesheet for all decorative layers: mounted once and
+			// switched purely via body data-cinnabar-* attributes so toggles never
+			// rewrite or re-parse the sheet.
+			const enabled = readEnabled();
 			const style = document.createElement("style");
 			style.dataset.plugin = SOURCE;
-			style.textContent = buildStyleText(currentAccent, currentLayers);
-			style.disabled = !readEnabled();
+			style.textContent = ALL_LAYERS_CSS;
+			style.disabled = !enabled;
 			document.head.appendChild(style);
 			styleElement = style;
+			syncBodyAttrs(enabled, currentAccent, currentLayers);
 
 			// ctx.effect runs its body now and disposes what it returns, so the cleanup
 			// has to be the returned function. Written as a bare body it removed the
 			// stylesheet the instant it was appended.
 			ctx.effect(() => () => {
+				clearBodyAttrs();
 				style.remove();
 				styleElement = null;
 			}, SOURCE + ": style layer");
@@ -1203,6 +1496,14 @@ window.__ModuleLoader__.load({
 			step("adopt legacy choice", () => adoptLegacyChoice(ctx));
 			currentAccent = readAccent();
 			currentLayers = readLayerPrefs();
+			if (readPerScheme()) {
+				const saved = readSchemePrefs({ accent: currentAccent, glass: currentLayers.glass });
+				const active = saved?.[resolveActiveScheme(ctx)];
+				if (active) {
+					currentAccent = active.accent;
+					currentLayers = Object.assign({}, currentLayers, { glass: active.glass });
+				}
+			}
 			// Install synchronously so the first frame already has the palette; the
 			// effect owns the teardown only.
 			step("palette layer", () => {

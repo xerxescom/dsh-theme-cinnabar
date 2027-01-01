@@ -77,13 +77,14 @@ const rows = (mode) => {
 }
 
 const accentPresets = {}
+const accentVariableBlocks = []
 for (const [id, entry] of Object.entries(accentsData)) {
   const rep = accentsReport[id]
   if (id === 'cinnabar' || !rep) {
     accentPresets[id] = { id: entry.id, name: entry.name, swatch: entry.swatch, tokens: entry.tokens ?? {}, variablesCss: '' }
     continue
   }
-  const variablesCss = [
+  const rawVariablesCss = [
     motionVariables({
       selection: rep.motion.selection,
       selectionText: rep.motion.selectionText,
@@ -92,8 +93,13 @@ for (const [id, entry] of Object.entries(accentsData)) {
     proseVariables(rep.prose),
     accessVariables(rep.access),
   ].join('\n\n')
-  accentPresets[id] = { id: entry.id, name: entry.name, swatch: entry.swatch, tokens: entry.tokens ?? {}, variablesCss }
+  const scopedVariablesCss = rawVariablesCss
+    .replace(/^body \{/gm, `body[data-cinnabar-accent="${id}"] {`)
+    .replace(/^body\[data-ds-dark-theme\] \{/gm, `body[data-ds-dark-theme][data-cinnabar-accent="${id}"] {`)
+  accentVariableBlocks.push(scopedVariablesCss)
+  accentPresets[id] = { id: entry.id, name: entry.name, swatch: entry.swatch, tokens: entry.tokens ?? {}, variablesCss: scopedVariablesCss }
 }
+const accentVariablesCss = accentVariableBlocks.join('\n\n')
 
 const values = {
   __PACKAGE_ID__: q(pkg.name),
@@ -103,6 +109,7 @@ const values = {
   __PALETTE_LIGHT__: rows('light'),
   __PALETTE_DARK__: rows('dark'),
   __ACCENT_PRESETS__: q(accentPresets),
+  __ACCENT_VARIABLES_CSS__: q(accentVariablesCss),
   __MOTION_VARIABLES__: q(
     motionVariables({
       selection: report.motion.selection,

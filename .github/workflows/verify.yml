@@ -62,21 +62,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/base"
           cd "$RUNNER_TEMP/base"
           npm init -y >/dev/null
-          npm i --no-audit --no-fund \
-            "@deepseek-ai/dsh-client-ui-theme@$DSH_PIN" \
-            "@deepseek-ai/dsh-client-ui-chat@$DSH_PIN" \
-            "@deepseek-ai/dsh-client-ui-workspace@$DSH_PIN" \
-            "@deepseek-ai/dsh-client-ui-conversation@$DSH_PIN" \
-            "@deepseek-ai/dsh-client-ui-tool@$DSH_PIN" \
-            "@deepseek-ai/dsh-client-ui-primitives@$DSH_PIN" \
-            "@deepseek-ai/dsh-client-ui-session-status@$DSH_PIN" \
-            "@deepseek-ai/dsh-client-ui-plugin-manager@$DSH_PIN" \
-            "@deepseek-ai/dsh-client-ui-dockkit@$DSH_PIN" \
-            "@deepseek-ai/dsh-client-ui-session-panel@$DSH_PIN" \
-            "@deepseek-ai/dsh-client-ui-settings-general@$DSH_PIN" \
-            "@deepseek-ai/dsh-client-ui-approval@$DSH_PIN" \
-            "@deepseek-ai/dsh-client-ui-user-questions@$DSH_PIN" \
-            "@deepseek-ai/dsh-client-ui-goal@$DSH_PIN"
+          packages=$(node "$GITHUB_WORKSPACE/tools/host-drift.mjs" --packages | sed "s/.*/@deepseek-ai\/&@${DSH_PIN}/")
+          # shellcheck disable=SC2086
+          npm i --no-audit --no-fund $packages
 
       - name: 产物检查（npm-ci 基线模式）
         env:

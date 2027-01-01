@@ -101,6 +101,12 @@ const createDocument = (rows = []) => {
     setAttribute(name, value) {
       this.attributes.set(name, value)
     },
+    getAttribute(name) {
+      return this.attributes.get(name) ?? null
+    },
+    hasAttribute(name) {
+      return this.attributes.has(name)
+    },
     removeAttribute(name) {
       this.attributes.delete(name)
     },
@@ -185,7 +191,7 @@ const react = {
   },
 }
 
-const createContext = (theme, { locale, sessionStatus, sessions } = {}) => {
+const createContext = (theme, { locale, sessionStatus, sessions, shortcuts } = {}) => {
   const effects = []
   const localeListeners = new Set()
   let registration = null
@@ -195,6 +201,7 @@ const createContext = (theme, { locale, sessionStatus, sessions } = {}) => {
     theme,
     ...(locale ? { locale } : {}),
     ...(sessions ? { sessions } : {}),
+    ...(shortcuts ? { shortcuts } : {}),
     ...(sessionStatus ? { uiSession: { sessionStatus } } : {}),
     on(event, fn) {
       if (event === 'theme/change') return theme.listen(fn)
@@ -216,6 +223,7 @@ const createContext = (theme, { locale, sessionStatus, sessions } = {}) => {
     },
     inject(deps, callback) {
       if (deps.includes('locale') && locale) callback(ctx)
+      if (deps.includes('shortcuts') && shortcuts) callback(ctx)
       if (deps.includes('uiSession:sessionStatus') && sessionStatus) callback(ctx)
     },
     slots: {
@@ -238,7 +246,7 @@ const createContext = (theme, { locale, sessionStatus, sessions } = {}) => {
   }
 }
 
-const mount = ({ storage = {}, theme = createTheme(), viewTransition, reducedMotion = false, rows = [], locale, sessionStatus, sessions } = {}) => {
+const mount = ({ storage = {}, theme = createTheme(), viewTransition, reducedMotion = false, rows = [], locale, sessionStatus, sessions, shortcuts } = {}) => {
   const document = createDocument(rows)
   if (viewTransition) document.startViewTransition = viewTransition
   const setThemeBefore = Object.getOwnPropertyDescriptor(theme, 'setTheme')
@@ -270,7 +278,7 @@ const mount = ({ storage = {}, theme = createTheme(), viewTransition, reducedMot
   runInNewContext(CLIENT, sandbox, { filename: 'lib/client.js' })
   if (entry === null) throw new Error('lib/client.js never called __ModuleLoader__.load')
   const exported = entry.factory((name) => (name === 'react' ? react : {}))
-  const context = createContext(theme, { locale, sessionStatus, sessions })
+  const context = createContext(theme, { locale, sessionStatus, sessions, shortcuts })
   exported.apply(context.ctx)
   return { exported, theme, localStorage, document, setThemeBefore, ...context }
 }
@@ -455,6 +463,7 @@ verify(
 // 3c. Accent presets and independent layer toggles
 // --------------------------------------------------------------------------
 
+const initialStyleText = freshStyle.textContent
 const expectedIndigo = data.accents?.indigo?.tokens?.['--dsw-alias-state-business-primary']?.light
 const expectedPine = data.accents?.pine?.tokens?.['--dsw-alias-state-business-primary']?.light
 press(fresh, (node) => node.props?.['aria-label'] === '点缀色：靛青')
@@ -466,8 +475,11 @@ verify(
 )
 verify(
   'switching accent persists and updates derived vars',
-  fresh.localStorage.getItem('dsh-theme-cinnabar:accent') === 'indigo' && freshStyle.textContent.includes(expectedIndigo),
-  `accent=${fresh.localStorage.getItem('dsh-theme-cinnabar:accent')}`,
+  fresh.localStorage.getItem('dsh-theme-cinnabar:accent') === 'indigo'
+    && fresh.document.body.getAttribute('data-cinnabar-accent') === 'indigo'
+    && freshStyle.textContent.includes('[data-cinnabar-accent="indigo"]')
+    && freshStyle.textContent.includes(expectedIndigo),
+  `accent=${fresh.localStorage.getItem('dsh-theme-cinnabar:accent')}, attr=${fresh.document.body.getAttribute('data-cinnabar-accent')}`,
 )
 const expectedIndigoSel = data.accents?.indigo?.tokens?.['--dsw-alias-bg-document-selection']?.light
 verify(
@@ -480,50 +492,110 @@ const pineBoot = mount({ storage: { 'dsh-theme-cinnabar:accent': 'pine' } })
 const pineLayer = pineBoot.theme.layers.get('dsh-theme-cinnabar')
 verify(
   'stored accent preset loads on boot',
-  expectedPine !== undefined && pineLayer?.tokens['--dsw-alias-state-business-primary']?.light === expectedPine,
+  expectedPine !== undefined
+    && pineLayer?.tokens['--dsw-alias-state-business-primary']?.light === expectedPine
+    && pineBoot.document.body.getAttribute('data-cinnabar-accent') === 'pine',
   `primary=${pineLayer?.tokens['--dsw-alias-state-business-primary']?.light}`,
 )
 
 press(fresh, (node) => node.props?.['aria-label'] === '启用纸纹')
 verify(
   'paper toggle off disables grain and persists',
-  fresh.localStorage.getItem('dsh-theme-cinnabar:paper') === 'false' && freshStyle.textContent.includes('background-image: none;'),
-  `paper=${fresh.localStorage.getItem('dsh-theme-cinnabar:paper')}`,
+  fresh.localStorage.getItem('dsh-theme-cinnabar:paper') === 'false'
+    && fresh.document.body.getAttribute('data-cinnabar-paper') === 'off'
+    && freshStyle.textContent.includes('body[data-cinnabar-paper="off"] [data-conversation-scroll]'),
+  `paper=${fresh.localStorage.getItem('dsh-theme-cinnabar:paper')}, attr=${fresh.document.body.getAttribute('data-cinnabar-paper')}`,
 )
 press(fresh, (node) => node.props?.['aria-label'] === '启用回合版框')
 verify(
   'round toggle off strips round-frame CSS and persists',
-  fresh.localStorage.getItem('dsh-theme-cinnabar:round') === 'false' && !freshStyle.textContent.includes('--cinnabar-round-frame'),
-  `round=${fresh.localStorage.getItem('dsh-theme-cinnabar:round')}`,
+  fresh.localStorage.getItem('dsh-theme-cinnabar:round') === 'false'
+    && fresh.document.body.getAttribute('data-cinnabar-round') === 'off'
+    && freshStyle.textContent.includes('body:not([data-cinnabar-round="off"])'),
+  `round=${fresh.localStorage.getItem('dsh-theme-cinnabar:round')}, attr=${fresh.document.body.getAttribute('data-cinnabar-round')}`,
 )
 press(fresh, (node) => node.props?.['aria-label'] === '液态玻璃：关闭')
 verify(
   'glass toggle off strips glass CSS and persists',
-  fresh.localStorage.getItem('dsh-theme-cinnabar:glass') === 'false' && !freshStyle.textContent.includes('liquid glass'),
-  `glass=${fresh.localStorage.getItem('dsh-theme-cinnabar:glass')}`,
+  fresh.localStorage.getItem('dsh-theme-cinnabar:glass') === 'false'
+    && fresh.document.body.getAttribute('data-cinnabar-glass') === 'off',
+  `glass=${fresh.localStorage.getItem('dsh-theme-cinnabar:glass')}, attr=${fresh.document.body.getAttribute('data-cinnabar-glass')}`,
 )
 press(fresh, (node) => node.props?.['aria-label'] === '液态玻璃：晶透')
 verify(
   'crystal glass mode swaps to high-clarity stylesheet and persists',
   fresh.localStorage.getItem('dsh-theme-cinnabar:glass') === 'crystal'
+    && fresh.document.body.getAttribute('data-cinnabar-glass') === 'crystal'
     && freshStyle.textContent.includes('blur(30px)')
     && freshStyle.textContent.includes('[data-session-panel]')
     && freshStyle.textContent.includes('[data-shortcut-modal="settings"]')
     && freshStyle.textContent.includes('[data-dockkit-float]'),
-  `glass=${fresh.localStorage.getItem('dsh-theme-cinnabar:glass')}`,
+  `glass=${fresh.localStorage.getItem('dsh-theme-cinnabar:glass')}, attr=${fresh.document.body.getAttribute('data-cinnabar-glass')}`,
 )
-// Restore all three so subsequent teardown checks run against the default state.
-press(fresh, (node) => node.props?.['aria-label'] === '启用纸纹')
-press(fresh, (node) => node.props?.['aria-label'] === '启用回合版框')
-press(fresh, (node) => node.props?.['aria-label'] === '液态玻璃：润泽')
+verify(
+  'layer and accent toggles never rewrite the stylesheet',
+  freshStyle.textContent === initialStyleText,
+  freshStyle.textContent === initialStyleText ? 'static <style> unchanged across toggles' : 'stylesheet text mutated',
+)
+
+// Scene presets
+press(fresh, (node) => node.props?.['aria-label'] === '场景预设：纯粹阅读')
+verify(
+  'pure reading preset sets glass off, paper on, round off',
+  fresh.localStorage.getItem('dsh-theme-cinnabar:glass') === 'false'
+    && fresh.localStorage.getItem('dsh-theme-cinnabar:paper') === 'true'
+    && fresh.localStorage.getItem('dsh-theme-cinnabar:round') === 'false'
+    && fresh.document.body.getAttribute('data-cinnabar-glass') === 'off'
+    && !fresh.document.body.hasAttribute('data-cinnabar-paper')
+    && fresh.document.body.getAttribute('data-cinnabar-round') === 'off',
+  `glass=${fresh.document.body.getAttribute('data-cinnabar-glass')} round=${fresh.document.body.getAttribute('data-cinnabar-round')}`,
+)
+press(fresh, (node) => node.props?.['aria-label'] === '场景预设：晶透光影')
+verify(
+  'crystal preset restores round frames and enables crystal glass',
+  fresh.document.body.getAttribute('data-cinnabar-glass') === 'crystal'
+    && !fresh.document.body.hasAttribute('data-cinnabar-round'),
+  `glass=${fresh.document.body.getAttribute('data-cinnabar-glass')}`,
+)
+press(fresh, (node) => node.props?.['aria-label'] === '场景预设：文房标准')
+verify(
+  'study preset restores default layers and clears layer attributes',
+  !fresh.document.body.hasAttribute('data-cinnabar-glass')
+    && !fresh.document.body.hasAttribute('data-cinnabar-paper')
+    && !fresh.document.body.hasAttribute('data-cinnabar-round'),
+  'default attrs cleared',
+)
 press(fresh, (node) => node.props?.['aria-label'] === '点缀色：朱砂')
 
 const crystalBoot = mount({ storage: { 'dsh-theme-cinnabar:glass': 'crystal' } })
 const crystalBootStyle = crystalBoot.document.styles[0]
 verify(
   'stored crystal glass mode loads on boot',
-  crystalBootStyle?.textContent.includes('liquid glass: crystal') && crystalBootStyle?.textContent.includes('blur(30px)'),
-  crystalBootStyle?.textContent.includes('liquid glass: crystal') ? 'crystal sheet active on boot' : 'crystal sheet missing on boot',
+  crystalBoot.document.body.getAttribute('data-cinnabar-glass') === 'crystal'
+    && crystalBootStyle?.textContent.includes('liquid glass: crystal')
+    && crystalBootStyle?.textContent.includes('blur(30px)'),
+  crystalBoot.document.body.getAttribute('data-cinnabar-glass') === 'crystal' ? 'crystal attr active on boot' : 'crystal attr missing on boot',
+)
+
+// Per-scheme accent & glass memory
+const psMount = mount()
+psMount.theme.adopt('light')
+press(psMount, (node) => node.props?.['aria-label'] === '启用浅深独立配色')
+press(psMount, (node) => node.props?.['aria-label'] === '点缀色：朱砂')
+press(psMount, (node) => node.props?.['aria-label'] === '液态玻璃：润泽')
+psMount.theme.adopt('dark')
+press(psMount, (node) => node.props?.['aria-label'] === '点缀色：靛青')
+press(psMount, (node) => node.props?.['aria-label'] === '液态玻璃：晶透')
+psMount.theme.adopt('light')
+const psLightRestored = !psMount.document.body.hasAttribute('data-cinnabar-accent')
+  && !psMount.document.body.hasAttribute('data-cinnabar-glass')
+psMount.theme.adopt('dark')
+const psDarkRestored = psMount.document.body.getAttribute('data-cinnabar-accent') === 'indigo'
+  && psMount.document.body.getAttribute('data-cinnabar-glass') === 'crystal'
+verify(
+  'per-scheme mode remembers accent and glass independently for light and dark',
+  psMount.localStorage.getItem('dsh-theme-cinnabar:per-scheme') === 'true' && psLightRestored && psDarkRestored,
+  `lightRestored=${psLightRestored} darkRestored=${psDarkRestored}`,
 )
 
 // --------------------------------------------------------------------------
@@ -548,6 +620,13 @@ verify(
   'incoming snapshot freezes colour transitions',
   smooth.document.body.attributes.has('data-dsh-vt-freeze') === true,
   'data-dsh-vt-freeze',
+)
+press(smooth, (node) => node.props?.['aria-label'] === '点缀色：靛青')
+press(smooth, (node) => node.props?.['aria-label'] === '液态玻璃：晶透')
+verify(
+  'accent and glass toggles reuse view transitions',
+  transitions === 3,
+  `transitions=${transitions}`,
 )
 
 // --------------------------------------------------------------------------
@@ -586,6 +665,16 @@ verify(
 for (const cleanup of fresh.effects) if (typeof cleanup === 'function') cleanup()
 verify('unmount retracts the layer', fresh.theme.layers.size === 0, `${fresh.theme.layers.size} layer(s)`)
 verify('unmount removes the stylesheet', freshStyle.removed === true, `removed=${freshStyle.removed}`)
+const attrCleanMount = mount({ storage: { 'dsh-theme-cinnabar:accent': 'indigo', 'dsh-theme-cinnabar:glass': 'crystal', 'dsh-theme-cinnabar:paper': 'false', 'dsh-theme-cinnabar:round': 'false' } })
+for (const cleanup of attrCleanMount.effects) if (typeof cleanup === 'function') cleanup()
+verify(
+  'unmount clears body layer attributes',
+  !attrCleanMount.document.body.hasAttribute('data-cinnabar-accent')
+    && !attrCleanMount.document.body.hasAttribute('data-cinnabar-glass')
+    && !attrCleanMount.document.body.hasAttribute('data-cinnabar-paper')
+    && !attrCleanMount.document.body.hasAttribute('data-cinnabar-round'),
+  'all data-cinnabar-* attributes cleared',
+)
 
 const withVeil = mount()
 const withVeilVeil = veils(withVeil)[0]
@@ -731,6 +820,35 @@ verify(
   'quiet sidebar scrollbar opt-out ships in stylesheet',
   freshStyle.textContent.includes(':not([data-sidebar-scrollbar-quiet])::-webkit-scrollbar-thumb:hover'),
   'quiet sidebar keeps host fade transition',
+)
+
+// Optional DSH shortcuts service registration & cleanup
+const shortcutCommands = new Map()
+const mockShortcuts = {
+  register(cmd) {
+    shortcutCommands.set(cmd.id, cmd)
+    return () => {
+      if (shortcutCommands.get(cmd.id) === cmd) shortcutCommands.delete(cmd.id)
+    }
+  },
+}
+const scMount = mount({ shortcuts: mockShortcuts })
+const scIds = [...shortcutCommands.keys()].sort()
+verify(
+  'shortcuts service registers four cinnabar commands with no default key collisions',
+  scIds.join(',') === 'cinnabar.cycleAccent,cinnabar.cycleGlass,cinnabar.toggle,cinnabar.toggleRound'
+    && [...shortcutCommands.values()].every((cmd) => Object.keys(cmd.defaults ?? {}).length === 0),
+  scIds.join(', '),
+)
+shortcutCommands.get('cinnabar.cycleAccent')?.resolve()?.run?.()
+shortcutCommands.get('cinnabar.cycleGlass')?.resolve()?.run?.()
+const scEffectsOk = scMount.document.body.getAttribute('data-cinnabar-accent') === 'indigo'
+  && scMount.document.body.getAttribute('data-cinnabar-glass') === 'crystal'
+for (const cleanup of scMount.effects) if (typeof cleanup === 'function') cleanup()
+verify(
+  'shortcut commands toggle state and unregister cleanly on unmount',
+  scEffectsOk && shortcutCommands.size === 0,
+  `effectsOk=${scEffectsOk} remaining=${shortcutCommands.size}`,
 )
 
 // --------------------------------------------------------------------------

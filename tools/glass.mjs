@@ -530,6 +530,10 @@ ${scope} [data-composer-seat] [data-composer-dock] {
   background-size: var(--cinnabar-grain-tile) var(--cinnabar-grain-tile);
 }
 
+${scope}[data-cinnabar-paper="off"] [data-composer-seat] [data-composer-dock] {
+  background-image: none;
+}
+
 /* While the caret is in the composer the pane catches a little more light:
    the "liquid" half of the material is that it reacts, not that it moves. */
 ${scope} [data-composer-card]:focus-within::before {
@@ -559,7 +563,7 @@ ${solidFallback}
 `
 }
 
-function buildGlassSheet(darkGlass, lightGlass, labelPrefix, modalCardPct) {
+function buildGlassSheet(darkGlass, lightGlass, labelPrefix, modalCardPct, darkScope = DARK_SCOPE, lightScope = LIGHT_SCOPE) {
   const darkFill = `color-mix(in srgb, var(--dsw-specific-input-major) ${pct(darkGlass.fill)}, transparent)`
   const darkPanelFill = `color-mix(in srgb, var(--dsw-alias-bg-layer-1) ${pct(darkGlass.fill)}, transparent)`
   const darkModalFill = `color-mix(in srgb, var(--dsw-alias-bg-layer-2) ${pct(darkGlass.fill)}, transparent)`
@@ -568,13 +572,13 @@ function buildGlassSheet(darkGlass, lightGlass, labelPrefix, modalCardPct) {
   const lightPanelFill = `color-mix(in srgb, ${lightPaperMix} ${pct(lightGlass.fill)}, transparent)`
   const lightModalFill = `color-mix(in srgb, ${lightPaperMix} ${pct(lightGlass.fill)}, transparent)`
   return (
-    schemeCss(darkGlass, DARK_SCOPE, `${labelPrefix} dark / ink`, {
+    schemeCss(darkGlass, darkScope, `${labelPrefix} dark / ink`, {
       fill: darkFill,
       panelFill: darkPanelFill,
       modalFill: darkModalFill,
       modalCardPct,
     }) +
-    schemeCss(lightGlass, LIGHT_SCOPE, `${labelPrefix} light / paper`, {
+    schemeCss(lightGlass, lightScope, `${labelPrefix} light / paper`, {
       fill: lightFill,
       panelFill: lightPanelFill,
       modalFill: lightModalFill,
@@ -585,6 +589,7 @@ function buildGlassSheet(darkGlass, lightGlass, labelPrefix, modalCardPct) {
 
 /**
  * The standard ("润泽") glass stylesheet, both schemes.
+ * Active by default and whenever `data-cinnabar-glass` is neither `"off"` nor `"crystal"`.
  *
  * Written as one string so the client bundle can carry it without a network
  * round-trip, and so `tools/check.mjs` can scan exactly what ships.
@@ -592,14 +597,29 @@ function buildGlassSheet(darkGlass, lightGlass, labelPrefix, modalCardPct) {
  * @returns {string} The stylesheet text.
  */
 export function glassCss() {
-  return buildGlassSheet(GLASS, GLASS_LIGHT, 'standard', '72%')
+  return buildGlassSheet(
+    GLASS,
+    GLASS_LIGHT,
+    'standard',
+    '72%',
+    `${DARK_SCOPE}:not([data-cinnabar-glass="off"]):not([data-cinnabar-glass="crystal"])`,
+    `${LIGHT_SCOPE}:not([data-cinnabar-glass="off"]):not([data-cinnabar-glass="crystal"])`,
+  )
 }
 
 /**
  * The high-clarity ("晶透") glass stylesheet, both schemes.
+ * Active when `body[data-cinnabar-glass="crystal"]` is set.
  *
  * @returns {string} The stylesheet text.
  */
 export function glassCrystalCss() {
-  return buildGlassSheet(GLASS_CRYSTAL, GLASS_CRYSTAL_LIGHT, 'crystal', '58%')
+  return buildGlassSheet(
+    GLASS_CRYSTAL,
+    GLASS_CRYSTAL_LIGHT,
+    'crystal',
+    '58%',
+    `${DARK_SCOPE}[data-cinnabar-glass="crystal"]`,
+    `${LIGHT_SCOPE}[data-cinnabar-glass="crystal"]`,
+  )
 }

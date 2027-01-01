@@ -10,15 +10,16 @@ export const ROUND = {
 
 export function roundCss() {
   // 过程组本身承接书脊，避免组内的工具行重复绘制。空槽位不参与收口。
+  const scope = 'body:not([data-cinnabar-round="off"])'
   const visible = '[data-chat-turn]:not([hidden], [data-turn-process-hidden], :empty, :has(> [data-slot="conversation.chat.node"]:empty))'
-  const row = `body [data-chat-turn]:where(${visible}):not(:where([data-chat-turn] [data-chat-turn]))`
+  const row = `${scope} [data-chat-turn]:where(${visible}):not(:where([data-chat-turn] [data-chat-turn]))`
   const question = ':has([data-message-bubble])'
   return /* css */ `
-body {
+${scope} {
   --cinnabar-round-frame: color-mix(in srgb, var(--dsw-alias-label-secondary) 26%, transparent);
   --cinnabar-round-fill: color-mix(in srgb, #fff 55%, var(--dsw-alias-bg-base));
 }
-body[data-ds-dark-theme] {
+body[data-ds-dark-theme]:not([data-cinnabar-round="off"]) {
   --cinnabar-round-frame: color-mix(in srgb, var(--dsw-alias-label-secondary) 30%, transparent);
   --cinnabar-round-fill: color-mix(in srgb, var(--dsw-alias-label-primary) 2.2%, var(--dsw-alias-bg-base));
 }
@@ -40,7 +41,7 @@ ${row} {
    100cqw 与 --dsh-chat-content-width 反推内缩，把表格从消息栏里放出去，去用
    两侧的留白。版框的右缘就是这一行的边界，放出去就是「框外有内容」。
    框内收回原宽，横向滚动交回宿主自己的 .tableScroll。 */
-body [data-chat-turn] .md-table-wide {
+${scope} [data-chat-turn] .md-table-wide {
   width: 100%;
   max-width: 100%;
   margin-left: 0;

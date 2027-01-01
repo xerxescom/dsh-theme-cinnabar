@@ -67,7 +67,16 @@ function cssTokenLines(mode) {
  * surrounding page's theme.
  */
 function scopeToWorkbench(css) {
+  const stdDark = 'body[data-ds-dark-theme]:not([data-cinnabar-glass="off"]):not([data-cinnabar-glass="crystal"])'
+  const stdLight = 'body:not([data-ds-dark-theme]):not([data-cinnabar-glass="off"]):not([data-cinnabar-glass="crystal"])'
   return css
+    .replaceAll(`${stdDark}[data-cinnabar-paper="off"] `, 'body[data-ds-dark-theme] #workbench:not([data-stock])[data-no-paper] ')
+    .replaceAll(`${stdLight}[data-cinnabar-paper="off"] `, 'body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-no-paper] ')
+    .replaceAll(`${stdDark} `, 'body[data-ds-dark-theme] #workbench:not([data-stock]) ')
+    .replaceAll(`${stdLight} `, 'body:not([data-ds-dark-theme]) #workbench:not([data-stock]) ')
+    .replaceAll('body[data-ds-dark-theme]:not([data-cinnabar-round="off"])', 'body[data-ds-dark-theme] #workbench:not([data-stock]):not([data-no-round])')
+    .replaceAll('body:not([data-cinnabar-round="off"])', '#workbench:not([data-stock]):not([data-no-round])')
+    .replaceAll('body[data-cinnabar-paper="off"] ', '#workbench:not([data-stock])[data-no-paper] ')
     .replaceAll('body:not([data-ds-dark-theme]) ', 'body:not([data-ds-dark-theme]) #workbench:not([data-stock]) ')
     .replaceAll('body[data-ds-dark-theme] ', 'body[data-ds-dark-theme] #workbench:not([data-stock]) ')
     .replaceAll('body,\nbody *', '#workbench:not([data-stock]),\n#workbench:not([data-stock]) *')
@@ -110,7 +119,13 @@ const glassWorstCaseLight = (() => {
 
 /** Same re-scoping, targeting the crystal glass preview mode. */
 function scopeToCrystalWorkbench(css) {
+  const cryDark = 'body[data-ds-dark-theme][data-cinnabar-glass="crystal"]'
+  const cryLight = 'body:not([data-ds-dark-theme])[data-cinnabar-glass="crystal"]'
   return css
+    .replaceAll(`${cryDark}[data-cinnabar-paper="off"] `, 'body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"][data-no-paper] ')
+    .replaceAll(`${cryLight}[data-cinnabar-paper="off"] `, 'body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"][data-no-paper] ')
+    .replaceAll(`${cryDark} `, 'body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] ')
+    .replaceAll(`${cryLight} `, 'body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] ')
     .replaceAll('body:not([data-ds-dark-theme]) ', 'body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] ')
     .replaceAll('body[data-ds-dark-theme] ', 'body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] ')
 }

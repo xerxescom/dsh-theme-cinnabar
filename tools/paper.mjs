@@ -39,6 +39,7 @@
  * the paper, and two textures fight).
  */
 import { parseColor } from './color.mjs'
+import { encodePng } from './png.mjs'
 
 /** Ink used to derive the warm shadow; the dark scheme shadows with pure black. */
 const INK = '--dsw-alias-label-primary'
@@ -51,18 +52,20 @@ const SURFACE = '--dsw-alias-bg-base'
  */
 export const PAPER = {
   /**
-   * Noise strength per scheme, applied as the SVG rect's own opacity. These
-   * read high compared with a CSS `opacity` because feTurbulence's alpha is
-   * itself sparse. The tile is painted on the whole scrolling surface, not on
-   * each message row: a row-sized patch darkens its own column by a few levels
-   * and leaves the page beside it plain, which reads as a rectangular seam
-   * (measured at 22%: 6.5 levels — visible in a long session). On the full
-   * surface the same tone shift lands on the panel's natural edges instead.
+   * Legacy reference strength per scheme (preserved for diagnostics/docs).
+   * Actual rendered grain is baked into deterministic seamless PNG tiles below
+   * so scrolling long sessions never re-runs an SVG `feTurbulence` filter.
    */
   grain: { light: 0.16, dark: 0.12 },
+  /** Maximum per-pixel alpha (0–255) for the baked seamless PNG grain tile. */
+  grainAlpha: { light: 14, dark: 11 },
+  /** Discrete tonal levels around neutral mid-point for crisp, tiny PNG compression. */
+  grainLevels: 4,
+  /** Deterministic seeds for light and dark paper grain tiles. */
+  grainSeed: { light: 0xc144ab01, dark: 0xc144ab02 },
   /** Tile size of the noise, in CSS pixels. Small tiles repeat visibly, so keep
    *  the tile larger than one line of text. */
-  grainTilePx: 180,
+  grainTilePx: 128,
   /**
    * Shadow recipes: [dy, blur, alpha] per host variable. Geometry follows the
    * design system's own (3/8, 4/16, 3/8 + 20) so elevations keep their weight;
@@ -86,25 +89,61 @@ export const PAPER = {
 }
 
 /**
- * The tiled noise, as an inline SVG data URI.
+ * A deterministic, seamlessly tileable two-octave paper grain PNG data URI.
  *
- * `feTurbulence` is the only way to get real grain without shipping a bitmap;
- * `stitchTiles` makes the tile seamless, and the saturate matrix keeps the
- * noise neutral so it never casts a hue. The strength is baked into the rect's
- * own opacity because a CSS background image has no independent opacity — one
- * tile per scheme is cheaper than a pseudo-element overlay.
- * @param {number} strength 0–1
+ * Pre-baking the noise into a tiny PNG at build time keeps the bundle 100%
+ * offline and reproducible while eliminating runtime SVG `feTurbulence` filter
+ * rasterisation during long-session scrolling. Black and white pixels balance
+ * symmetrically around zero so mean surface luminance does not drift.
+ *
+ * @param {number} maxAlpha 0–255 maximum opacity of a grain fleck.
+ * @param {number} seed 32-bit PRNG seed.
  * @returns {string}
  */
-function grainTile(strength) {
-  const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${PAPER.grainTilePx}" height="${PAPER.grainTilePx}">` +
-    `<filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/>` +
-    `<feColorMatrix type="saturate" values="0"/></filter>` +
-    `<rect width="100%" height="100%" filter="url(#n)" opacity="${strength}"/>` +
-    `</svg>`
-  // encodeURIComponent keeps the URI valid without base64 and keeps it readable.
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
+function grainTilePng(maxAlpha, seed) {
+  const size = PAPER.grainTilePx
+  const half = size >> 1
+  const levels = PAPER.grainLevels
+  let s = seed >>> 0
+  const rand = () => {
+    s = (Math.imul(1664525, s) + 1013904223) >>> 0
+    return s / 4294967296
+  }
+  const fineGrid = new Float32Array(size * size)
+  const coarseGrid = new Float32Array(half * half)
+  for (let i = 0; i < fineGrid.length; i++) fineGrid[i] = rand()
+  for (let i = 0; i < coarseGrid.length; i++) coarseGrid[i] = rand()
+  const sampleBilinear = (grid, n, x, y) => {
+    const x0 = Math.floor(x) % n
+    const y0 = Math.floor(y) % n
+    const x1 = (x0 + 1) % n
+    const y1 = (y0 + 1) % n
+    const fx = x - Math.floor(x)
+    const fy = y - Math.floor(y)
+    const top = grid[y0 * n + x0] * (1 - fx) + grid[y0 * n + x1] * fx
+    const bot = grid[y1 * n + x0] * (1 - fx) + grid[y1 * n + x1] * fx
+    return top * (1 - fy) + bot * fy
+  }
+  const pixels = new Uint8Array(size * size * 4)
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const fine = fineGrid[y * size + x]
+      const left = fineGrid[y * size + ((x + size - 1) % size)]
+      const coarse = sampleBilinear(coarseGrid, half, x * 0.5, y * 0.5)
+      // Light horizontal bias reads softly as laid paper fibre rather than digital static.
+      const v = 0.45 * fine + 0.2 * left + 0.35 * coarse
+      const q = Math.round((v - 0.5) * levels) / levels
+      const idx = (y * size + x) * 4
+      const val = q < 0 ? 0 : 255
+      const a = Math.round(Math.min(1, Math.abs(q) * 2) * maxAlpha)
+      pixels[idx] = val
+      pixels[idx + 1] = val
+      pixels[idx + 2] = val
+      pixels[idx + 3] = a
+    }
+  }
+  const png = encodePng({ width: size, height: size, pixels })
+  return `url("data:image/png;base64,${png.toString('base64')}")`
 }
 
 /**
@@ -147,7 +186,12 @@ export function derivePaper(tokens) {
       // edge of the surface, not a shadow.
       shadows[name] = `var(--dsw-elevation-stroke), ${layers}`
     }
-    out[mode] = { grainOpacity: PAPER.grain[mode], grain: grainTile(PAPER.grain[mode]), shadows, surface }
+    out[mode] = {
+      grainOpacity: PAPER.grain[mode],
+      grain: grainTilePng(PAPER.grainAlpha[mode], PAPER.grainSeed[mode]),
+      shadows,
+      surface,
+    }
   }
   return out
 }
@@ -197,6 +241,10 @@ body [data-conversation-scroll] {
   background-image: var(--cinnabar-grain);
   background-repeat: repeat;
   background-size: var(--cinnabar-grain-tile) var(--cinnabar-grain-tile);
+}
+
+body[data-cinnabar-paper="off"] [data-conversation-scroll] {
+  background-image: none;
 }
 
 @media (prefers-reduced-transparency: reduce) {

@@ -65,3 +65,20 @@ check(
   paperDegrades,
   paperDegrades ? 'grain off under reduced transparency and with a background image' : 'grain must be opt-out-safe',
 )
+
+const bakedPaper = derivePaper(tokens)
+const lightGrain = bakedPaper.light.grain
+const darkGrain = bakedPaper.dark.grain
+const grainPngPrefix = 'url("data:image/png;base64,'
+const grainTotalBytes = lightGrain.length + darkGrain.length
+const grainPngOk =
+  lightGrain.startsWith(grainPngPrefix)
+  && darkGrain.startsWith(grainPngPrefix)
+  && grainTotalBytes < 16384
+check(
+  'paper grain uses compact inline PNG tiles',
+  grainPngOk,
+  grainPngOk
+    ? `${PAPER.grainTilePx}px seamless PNG ×2, ${grainTotalBytes} bytes total`
+    : `unexpected grain URI or size (${grainTotalBytes} bytes)`,
+)

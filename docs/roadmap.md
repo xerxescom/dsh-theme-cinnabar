@@ -22,7 +22,7 @@
 | 维度 | 现状 |
 |---|---|
 | 配色与门禁 | 183 个 token + 8 个非颜色声明，4 套点缀色（朱砂 / 靛青 / 竹青 / 松烟），74/74 组配对 PASS（含色相排斥与菜单分组标题） |
-| 离线校验 | 门禁 112/112、运行时冒烟 64/64、宿主契约 16/16、完整回归 144 例（浅深 × 680/1280px × 媒体条件 × DPR/缩放） |
+| 离线校验 | 门禁 114/114、运行时冒烟 73/73、宿主契约 17/17、完整回归 144 例（浅深 × 680/1280px × 媒体条件 × DPR/缩放） |
 | 真机验收 | DSH `0.4.0-rc.2` 深色（DPR 1.75）`live-check` 12/12 通过，`--reading` 正文 14px/24px 对比度 14.55:1；详见 [docs/limitations.md](limitations.md#已验证宿主版本) |
 | 上游巡检 | `.github/workflows/host-drift.yml` 每日读取 Windows x64 更新源与 npm `latest/next/alpha` 频道 |
 | 历史遗留观测项 | 含嵌套元素的专用阅读验收会话（`live-check --reading`）与 Windows 高对比/实机缩放复核仍保留为真机验收常备项 |
@@ -102,7 +102,8 @@
 
 ## 阶段 P1 · 体验质变与性能护城河（目标：`0.20.0`）
 
-### [ ] P1-1 · 纸纹升级：SVG `feTurbulence` → 构建期烘焙无缝 PNG 噪点瓷砖
+### [x] P1-1 · 纸纹升级：SVG `feTurbulence` → 构建期烘焙无缝 PNG 噪点瓷砖
+- **完成记录（2027-01-01）**：已改用 `tools/png.mjs` 在构建期按固定种子生成浅/深两张 128×128 双八度无缝 PNG 噪点瓷砖（合计 13,478 bytes，`< 16 KB`），均值亮度对称平衡；同步更新 `tools/checks/14-paper.mjs`、`tools/live-check.mjs`、`docs/design.md` 与 `docs/install.md`。
 - **价值**：消除高 DPI 长会话滚动时 Chromium 对内联 SVG `feTurbulence` 滤镜的光栅化负担，同时保持 0 外部请求与 100% 离线确定性。
 - **涉及文件**：[tools/paper.mjs](../tools/paper.mjs)、[tools/png.mjs](../tools/png.mjs)、[tools/checks/14-paper.mjs](../tools/checks/14-paper.mjs)、[tools/live-check.mjs](../tools/live-check.mjs)、[docs/design.md](design.md)。
 - **详细设计**：
@@ -111,7 +112,8 @@
   3. 更新 `14-paper.mjs`（校验仍为内联 `data:` URI、体积上限与确定性输出）与 `live-check.mjs`（校验 `url("data:image/png;base64,`）。
 - **验收标准**：`npm run verify` 全绿；`regression` 对比观感持平或更干净；包体积增量 `< 15 KB`；长对话滚动性能提升。
 
-### [ ] P1-2 · CSS 注入分层化 + 全切换 View Transition 交叉淡入
+### [x] P1-2 · CSS 注入分层化 + 全切换 View Transition 交叉淡入
+- **完成记录（2027-01-01）**：单张 `<style>` 挂载后永不重写 `textContent`，全部可选层（点缀色 / 纸纹 / 回合版框 / 三档液态玻璃）通过 `body` 上的 `data-cinnabar-*` 属性切换，关闭或卸载时精准清理；`setEnabled` / `setAccent` / `setLayer` / `applyPreset` 均接入 `withThemeFade`（View Transitions + `data-dsh-vt-freeze` + `prefers-reduced-motion` 守卫）。
 - **价值**：消除当前切点缀色/玻璃/纸纹/版框时整段重写 `style.textContent` 的全表重解析和视觉硬跳。
 - **涉及文件**：[src/client.js](../src/client.js)、[tools/motion.mjs](../tools/motion.mjs)、[tools/glass.mjs](../tools/glass.mjs)、[tools/round.mjs](../tools/round.mjs)、[tools/paper.mjs](../tools/paper.mjs)、[tools/smoke.mjs](../tools/smoke.mjs)、[tools/checks/17-wiring.mjs](../tools/checks/17-wiring.mjs)。
 - **详细设计**：
@@ -119,7 +121,8 @@
   2. 将 `setAccent`、`setEnabled`、`setLayer("glass", ...)`、`setLayer("round", ...)` 统一接入 `withThemeFade`（沿用 `startViewTransition` + `data-dsh-vt-freeze` + `prefers-reduced-motion` 守卫）。
 - **验收标准**：`smoke.mjs` 新增属性清理、过渡触发与无泄漏用例；真机切换点缀色、三档玻璃与总开关均无闪烁。
 
-### [ ] P1-3 · 浅/深独立偏好 + 场景预设（Presets）+ 宿主快捷键接入
+### [x] P1-3 · 浅/深独立偏好 + 场景预设（Presets）+ 宿主快捷键接入
+- **完成记录（2027-01-01）**：新增「文房标准 / 纯粹阅读 / 晶透光影」三套一键预设、可选「浅深独立配色」开关（随 `theme/change` 自动恢复各色系点缀色与玻璃档位），并以可选 `ctx.inject(['shortcuts'])` 注册 4 条无默认热键冲突的命令（`cinnabar.toggle` / `cycleAccent` / `cycleGlass` / `toggleRound`），已补齐双语词典、宿主契约与 9 项运行时冒烟断言。
 - **价值**：满足“日间宣纸朱砂润泽 / 夜间暖墨松烟晶透”的真实使用习惯，收束设置项认知负担，并提供免进设置页的快速切换。
 - **涉及文件**：[src/client.js](../src/client.js)、[tools/smoke.mjs](../tools/smoke.mjs)、[tools/checks/17-wiring.mjs](../tools/checks/17-wiring.mjs)、[docs/install.md](install.md)。
 - **详细设计**：

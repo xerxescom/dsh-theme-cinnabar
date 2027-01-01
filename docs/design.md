@@ -463,9 +463,7 @@ heading，heading 的第一个 `span` 是语言名（其后可能还有一个标
 
 ### 纸纹
 
-会话滚动区（`[data-conversation-scroll]`）的 **background-image** 铺一块 180×180 的
-`feTurbulence` 噪点，浅色 16% / 深色 12% 的矩形不透明度——实测约 10 级亮度波动，够在长回答里
-看出"纤维"，又不至于让细边框和正文打架。
+会话滚动区（`[data-conversation-scroll]`）的 **background-image** 铺一块 128×128 的确定性无缝双八度噪点 PNG 瓷砖（由构建期调用 `tools/png.mjs` 烘焙为 `data:image/png;base64,...`，带轻微水平纤维倾向），浅色最大不透明度 `14/255`、深色 `11/255`，黑白 flecks 对称平衡、均值亮度不漂移——消除长会话滚动时浏览器重跑 SVG `feTurbulence` 滤镜的光栅化开销。
 
 **为什么铺整块而不是每行。** 第一版铺在 `[data-chat-turn]` 上，结果是消息列整体被噪点压暗
 （22% 时实测 **6.5 级**），列外仍是纯纸色，长会话里就成了一条矩形断层——用户一眼就能看到。
@@ -475,9 +473,8 @@ heading，heading 的第一个 `span` 是语言名（其后可能还有一个标
 
 - **画成背景图，不画成覆盖层。** 覆盖层要么压在文字上（模糊字形），要么要 `backdrop-filter` 采样——
   两者都和"可读性优先"打架。背景图天然在字形之下、在滚动区的背景盒之内。
-- **强度烘进 SVG 的 `rect` opacity。** CSS 的背景图没有独立透明度；每套配色各生成一张 180px 的
-  data URI，比再加一个伪元素覆盖层便宜。
-- **不用外链。** 噪点是内联 `data:image/svg+xml`；`check.mjs` 有一条断言它会拒绝任何非 `data:` 的 `url()`。
+- **构建期烘焙无缝 PNG。** 相比实时 `feTurbulence` 滤镜，静态位图瓷砖滚动更省合成器成本，且浅深两张 base64 合计 `< 16 KB`。
+- **不用外链。** 噪点是内联 `data:image/png;base64,...`；`check.mjs` 有一条断言它会拒绝任何非 `data:` 的 `url()`。
 
 会主动退场的地方：`prefers-reduced-transparency: reduce` 时、
 `forced-colors: active` 时。
@@ -548,7 +545,7 @@ DSH 的 Markdown 样式给勾选框 `accent-color: var(--dsw-alias-label-seconda
 
 - **工具行与思考块（`tools/toolrow.mjs`）**：绑定 `[data-tool]`、`[data-program-call]`、`[data-variant="others"]`、`[data-team-command]`、`[data-variant="think"]` 与 `[data-state]`，在页边画 2px 竖线（完成淡墨、运行中半浓强调色、已停止淡墨、失败实心强调色）；思考块改虚线竖线与衬线斜体草稿样式。
 - **右侧工作台页签（`tools/workbench.mjs`）**：在 `[data-dockkit-host] [data-dockkit-pane-active]` 当前活跃页签下缘画 18px 书签短线（强制颜色模式下改为下划线），不修改页签几何。
-- **插件专属配置页与双语（`src/client.js`）**：注册 `plugins.bundle.config` 槽位（与通用设置页共享同一 store）；接入 `ctx.locale` 实时切换中英文文案，并为全部 `999px` 胶囊与圆点补齐 `cornerShape: "round"` 以适配超椭圆圆角。
+- **插件专属配置页、双语与快捷键（`src/client.js`）**：注册 `plugins.bundle.config` 槽位（与通用设置页共享同一 store）；接入 `ctx.locale` 实时切换中英文文案；提供 3 套场景预设（文房标准 / 纯粹阅读 / 晶透光影）与可选的浅深独立配色记忆；全部可选层（点缀色 / 纸纹 / 版框 / 液态玻璃）通过 `body` 上的 `data-cinnabar-*` 属性切换，单张 `<style>` 挂载后永不重写，且切换均接入 View Transition；可选注入 `ctx.shortcuts` 注册 4 条无默认热键冲突的命令；并为全部 `999px` 胶囊与圆点补齐 `cornerShape: "round"` 以适配超椭圆圆角。
 
 ## 系统适配
 

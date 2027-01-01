@@ -218,15 +218,15 @@ function probeSource(expect) {
     }
   }
 
-  // 4. Paper grain.
+  // 4. Paper grain (baked seamless PNG tile).
   const scroll = document.querySelector('[data-conversation-scroll]')
   if (scroll === null) {
     fail('纸纹', '找不到 [data-conversation-scroll]')
   } else {
     const image = getComputedStyle(scroll).backgroundImage
-    image.startsWith('url("data:image/svg+xml')
-      ? pass('纸纹是内联 SVG', image.slice(0, 48))
-      : fail('纸纹是内联 SVG', image.slice(0, 48) || '(none)')
+    image.startsWith('url("data:image/png;base64,')
+      ? pass('纸纹是内联 PNG', image.slice(0, 48))
+      : fail('纸纹是内联 PNG', image.slice(0, 48) || '(none)')
   }
 
   // 5. Warm elevation. The host's hairline resolves to its own colour, so the

@@ -75,9 +75,12 @@ desktop profile 同样要走界面或 pnpm。
 - **开关**：打开即用朱砂，关闭立刻回到 DSH 自带外观（token 层撤掉，动效/玻璃那张样式表整块停用）
 - **浅色 / 深色**：开关打开时出现。点它写的就是 DSH 自己的主题偏好，和上方「外观」行是**同一个值**——
   两边谁点都同步，副标题随之显示「已启用「朱砂 · 深色」」
+- **场景预设**：**文房标准 / 纯粹阅读 / 晶透光影** 三套一键组合，下方单选项仍可随时微调
 - **点缀色**：朱砂 / 靛青 / 竹青 / 松烟四套可选，共用暖纸/暖墨底色
 - **液态玻璃**：三档单选 **关闭 / 润泽 / 晶透**（默认润泽），同时作用在输入框、审批/提问/计划评审卡、底部叠栏、会话面板、设置弹窗与浮动窗口
 - **装饰层**：**纸纹** 与 **回合版框** 各自独立开关
+- **浅深独立配色**：默认关；开启后浅色与深色分别记住各自的点缀色与液态玻璃档位，随系统或手动切换自动联动
+- **快捷键**：宿主提供 `shortcuts` 服务时，可在命令面板或快捷键设置中搜索绑定 `cinnabar.toggle` / `cinnabar.cycleAccent` / `cinnabar.cycleGlass` / `cinnabar.toggleRound`（默认无热键绑定，不抢占已有快捷键）
 - **启动动画**：开关打开时出现（默认开）。关掉后下次启动直接进入界面；重新打开会当场播一次预览，
   因为它的效果要到下次启动才看得见
 - 偏好是「跟随系统」时两个 chip 都不高亮，副标题写「已启用「朱砂」· 深浅跟随系统」
@@ -157,7 +160,7 @@ getComputedStyle(quote).backgroundColor + ' / ' + getComputedStyle(quote).border
 纸纹与暖阴影查两行：
 
 ```js
-getComputedStyle(document.querySelector('[data-conversation-scroll]')).backgroundImage.startsWith('url("data:image/svg+xml')
+getComputedStyle(document.querySelector('[data-conversation-scroll]')).backgroundImage.startsWith('url("data:image/png;base64,')
 getComputedStyle(document.body).getPropertyValue('--cinnabar-shadow-panel').includes('var(--dsw-elevation-stroke)')
 ```
 

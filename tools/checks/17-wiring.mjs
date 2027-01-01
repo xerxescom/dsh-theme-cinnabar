@@ -43,8 +43,8 @@ const wiring = [
   ['writes the built-in scheme', /function chooseScheme\(ctx, id\)/.test(clientSource) && /ctx\.theme\.setTheme\(id\)/.test(clientSource)],
   ['migrates the pre-0.4 key', /LEGACY_KEY/.test(clientSource) && /removeItem\(LEGACY_KEY\)/.test(clientSource)],
   ['migrates the old package switch', /LEGACY_ENABLED_KEY/.test(clientSource) && /removeItem\(LEGACY_ENABLED_KEY\)/.test(clientSource)],
-  ['chips follow the live preference', /readPreference\(ctx\)/.test(clientSource) && /ctx\.on\("theme\/change", notify\)/.test(clientSource)],
-  ['style layer follows the switch', /style\.disabled = !readEnabled\(\)/.test(clientSource) && /function setStyleEnabled/.test(clientSource)],
+  ['chips follow the live preference', /readPreference\(ctx\)/.test(clientSource) && /ctx\.on\("theme\/change",\s*(?:notify|onThemeChange)\)/.test(clientSource)],
+  ['style layer follows the switch', /style\.disabled = !(?:readEnabled\(\)|enabled)/.test(clientSource) && /function setStyleEnabled/.test(clientSource)],
   ['background layer is retractable', /style\.remove\(\)/.test(clientSource)],
   ['style layer is present', /MOTION_CSS/.test(clientSource)],
   ['reading surface ships', /PROSE_CSS/.test(clientSource) && /PROSE_VARIABLES/.test(clientSource)],
@@ -55,6 +55,9 @@ const wiring = [
   ['reads session status service directly', /PENDING_ATTRIBUTE/.test(clientSource) && /COMPLETION_ATTRIBUTE/.test(clientSource) && /uiSession:sessionStatus/.test(clientSource) && !/sidebar\.footer\.action/.test(clientSource)],
   ['registers locale dictionary', /locale\.register\(LOCALE_NS, MESSAGES\)/.test(clientSource) && /locale\/change/.test(clientSource)],
   ['registers plugin bundle config page', /plugins\.bundle\.config/.test(clientSource) && /key:\s*SOURCE/.test(clientSource)],
+  ['switches layers via body attributes without rewriting stylesheet', /function syncBodyAttrs\(/.test(clientSource) && /function clearBodyAttrs\(/.test(clientSource) && /data-cinnabar-glass/.test(clientSource) && !/styleElement\.textContent\s*=/.test(clientSource)],
+  ['ships scene presets and per-scheme preference', /const PRESETS = \{/.test(clientSource) && /PER_SCHEME_KEY/.test(clientSource) && /SCHEME_PREFS_KEY/.test(clientSource)],
+  ['registers optional shortcuts commands', /ctx\.inject\(\["shortcuts"\]/.test(clientSource) && /cinnabar\.cycleAccent/.test(clientSource) && /cinnabar\.cycleGlass/.test(clientSource)],
   ['caps round pills against superellipse', (() => {
     const pills = [...clientSource.matchAll(/borderRadius:\s*"999px"/g)].length
     const round = [...clientSource.matchAll(/cornerShape:\s*"round"/g)].length

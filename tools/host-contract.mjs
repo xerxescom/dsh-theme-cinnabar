@@ -50,6 +50,7 @@ const contracts = [
     [conversation]: ['data-queue-dock'],
     'dsh-client-ui-dockkit': ['data-dockkit-float', 'data-dockkit-content'],
   }],
+  ['shortcuts', { 'dsh-client-shortcuts': ['register', 'defaults', 'resolve'] }],
   ['theme and overlay', { 'dsh-client-ui-theme': ['data-ds-dark-theme', 'data-menu-material'] }],
 ]
 
