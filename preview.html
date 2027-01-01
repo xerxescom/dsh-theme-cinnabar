@@ -4105,6 +4105,108 @@ body[data-ds-dark-theme] #workbench[data-sim-contrast="more"] {
   font-size: 12px;
   color: var(--dsw-alias-label-tertiary);
 }
+.playground-card {
+  border-radius: 14px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+  padding: 22px 24px;
+  margin: 0 0 38px;
+}
+.pg-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.pg-head h2 { margin: 0 0 4px; font-size: 19px; }
+.pg-head p { margin: 0; font-size: 13px; color: var(--dsw-alias-label-tertiary); }
+.pg-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 22px;
+}
+@media (max-width: 760px) { .pg-grid { grid-template-columns: 1fr; } }
+.pg-controls { display: flex; flex-direction: column; gap: 14px; }
+.pg-slider-row { display: flex; flex-direction: column; gap: 6px; }
+.pg-slider-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+  color: var(--dsw-alias-label-secondary);
+}
+.pg-slider-meta strong {
+  color: var(--dsw-alias-label-primary);
+  font-variant-numeric: tabular-nums;
+}
+.pg-slider-row input[type="range"] {
+  width: 100%;
+  accent-color: var(--dsw-alias-state-business-primary);
+  cursor: pointer;
+}
+.pg-meters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.pg-meter {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-base);
+}
+.pg-meter-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--dsw-alias-label-tertiary);
+}
+.pg-lamp {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+}
+.pg-lamp.pass { background: var(--dsw-alias-state-success-primary); }
+.pg-lamp.warn { background: var(--dsw-alias-state-warn-label); }
+.pg-lamp.fail { background: var(--dsw-alias-state-error-primary); }
+.pg-meter-val {
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+  font-variant-numeric: tabular-nums;
+}
+.pg-meter-sub {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--dsw-alias-label-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+.pg-export {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 0.5px solid var(--dsw-alias-border-l1);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pg-export-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pg-export pre {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11.5px;
+  line-height: 1.5;
+  overflow-x: auto;
+}
 
 
 /* ---- view transition polish for scheme switch ---- */
@@ -4571,6 +4673,45 @@ body[data-ds-dark-theme] #workbench[data-sim-contrast="more"] {
     </div>
   </section>
 
+  <section class="playground-card" id="playground">
+    <div class="pg-head">
+      <div>
+        <h2 class="serif" data-i18n="pgTitle">朱砂调色工坊 · Theme Playground</h2>
+        <p data-i18n="pgSub">实时调节纸温、墨深、点缀色相与玻璃模糊，右侧灯效同步计算 WCAG 2.1 与 APCA-W3 对比度，并一键导出朱砂配方或 CSS。</p>
+      </div>
+      <button type="button" class="btn" id="pgResetBtn" data-i18n="pgReset">恢复默认</button>
+    </div>
+    <div class="pg-grid">
+      <div class="pg-controls">
+        <div class="pg-slider-row">
+          <div class="pg-slider-meta"><span data-i18n="pgHue">点缀色相（0°–355°）</span><strong id="pgHueVal">30°</strong></div>
+          <input type="range" id="pgHue" min="0" max="355" step="5" value="30" aria-label="Accent hue">
+        </div>
+        <div class="pg-slider-row">
+          <div class="pg-slider-meta"><span data-i18n="pgWarmth">纸温彩度（浅色宣纸）</span><strong id="pgWarmthVal">C 0.011</strong></div>
+          <input type="range" id="pgWarmth" min="0" max="22" step="1" value="11" aria-label="Paper warmth">
+        </div>
+        <div class="pg-slider-row">
+          <div class="pg-slider-meta"><span data-i18n="pgInkL">墨深明度（深色暖墨）</span><strong id="pgInkLVal">L 0.245</strong></div>
+          <input type="range" id="pgInkL" min="180" max="270" step="5" value="245" aria-label="Ink depth">
+        </div>
+        <div class="pg-slider-row">
+          <div class="pg-slider-meta"><span data-i18n="pgBlur">液态玻璃模糊半径</span><strong id="pgBlurVal">24px</strong></div>
+          <input type="range" id="pgBlur" min="0" max="36" step="2" value="24" aria-label="Glass blur">
+        </div>
+      </div>
+      <div class="pg-meters" id="pgMeters"></div>
+    </div>
+    <div class="pg-export">
+      <div class="pg-export-actions">
+        <button type="button" class="btn btn-primary" id="pgCopyRecipeBtn" data-i18n="pgCopyRecipe">复制朱砂配方码</button>
+        <button type="button" class="btn" id="pgCopyCssBtn" data-i18n="pgCopyCss">复制 CSS 片段</button>
+        <span class="wb-hint" id="pgStatus"></span>
+      </div>
+      <pre class="mono" id="pgPreviewCode"></pre>
+    </div>
+  </section>
+
   <section>
     <div class="section-head">
       <h2 data-i18n="featHead">克制背后的工程底气</h2>
@@ -4957,6 +5098,16 @@ body[data-ds-dark-theme] #workbench[data-sim-contrast="more"] {
       chgLink: '更新日志',
       proofPairs: '全部 82 组可读性配对实测数据（门禁结果）',
       proofShiki: '代码块高亮校验（18 个 Shiki token）与完整中性色阶',
+      pgTitle: '朱砂调色工坊 · Theme Playground',
+      pgSub: '实时调节纸温、墨深、点缀色相与玻璃模糊，右侧灯效同步计算 WCAG 2.1 与 APCA-W3 对比度，并一键导出朱砂配方或 CSS。',
+      pgReset: '恢复默认',
+      pgHue: '点缀色相（0°–355°）',
+      pgWarmth: '纸温彩度（浅色宣纸）',
+      pgInkL: '墨深明度（深色暖墨）',
+      pgBlur: '液态玻璃模糊半径',
+      pgCopyRecipe: '复制朱砂配方码',
+      pgCopyCss: '复制 CSS 片段',
+      pgCopied: '已复制到剪贴板',
     },
     en: {
       brand: 'Cinnabar · 朱砂',
@@ -5007,6 +5158,16 @@ body[data-ds-dark-theme] #workbench[data-sim-contrast="more"] {
       chgLink: 'Changelog',
       proofPairs: 'All 82 measured contrast pairs (gate results)',
       proofShiki: 'Syntax highlighting check (18 Shiki tokens) & neutral ramps',
+      pgTitle: 'Cinnabar Theme Playground',
+      pgSub: 'Tune paper warmth, ink depth, accent hue, and glass blur live with WCAG 2.1 + APCA-W3 readouts and one-click recipe or CSS export.',
+      pgReset: 'Reset defaults',
+      pgHue: 'Accent hue (0°–355°)',
+      pgWarmth: 'Paper warmth (light surface)',
+      pgInkL: 'Ink depth (dark surface)',
+      pgBlur: 'Liquid glass blur radius',
+      pgCopyRecipe: 'Copy Cinnabar Recipe',
+      pgCopyCss: 'Copy CSS Snippet',
+      pgCopied: 'Copied to clipboard',
     },
   }
   const ACCENT_EN = { cinnabar: 'Cinnabar', indigo: 'Indigo', pine: 'Bamboo Green', ink: 'Pine Soot' }
@@ -5023,6 +5184,184 @@ body[data-ds-dark-theme] #workbench[data-sim-contrast="more"] {
   const langToggleBtn = document.getElementById('langToggleBtn')
   const simContrastBtn = document.getElementById('simContrastBtn')
   const simStampBtn = document.getElementById('simStampBtn')
+  const pgStyle = document.createElement('style')
+  pgStyle.id = 'playground-override'
+  document.head.appendChild(pgStyle)
+  const pgState = { active: false, hue: 30, warmth: 11, inkL: 245, blur: 24 }
+  const pgHueEl = document.getElementById('pgHue')
+  const pgWarmthEl = document.getElementById('pgWarmth')
+  const pgInkLEl = document.getElementById('pgInkL')
+  const pgBlurEl = document.getElementById('pgBlur')
+  const pgHueVal = document.getElementById('pgHueVal')
+  const pgWarmthVal = document.getElementById('pgWarmthVal')
+  const pgInkLVal = document.getElementById('pgInkLVal')
+  const pgBlurVal = document.getElementById('pgBlurVal')
+  const pgMeters = document.getElementById('pgMeters')
+  const pgPreviewCode = document.getElementById('pgPreviewCode')
+  const pgStatus = document.getElementById('pgStatus')
+
+  function pgClamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v }
+  function pgSrgbLin(c) { const v = c / 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }
+  function pgLinSrgb(v) { return 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(Math.max(0, v), 1 / 2.4) - 0.055) }
+  function pgLum(rgb) { return 0.2126 * pgSrgbLin(rgb[0]) + 0.7152 * pgSrgbLin(rgb[1]) + 0.0722 * pgSrgbLin(rgb[2]) }
+  function pgWcag(a, b) { const la = pgLum(a), lb = pgLum(b); return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05) }
+  function pgApca(fg, bg) {
+    const yOf = (r) => 0.2126729 * Math.pow(r[0] / 255, 2.4) + 0.7151522 * Math.pow(r[1] / 255, 2.4) + 0.072175 * Math.pow(r[2] / 255, 2.4)
+    const cY = (y) => (y > 0.022 ? y : y + Math.pow(0.022 - y, 1.414))
+    const yt = cY(yOf(fg)), yb = cY(yOf(bg))
+    if (Math.abs(yb - yt) < 0.0005) return 0
+    if (yb > yt) { const s = (Math.pow(yb, 0.56) - Math.pow(yt, 0.57)) * 1.14; return Number((s < 0.1 ? 0 : (s - 0.027) * 100).toFixed(2)) }
+    const s = (Math.pow(yb, 0.65) - Math.pow(yt, 0.62)) * 1.14
+    return Number((s > -0.1 ? 0 : (s + 0.027) * 100).toFixed(2))
+  }
+  function pgOklchToRgb(L, C, hDeg) {
+    let c = Math.max(0, C)
+    const h = (hDeg * Math.PI) / 180
+    const ch = Math.cos(h), sh = Math.sin(h)
+    for (let i = 0; i < 64; i++) {
+      const ac = c * ch, bc = c * sh
+      const l = Math.pow(L + 0.3963377774 * ac + 0.2158037573 * bc, 3)
+      const m = Math.pow(L - 0.1055613458 * ac - 0.0638541728 * bc, 3)
+      const s = Math.pow(L - 0.0894841775 * ac - 1.291485548 * bc, 3)
+      const r = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s
+      const g = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s
+      const b = -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s
+      if (r >= -0.0005 && r <= 1.0005 && g >= -0.0005 && g <= 1.0005 && b >= -0.0005 && b <= 1.0005) {
+        return [pgClamp(pgLinSrgb(r), 0, 255), pgClamp(pgLinSrgb(g), 0, 255), pgClamp(pgLinSrgb(b), 0, 255)]
+      }
+      c = c <= 0.0001 ? 0 : c * 0.96
+    }
+    const v = pgLinSrgb(Math.pow(pgClamp(L, 0, 1), 3))
+    return [pgClamp(v, 0, 255), pgClamp(v, 0, 255), pgClamp(v, 0, 255)]
+  }
+  function pgHex(rgb) {
+    const h = (v) => Math.round(pgClamp(v, 0, 255)).toString(16).padStart(2, '0')
+    return '#' + h(rgb[0]) + h(rgb[1]) + h(rgb[2])
+  }
+  function pgSolve(h, targetC, targetRatio, bgRgb, darker) {
+    const cs = [targetC, targetC * 0.85, targetC * 0.7, targetC * 0.5, 0]
+    for (let ci = 0; ci < cs.length; ci++) {
+      let lo = 0.02, hi = 0.98
+      for (let i = 0; i < 22; i++) {
+        const mid = (lo + hi) / 2
+        const r = pgWcag(pgOklchToRgb(mid, cs[ci], h), bgRgb)
+        if (darker) { if (r < targetRatio) hi = mid; else lo = mid }
+        else { if (r < targetRatio) lo = mid; else hi = mid }
+      }
+      const rgb = pgOklchToRgb(darker ? lo : hi, cs[ci], h)
+      if (pgWcag(rgb, bgRgb) >= 4.5) return rgb
+    }
+    return darker ? [0, 0, 0] : [255, 255, 255]
+  }
+  function pgCompute() {
+    const h = pgState.hue
+    const wC = pgState.warmth / 1000
+    const dL = pgState.inkL / 1000
+    const lBgRgb = pgOklchToRgb(0.978, wC, 80)
+    const dBgRgb = pgOklchToRgb(dL, 0.008, 80)
+    const lInkRgb = pgOklchToRgb(0.18, 0.006, 80)
+    const dInkRgb = pgOklchToRgb(0.98, 0.008, 80)
+    const lAccRgb = pgSolve(h, 0.16, 5.2, lBgRgb, true)
+    const dAccRgb = pgSolve(h, 0.15, 5.4, dBgRgb, false)
+    const lSelRgb = pgOklchToRgb(0.86, 0.08, h)
+    const dSelRgb = pgOklchToRgb(0.34, 0.07, h)
+    const lSelInk = pgWcag(lInkRgb, lSelRgb) >= 4.5 ? lInkRgb : (pgWcag([0, 0, 0], lSelRgb) >= pgWcag([255, 255, 255], lSelRgb) ? [0, 0, 0] : [255, 255, 255])
+    const dSelInk = pgWcag(dInkRgb, dSelRgb) >= 4.5 ? dInkRgb : (pgWcag([0, 0, 0], dSelRgb) >= pgWcag([255, 255, 255], dSelRgb) ? [0, 0, 0] : [255, 255, 255])
+    const step = 0.031
+    return {
+      h, wC, dL, blur: pgState.blur, step,
+      light: { bg: pgHex(lBgRgb), bgRgb: lBgRgb, ink: pgHex(lInkRgb), inkRgb: lInkRgb, acc: pgHex(lAccRgb), accRgb: lAccRgb, sel: pgHex(lSelRgb), selRgb: lSelRgb, selInk: pgHex(lSelInk), selInkRgb: lSelInk },
+      dark: {
+        bg: pgHex(dBgRgb), bgRgb: dBgRgb, ink: pgHex(dInkRgb), inkRgb: dInkRgb, acc: pgHex(dAccRgb), accRgb: dAccRgb, sel: pgHex(dSelRgb), selRgb: dSelRgb, selInk: pgHex(dSelInk), selInkRgb: dSelInk,
+        side: pgHex(pgOklchToRgb(dL + step, 0.008, 80)),
+        l1: pgHex(pgOklchToRgb(dL + step * 2, 0.008, 80)),
+        l2: pgHex(pgOklchToRgb(dL + step * 3, 0.008, 80)),
+        l3: pgHex(pgOklchToRgb(dL + step * 4, 0.008, 80)),
+      },
+    }
+  }
+  function pgRecipeJson(c) {
+    return JSON.stringify({
+      v: 1,
+      accent: 'custom',
+      customHue: c.h,
+      surface: { light: c.wC <= 0.007 ? 'sujian' : 'xuan', dark: c.dL <= 0.22 ? 'obsidian' : 'warm' },
+      layers: { glass: layers.glass, paper: layers.paper, round: layers.round },
+    })
+  }
+  function pgCssSnippet(c) {
+    return [
+      'body {',
+      '  --dsw-alias-bg-base: ' + c.light.bg + ';',
+      '  --dsw-alias-link: ' + c.light.acc + ';',
+      '  --dsw-alias-state-business-primary: ' + c.light.acc + ';',
+      '  --cinnabar-selection: ' + c.light.sel + ';',
+      '  --cinnabar-selection-text: ' + c.light.selInk + ';',
+      '}',
+      'body[data-ds-dark-theme] {',
+      '  --dsw-alias-bg-base: ' + c.dark.bg + ';',
+      '  --dsw-specific-sidebar-fill: ' + c.dark.side + ';',
+      '  --dsw-alias-bg-layer-1: ' + c.dark.l1 + ';',
+      '  --dsw-alias-bg-layer-2: ' + c.dark.l2 + ';',
+      '  --dsw-alias-link: ' + c.dark.acc + ';',
+      '  --dsw-alias-state-business-primary: ' + c.dark.acc + ';',
+      '}',
+    ].join('\n')
+  }
+  function updatePlayground() {
+    const c = pgCompute()
+    if (pgHueVal) pgHueVal.textContent = c.h + '°'
+    if (pgWarmthVal) pgWarmthVal.textContent = 'C ' + c.wC.toFixed(3)
+    if (pgInkLVal) pgInkLVal.textContent = 'L ' + c.dL.toFixed(3)
+    if (pgBlurVal) pgBlurVal.textContent = c.blur + 'px'
+    if (pgPreviewCode) pgPreviewCode.textContent = pgRecipeJson(c)
+    const active = c[scheme]
+    const isEn = lang === 'en'
+    const items = [
+      { label: isEn ? 'Body text' : '正文对比', fg: active.inkRgb, bg: active.bgRgb, floor: 7.0 },
+      { label: isEn ? 'Link / accent' : '链接 / 点缀', fg: active.accRgb, bg: active.bgRgb, floor: 4.5 },
+      { label: isEn ? 'Selection' : '文字选区', fg: active.selInkRgb, bg: active.selRgb, floor: 4.5 },
+    ]
+    const cards = items.map((m) => {
+      const ratio = pgWcag(m.fg, m.bg)
+      const lc = pgApca(m.fg, m.bg)
+      const cls = ratio >= m.floor ? 'pass' : ratio >= 3.0 ? 'warn' : 'fail'
+      return '<div class="pg-meter"><div class="pg-meter-top"><span>' + m.label + '</span><span class="pg-lamp ' + cls + '"></span></div><div class="pg-meter-val">' + ratio.toFixed(2) + ':1</div><div class="pg-meter-sub">APCA Lc ' + (lc > 0 ? '+' : '') + lc.toFixed(2) + ' · ≥ ' + m.floor.toFixed(1) + '</div></div>'
+    })
+    const stepCls = c.step >= 0.025 ? 'pass' : 'fail'
+    cards.push('<div class="pg-meter"><div class="pg-meter-top"><span>' + (isEn ? 'Dark layer step' : '暗阶层间距') + '</span><span class="pg-lamp ' + stepCls + '"></span></div><div class="pg-meter-val">ΔL ' + c.step.toFixed(3) + '</div><div class="pg-meter-sub">' + active.bg + ' · ' + active.acc + '</div></div>')
+    if (pgMeters) pgMeters.innerHTML = cards.join('')
+    if (!pgStyle) return
+    if (!pgState.active) { pgStyle.textContent = ''; return }
+    pgStyle.textContent = [
+      'body:not([data-ds-dark-theme]) #workbench:not([data-stock]) {',
+      '  --dsw-alias-bg-base: ' + c.light.bg + ';',
+      '  --dsw-alias-link: ' + c.light.acc + ';',
+      '  --dsw-alias-state-business-primary: ' + c.light.acc + ';',
+      '  --cinnabar-selection: ' + c.light.sel + ';',
+      '  --cinnabar-selection-text: ' + c.light.selInk + ';',
+      '  --cinnabar-prose-quote-rule: ' + c.light.acc + ';',
+      '  --cinnabar-prose-head-rule: ' + c.light.acc + ';',
+      '}',
+      'body[data-ds-dark-theme] #workbench:not([data-stock]) {',
+      '  --dsw-alias-bg-base: ' + c.dark.bg + ';',
+      '  --dsw-specific-sidebar-fill: ' + c.dark.side + ';',
+      '  --dsw-alias-bg-layer-1: ' + c.dark.l1 + ';',
+      '  --dsw-alias-bg-layer-2: ' + c.dark.l2 + ';',
+      '  --dsw-alias-bg-layer-3: ' + c.dark.l3 + ';',
+      '  --dsw-alias-link: ' + c.dark.acc + ';',
+      '  --dsw-alias-state-business-primary: ' + c.dark.acc + ';',
+      '  --cinnabar-selection: ' + c.dark.sel + ';',
+      '  --cinnabar-selection-text: ' + c.dark.selInk + ';',
+      '  --cinnabar-prose-quote-rule: ' + c.dark.acc + ';',
+      '  --cinnabar-prose-head-rule: ' + c.dark.acc + ';',
+      '}',
+      '#workbench:not([data-stock]):not([data-no-glass]) [data-composer-card]::before {',
+      '  backdrop-filter: blur(' + c.blur + 'px) saturate(1.7);',
+      '  -webkit-backdrop-filter: blur(' + c.blur + 'px) saturate(1.7);',
+      '}',
+    ].join('\n')
+  }
 
   function applyLang() {
     document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN'
@@ -5137,7 +5476,50 @@ body[data-ds-dark-theme] #workbench[data-sim-contrast="more"] {
         }
     wbHint.textContent = hints[scene] || ''
     applyAccentVars()
+    updatePlayground()
     void BASE_ACCENT_KEYS
+  }
+
+  for (const [el, key] of [[pgHueEl, 'hue'], [pgWarmthEl, 'warmth'], [pgInkLEl, 'inkL'], [pgBlurEl, 'blur']]) {
+    if (!el) continue
+    el.addEventListener('input', () => {
+      pgState[key] = Number(el.value)
+      pgState.active = true
+      stock = false
+      updatePlayground()
+    })
+  }
+  const pgResetBtn = document.getElementById('pgResetBtn')
+  if (pgResetBtn) {
+    pgResetBtn.addEventListener('click', () => {
+      pgState.active = false
+      pgState.hue = 30
+      pgState.warmth = 11
+      pgState.inkL = 245
+      pgState.blur = 24
+      if (pgHueEl) pgHueEl.value = '30'
+      if (pgWarmthEl) pgWarmthEl.value = '11'
+      if (pgInkLEl) pgInkLEl.value = '245'
+      if (pgBlurEl) pgBlurEl.value = '24'
+      if (pgStatus) pgStatus.textContent = ''
+      updatePlayground()
+    })
+  }
+  const pgCopyRecipeBtn = document.getElementById('pgCopyRecipeBtn')
+  if (pgCopyRecipeBtn) {
+    pgCopyRecipeBtn.addEventListener('click', () => {
+      const txt = pgRecipeJson(pgCompute())
+      navigator.clipboard?.writeText(txt).catch(() => {})
+      if (pgStatus) pgStatus.textContent = I18N[lang].pgCopied
+    })
+  }
+  const pgCopyCssBtn = document.getElementById('pgCopyCssBtn')
+  if (pgCopyCssBtn) {
+    pgCopyCssBtn.addEventListener('click', () => {
+      const txt = pgCssSnippet(pgCompute())
+      navigator.clipboard?.writeText(txt).catch(() => {})
+      if (pgStatus) pgStatus.textContent = I18N[lang].pgCopied
+    })
   }
 
   if (langToggleBtn) {
@@ -5181,7 +5563,7 @@ body[data-ds-dark-theme] #workbench[data-sim-contrast="more"] {
     btn.addEventListener('click', () => { scene = btn.dataset.sceneBtn; syncUi() })
   }
   for (const btn of document.querySelectorAll('[data-accent-btn]')) {
-    btn.addEventListener('click', () => { accent = btn.dataset.accentBtn; stock = false; syncUi() })
+    btn.addEventListener('click', () => { accent = btn.dataset.accentBtn; pgState.active = false; stock = false; syncUi() })
   }
   for (const btn of document.querySelectorAll('[data-layer-btn]')) {
     btn.addEventListener('click', () => {

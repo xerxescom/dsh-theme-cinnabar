@@ -81,6 +81,16 @@ check(
     : `missing: ${missingPreviewFeatures.join(', ')}`,
 )
 
+const pgFeatures = ['id="playground"', 'id="pgHue"', 'id="pgWarmth"', 'id="pgInkL"', 'id="pgBlur"', 'id="pgMeters"', 'id="pgCopyRecipeBtn"', 'id="pgCopyCssBtn"', 'pgApca']
+const missingPgFeatures = pgFeatures.filter((token) => !previewHtml.includes(token))
+check(
+  'preview.html ships Theme Playground with live contrast & export',
+  missingPgFeatures.length === 0,
+  missingPgFeatures.length === 0
+    ? 'hue/warmth/ink/blur sliders + live WCAG/APCA lamps + recipe/CSS export'
+    : `missing: ${missingPgFeatures.join(', ')}`,
+)
+
 // The verified host version is written in limitations.md, and that table is the
 // one place a reader looks to answer "does this work on my DSH?". Left alone it
 // keeps describing last month's build after an upgrade, which is the quiet kind

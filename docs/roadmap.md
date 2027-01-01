@@ -22,7 +22,7 @@
 | 维度 | 现状 |
 |---|---|
 | 配色与门禁 | 189 个 token + 8 个非颜色声明，4 套点缀色（朱砂 / 靛青 / 竹青 / 松烟）× 2 浅（宣纸 / 素笺）× 2 深（暖墨 / 玄墨）= **16/16 正交矩阵 PASS**，82/82 组配对 PASS + APCA-W3 `0.0.98G-4g` 双轨审计 |
-| 离线校验 | 门禁 125/125、运行时冒烟 90/90、宿主契约 21/21、核心回归 4/4（含像素差分）、点缀色/玻璃回归 12/12、60 轮流式 RecalcStyle +15.4ms（标准）/ +15.52ms（晶透） |
+| 离线校验 | 门禁 126/126、运行时冒烟 90/90、宿主契约 21/21、核心回归 4/4（含像素差分）、点缀色/玻璃回归 12/12、60 轮流式 RecalcStyle +15.4ms（标准）/ +15.52ms（晶透） |
 | 真机验收 | DSH `0.4.0-rc.2` 深色（DPR 1.75）`live-check` 12/12 通过，`--reading` 正文 14px/24px 对比度 14.55:1；详见 [docs/limitations.md](limitations.md#已验证宿主版本) |
 | 上游巡检 | `.github/workflows/host-drift.yml` 每日巡检 4 个频道，自动输出 Token Diff 并按频道去重创建/更新/关闭 `host-drift` GitHub Issue |
 | 历史遗留观测项 | 含嵌套元素的专用阅读验收会话（`live-check --reading`）与 Windows 高对比/实机缩放复核仍保留为真机验收常备项 |
@@ -243,7 +243,8 @@
   3. 评估并优化 npm tarball 体积（`package.json` `files` 与截图压缩）；
   4. 明确 1.x Semantic Versioning 与存储键 / `--cinnabar-*` 变量兼容承诺，刷新全部商店展示图与中英 README。
 
-### [ ] P3-2 · 在线交互预览升级为“朱砂调色工坊（Theme Playground）”
+### [x] P3-2 · 在线交互预览升级为“朱砂调色工坊（Theme Playground）”
+- **完成记录（2027-01-01）**：在 [tools/preview.mjs](../tools/preview.mjs) 新增交互式调色工坊（`#playground`，中/英双语联动），支持实时调节**点缀色相（0°–355°）、纸温彩度、墨深明度与液态玻璃模糊半径**，内置纯 JS OKLCH 求解器与 APCA-W3 `0.0.98G-4g` 计算器实时刷新 4 项 WCAG + APCA 红黄绿灯效，并支持一键复制兼容 `importRecipe()` 的朱砂配方 JSON 与 CSS 自定义属性片段；[tools/checks/19-preview.mjs](../tools/checks/19-preview.mjs) 新增门禁守卫（**126/126**）。
 - 让 GitHub Pages 支持访客实时调节纸温、墨深、点缀色相与玻璃参数，实时反馈 WCAG + APCA 对比度灯效，并支持一键导出朱砂配置码或自定义 CSS 片段。
 
 ### [ ] P3-3 · 抽离通用主题引擎 `dsh-theme-kit` 与上游标准反哺
