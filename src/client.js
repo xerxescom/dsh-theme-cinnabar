@@ -31,8 +31,10 @@ window.__ModuleLoader__.load({
 		const STORAGE_KEY = "dsh-theme-cinnabar:enabled";
 		/** The first-load curtain has its own switch: it is not part of the palette. */
 		const MOTION_KEY = "dsh-theme-cinnabar:motion";
-		/** Accent preset id (cinnabar / indigo / pine / ink). */
+		/** Accent preset id (cinnabar / indigo / pine / ink / custom). */
 		const ACCENT_KEY = "dsh-theme-cinnabar:accent";
+		/** Custom BYO OKLCH hue (0–359). */
+		const CUSTOM_HUE_KEY = "dsh-theme-cinnabar:custom-hue";
 		/** Optional per-workspace accent overrides ({ [workspaceId]: accentId }). */
 		const WORKSPACE_ACCENTS_KEY = "dsh-theme-cinnabar:workspace-accents";
 		/** Orthogonal paper/ink surface preset ids. */
@@ -192,9 +194,201 @@ window.__ModuleLoader__.load({
 		const SURFACE_LIGHT_ORDER = Object.keys(SURFACE_PRESETS.light || {});
 		const SURFACE_DARK_ORDER = Object.keys(SURFACE_PRESETS.dark || {});
 
-		function buildPalette(accentId, lightSurfaceId, darkSurfaceId) {
-			const preset = ACCENT_PRESETS[accentId];
-			const accentTokens = preset && accentId !== "cinnabar" ? preset.tokens : null;
+		const CUSTOM_VAR_NAMES = [
+			"--cinnabar-selection",
+			"--cinnabar-selection-text",
+			"--cinnabar-focus-halo",
+			"--cinnabar-prose-quote-rule",
+			"--cinnabar-prose-head-rule",
+			"--cinnabar-access-link",
+		];
+
+		function clampNum(v, lo, hi) {
+			return v < lo ? lo : v > hi ? hi : v;
+		}
+
+		function normalizeHue(h) {
+			const n = Number(h);
+			if (!Number.isFinite(n)) return 30;
+			return ((Math.round(n) % 360) + 360) % 360;
+		}
+
+		function hexToRgb(hex) {
+			const m = /^#([0-9a-f]{6})/i.exec(String(hex || "").trim());
+			if (!m) return [0, 0, 0];
+			const s = m[1];
+			return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)];
+		}
+
+		function rgbToHex(rgb, alpha) {
+			const hx = (v) => Math.round(clampNum(v, 0, 255)).toString(16).padStart(2, "0");
+			const base = "#" + hx(rgb[0]) + hx(rgb[1]) + hx(rgb[2]);
+			return alpha === undefined || alpha >= 1 ? base : base + hx(alpha * 255);
+		}
+
+		function srgbLin(c) {
+			const v = c / 255;
+			return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+		}
+
+		function linSrgb(v) {
+			return 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(Math.max(0, v), 1 / 2.4) - 0.055);
+		}
+
+		function relLuminance(rgb) {
+			return 0.2126 * srgbLin(rgb[0]) + 0.7152 * srgbLin(rgb[1]) + 0.0722 * srgbLin(rgb[2]);
+		}
+
+		function wcagContrast(a, b) {
+			const la = relLuminance(a);
+			const lb = relLuminance(b);
+			const hi = la > lb ? la : lb;
+			const lo = la > lb ? lb : la;
+			return (hi + 0.05) / (lo + 0.05);
+		}
+
+		function oklchToRgb(L, C, hDeg) {
+			let c = Math.max(0, C);
+			const h = (hDeg * Math.PI) / 180;
+			const cosH = Math.cos(h);
+			const sinH = Math.sin(h);
+			for (let i = 0; i < 64; i++) {
+				const ac = c * cosH;
+				const bc = c * sinH;
+				const l = Math.pow(L + 0.3963377774 * ac + 0.2158037573 * bc, 3);
+				const m = Math.pow(L - 0.1055613458 * ac - 0.0638541728 * bc, 3);
+				const s = Math.pow(L - 0.0894841775 * ac - 1.291485548 * bc, 3);
+				const r = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
+				const g = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
+				const b = -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s;
+				if (r >= -0.0005 && r <= 1.0005 && g >= -0.0005 && g <= 1.0005 && b >= -0.0005 && b <= 1.0005) {
+					return [clampNum(linSrgb(r), 0, 255), clampNum(linSrgb(g), 0, 255), clampNum(linSrgb(b), 0, 255)];
+				}
+				c = c <= 0.0001 ? 0 : c * 0.96;
+			}
+			const v = linSrgb(Math.pow(clampNum(L, 0, 1), 3));
+			return [clampNum(v, 0, 255), clampNum(v, 0, 255), clampNum(v, 0, 255)];
+		}
+
+		function solveHueOnBg(hueDeg, targetC, targetRatio, floorRatio, bgRgb, preferDarker) {
+			const chromas = [targetC, targetC * 0.85, targetC * 0.7, targetC * 0.5, targetC * 0.3, 0];
+			for (let ci = 0; ci < chromas.length; ci++) {
+				const c = chromas[ci];
+				let lo = 0.02;
+				let hi = 0.98;
+				for (let i = 0; i < 24; i++) {
+					const mid = (lo + hi) / 2;
+					const rgb = oklchToRgb(mid, c, hueDeg);
+					const ratio = wcagContrast(rgb, bgRgb);
+					if (preferDarker) {
+						if (ratio < targetRatio) hi = mid;
+						else lo = mid;
+					} else {
+						if (ratio < targetRatio) lo = mid;
+						else hi = mid;
+					}
+				}
+				const L = preferDarker ? lo : hi;
+				const hex = rgbToHex(oklchToRgb(L, c, hueDeg));
+				if (wcagContrast(hexToRgb(hex), bgRgb) >= floorRatio) return { hex, L, c };
+			}
+			const black = [0, 0, 0];
+			const white = [255, 255, 255];
+			const hex = wcagContrast(black, bgRgb) >= wcagContrast(white, bgRgb) ? "#000000" : "#ffffff";
+			return { hex, L: hex === "#000000" ? 0 : 1, c: 0 };
+		}
+
+		function solveCustomAccent(hueDeg, lightBgHex, darkBgHex, lightInkHex, darkInkHex) {
+			const h = normalizeHue(hueDeg);
+			const lBg = hexToRgb(lightBgHex || "#faf7f2");
+			const dBg = hexToRgb(darkBgHex || "#23201c");
+			const lInk = hexToRgb(lightInkHex || "#12110f");
+			const dInk = hexToRgb(darkInkHex || "#fef9f1");
+
+			const lPrimary = solveHueOnBg(h, 0.16, 5.2, 4.5, lBg, true);
+			const dPrimary = solveHueOnBg(h, 0.15, 5.4, 4.5, dBg, false);
+			const lHoverHex = rgbToHex(oklchToRgb(Math.max(0.05, lPrimary.L - 0.04), lPrimary.c, h));
+			const dHoverHex = rgbToHex(oklchToRgb(Math.min(0.95, dPrimary.L + 0.04), dPrimary.c, h));
+			const lHover = wcagContrast(hexToRgb(lHoverHex), lBg) >= 4.5 ? lHoverHex : lPrimary.hex;
+			const dHover = wcagContrast(hexToRgb(dHoverHex), dBg) >= 4.5 ? dHoverHex : dPrimary.hex;
+			const lTertiary = rgbToHex(oklchToRgb(0.92, 0.04, h));
+			const dTertiary = rgbToHex(oklchToRgb(0.30, 0.05, h));
+			const lSel = rgbToHex(oklchToRgb(0.86, 0.08, h));
+			const dSel = rgbToHex(oklchToRgb(0.34, 0.07, h));
+			const pickInk = (selHex, inkRgb, fallbackHex) => {
+				const selRgb = hexToRgb(selHex);
+				if (wcagContrast(inkRgb, selRgb) >= 4.5) return fallbackHex;
+				return wcagContrast([0, 0, 0], selRgb) >= wcagContrast([255, 255, 255], selRgb) ? "#000000" : "#ffffff";
+			};
+			const lSelText = pickInk(lSel, lInk, lightInkHex || "#12110f");
+			const dSelText = pickInk(dSel, dInk, darkInkHex || "#fef9f1");
+			const lAccess = solveHueOnBg(h, 0.16, 7.2, 7.0, lBg, true).hex;
+			const dAccess = solveHueOnBg(h, 0.15, 7.2, 7.0, dBg, false).hex;
+			const lPrimaryRgb = hexToRgb(lPrimary.hex);
+			const dPrimaryRgb = hexToRgb(dPrimary.hex);
+			const lDocSel = rgbToHex(lPrimaryRgb, 0.24);
+			const dDocSel = rgbToHex(dPrimaryRgb, 0.34);
+
+			return {
+				swatch: { light: lPrimary.hex, dark: dPrimary.hex },
+				tokens: {
+					"--dsw-alias-link": { light: lPrimary.hex, dark: dPrimary.hex },
+					"--dsw-alias-state-business-primary": { light: lPrimary.hex, dark: dPrimary.hex },
+					"--dsw-alias-state-business-tertiary": { light: lTertiary, dark: dTertiary },
+					"--dsw-alias-button-info-fill": { light: lPrimary.hex, dark: dPrimary.hex },
+					"--dsw-alias-button-info-hover": { light: lHover, dark: dHover },
+					"--dsw-alias-brand-primary-new-colorprimary-new-color": { light: lPrimary.hex, dark: dPrimary.hex },
+					"--dsw-alias-bg-document-selection": { light: lDocSel, dark: dDocSel },
+					"--dsw-static-deepseek-500": { light: lPrimary.hex, dark: dPrimary.hex },
+					"--dsw-static-deepseek-450": { light: lPrimary.hex, dark: dPrimary.hex },
+					"--dsw-static-deepseek-400": { light: lPrimary.hex, dark: dPrimary.hex },
+					"--shiki-token-link": { light: lPrimary.hex, dark: dPrimary.hex },
+				},
+				vars: {
+					light: {
+						"--cinnabar-selection": lSel,
+						"--cinnabar-selection-text": lSelText,
+						"--cinnabar-focus-halo": "color-mix(in srgb, " + lPrimary.hex + " 28%, transparent)",
+						"--cinnabar-prose-quote-rule": lPrimary.hex,
+						"--cinnabar-prose-head-rule": lPrimary.hex,
+						"--cinnabar-access-link": lAccess,
+					},
+					dark: {
+						"--cinnabar-selection": dSel,
+						"--cinnabar-selection-text": dSelText,
+						"--cinnabar-focus-halo": "color-mix(in srgb, " + dPrimary.hex + " 28%, transparent)",
+						"--cinnabar-prose-quote-rule": dPrimary.hex,
+						"--cinnabar-prose-head-rule": dPrimary.hex,
+						"--cinnabar-access-link": dAccess,
+					},
+				},
+			};
+		}
+
+		function isValidAccent(id) {
+			return id === "custom" || Boolean(ACCENT_PRESETS[id]);
+		}
+
+		function resolveSurfaceBg(lightSurfaceId, darkSurfaceId) {
+			const lDelta = lightSurfaceId && lightSurfaceId !== "xuan" ? SURFACE_PRESETS.light?.[lightSurfaceId]?.tokens : null;
+			const dDelta = darkSurfaceId && darkSurfaceId !== "warm" ? SURFACE_PRESETS.dark?.[darkSurfaceId]?.tokens : null;
+			return {
+				light: lDelta?.["--dsw-alias-bg-base"] ?? PALETTE["--dsw-alias-bg-base"]?.light ?? "#faf7f2",
+				dark: dDelta?.["--dsw-alias-bg-base"] ?? PALETTE["--dsw-alias-bg-base"]?.dark ?? "#23201c",
+				lightInk: lDelta?.["--dsw-alias-label-primary"] ?? PALETTE["--dsw-alias-label-primary"]?.light ?? "#12110f",
+				darkInk: dDelta?.["--dsw-alias-label-primary"] ?? PALETTE["--dsw-alias-label-primary"]?.dark ?? "#fef9f1",
+			};
+		}
+
+		function buildPalette(accentId, lightSurfaceId, darkSurfaceId, customHue) {
+			let accentTokens = null;
+			if (accentId === "custom") {
+				const bg = resolveSurfaceBg(lightSurfaceId, darkSurfaceId);
+				accentTokens = solveCustomAccent(customHue, bg.light, bg.dark, bg.lightInk, bg.darkInk).tokens;
+			} else {
+				const preset = ACCENT_PRESETS[accentId];
+				accentTokens = preset && accentId !== "cinnabar" ? preset.tokens : null;
+			}
 			const lightDelta = lightSurfaceId && lightSurfaceId !== "xuan" ? SURFACE_PRESETS.light?.[lightSurfaceId]?.tokens : null;
 			const darkDelta = darkSurfaceId && darkSurfaceId !== "warm" ? SURFACE_PRESETS.dark?.[darkSurfaceId]?.tokens : null;
 			if (!accentTokens && !lightDelta && !darkDelta) return PALETTE;
@@ -217,6 +411,7 @@ window.__ModuleLoader__.load({
 				"accent.indigo": "靛青",
 				"accent.pine": "竹青",
 				"accent.ink": "松烟",
+				"accent.custom": "自定义",
 				"accent.label": "点缀色",
 				"accent.groupAria": "选择点缀色",
 				"accent.aria": "点缀色：{name}",
@@ -275,6 +470,19 @@ window.__ModuleLoader__.load({
 				"shortcut.cycleAccent": "切换墨韵点缀色",
 				"shortcut.cycleGlass": "切换液态玻璃档位",
 				"shortcut.toggleRound": "开关回合版框",
+				"advanced.label": "自定义与配方",
+				"advanced.open": "展开",
+				"advanced.close": "收起",
+				"custom.hueLabel": "自定义色相",
+				"custom.hueAria": "选择自定义点缀色相",
+				"custom.use": "使用自定义色",
+				"recipe.copy": "复制配方",
+				"recipe.copied": "已复制",
+				"recipe.import": "导入配方",
+				"recipe.placeholder": "粘贴朱砂配方 JSON…",
+				"recipe.apply": "应用",
+				"recipe.imported": "配方已导入",
+				"recipe.invalid": "配方格式无效",
 				"summary": "宣纸暖白与暖墨主题：四套墨韵点缀色、液态玻璃、纸纹与回合版框均可独立开关。",
 			},
 			en: {
@@ -282,6 +490,7 @@ window.__ModuleLoader__.load({
 				"accent.indigo": "Indigo",
 				"accent.pine": "Bamboo Green",
 				"accent.ink": "Pine Soot",
+				"accent.custom": "Custom",
 				"accent.label": "Accent",
 				"accent.groupAria": "Choose accent color",
 				"accent.aria": "Accent: {name}",
@@ -340,6 +549,19 @@ window.__ModuleLoader__.load({
 				"shortcut.cycleAccent": "Cycle Cinnabar accent",
 				"shortcut.cycleGlass": "Cycle liquid glass intensity",
 				"shortcut.toggleRound": "Toggle round frames",
+				"advanced.label": "Custom & Recipe",
+				"advanced.open": "Show",
+				"advanced.close": "Hide",
+				"custom.hueLabel": "Custom hue",
+				"custom.hueAria": "Choose custom accent hue",
+				"custom.use": "Use custom",
+				"recipe.copy": "Copy recipe",
+				"recipe.copied": "Copied",
+				"recipe.import": "Import recipe",
+				"recipe.placeholder": "Paste Cinnabar recipe JSON…",
+				"recipe.apply": "Apply",
+				"recipe.imported": "Recipe imported",
+				"recipe.invalid": "Invalid recipe JSON",
 				"summary": "Warm paper-and-ink theme with 4 stationery accents, liquid glass, paper grain, and round frames.",
 			},
 			ja: {
@@ -347,6 +569,7 @@ window.__ModuleLoader__.load({
 				"accent.indigo": "藍青",
 				"accent.pine": "竹青",
 				"accent.ink": "松煙",
+				"accent.custom": "カスタム",
 				"accent.label": "アクセント",
 				"accent.groupAria": "アクセントカラーを選択",
 				"accent.aria": "アクセント：{name}",
@@ -405,6 +628,19 @@ window.__ModuleLoader__.load({
 				"shortcut.cycleAccent": "アクセントカラーを切り替え",
 				"shortcut.cycleGlass": "リキッドグラス強度を切り替え",
 				"shortcut.toggleRound": "ターン枠を切り替え",
+				"advanced.label": "カスタムとレシピ",
+				"advanced.open": "開く",
+				"advanced.close": "閉じる",
+				"custom.hueLabel": "カスタム色相",
+				"custom.hueAria": "カスタムアクセント色相を選択",
+				"custom.use": "カスタム色を使う",
+				"recipe.copy": "レシピをコピー",
+				"recipe.copied": "コピー済み",
+				"recipe.import": "レシピをインポート",
+				"recipe.placeholder": "朱砂レシピ JSON を貼り付け…",
+				"recipe.apply": "適用",
+				"recipe.imported": "レシピを適用しました",
+				"recipe.invalid": "無効なレシピ形式です",
 				"summary": "宣紙と暖墨のテーマ：4つの墨韻アクセント、リキッドグラス、紙紋、ターン枠を個別に切り替え可能。",
 			},
 		};
@@ -448,6 +684,7 @@ window.__ModuleLoader__.load({
 		}
 
 		function accentName(accentId) {
+			if (accentId === "custom") return t("accent.custom");
 			const id = ACCENT_PRESETS[accentId] ? accentId : "cinnabar";
 			return t("accent." + id);
 		}
@@ -521,7 +758,7 @@ window.__ModuleLoader__.load({
 		function readAccent() {
 			try {
 				const stored = globalThis.localStorage?.getItem(ACCENT_KEY);
-				return stored && ACCENT_PRESETS[stored] ? stored : "cinnabar";
+				return stored && isValidAccent(stored) ? stored : "cinnabar";
 			} catch {
 				return "cinnabar";
 			}
@@ -530,6 +767,23 @@ window.__ModuleLoader__.load({
 		function writeAccent(id) {
 			try {
 				globalThis.localStorage?.setItem(ACCENT_KEY, id);
+			} catch {
+				/* session only */
+			}
+		}
+
+		function readCustomHue() {
+			try {
+				const stored = globalThis.localStorage?.getItem(CUSTOM_HUE_KEY);
+				return stored !== null ? normalizeHue(stored) : 30;
+			} catch {
+				return 30;
+			}
+		}
+
+		function writeCustomHue(hue) {
+			try {
+				globalThis.localStorage?.setItem(CUSTOM_HUE_KEY, String(normalizeHue(hue)));
 			} catch {
 				/* session only */
 			}
@@ -610,7 +864,7 @@ window.__ModuleLoader__.load({
 
 		function effectiveAccentFor(globalAccentId, workspace, bindings) {
 			const bound = workspace && bindings ? bindings[workspace.id] : null;
-			return bound && ACCENT_PRESETS[bound] ? bound : globalAccentId;
+			return bound && isValidAccent(bound) ? bound : globalAccentId;
 		}
 
 		function readSurface(mode) {
@@ -710,7 +964,7 @@ window.__ModuleLoader__.load({
 		}
 
 		function sanitizeSchemeEntry(entry, fallback) {
-			const accent = entry && ACCENT_PRESETS[entry.accent] ? entry.accent : fallback.accent;
+			const accent = entry && isValidAccent(entry.accent) ? entry.accent : fallback.accent;
 			const glass = entry && GLASS_MODES.indexOf(entry.glass) !== -1 ? entry.glass : fallback.glass;
 			return { accent, glass };
 		}
@@ -788,6 +1042,7 @@ window.__ModuleLoader__.load({
 		 */
 		let paletteLayer = null;
 		let currentAccent = "cinnabar";
+		let currentCustomHue = 30;
 		let currentSurfaceLight = "xuan";
 		let currentSurfaceDark = "warm";
 		let currentLayers = { paper: true, round: true, glass: "standard" };
@@ -797,12 +1052,13 @@ window.__ModuleLoader__.load({
 		let workspacesService = null;
 		let syncRoundFrames = () => {};
 
-		function applyPalette(ctx, on, accentId, lightSurfaceId, darkSurfaceId) {
-			const nextAccent = accentId && ACCENT_PRESETS[accentId] ? accentId : currentAccent;
+		function applyPalette(ctx, on, accentId, lightSurfaceId, darkSurfaceId, customHue) {
+			const nextAccent = accentId && isValidAccent(accentId) ? accentId : currentAccent;
 			const nextLight = lightSurfaceId && SURFACE_PRESETS.light?.[lightSurfaceId] ? lightSurfaceId : currentSurfaceLight;
 			const nextDark = darkSurfaceId && SURFACE_PRESETS.dark?.[darkSurfaceId] ? darkSurfaceId : currentSurfaceDark;
+			const nextHue = customHue !== undefined ? normalizeHue(customHue) : currentCustomHue;
 			if (on) {
-				if (paletteLayer !== null && currentAccent === nextAccent && currentSurfaceLight === nextLight && currentSurfaceDark === nextDark) return;
+				if (paletteLayer !== null && currentAccent === nextAccent && currentSurfaceLight === nextLight && currentSurfaceDark === nextDark && (nextAccent !== "custom" || currentCustomHue === nextHue)) return;
 				if (paletteLayer !== null) {
 					const oldDispose = paletteLayer;
 					paletteLayer = null;
@@ -819,7 +1075,8 @@ window.__ModuleLoader__.load({
 				currentAccent = nextAccent;
 				currentSurfaceLight = nextLight;
 				currentSurfaceDark = nextDark;
-				paletteLayer = ctx.theme.overrideTokens(SOURCE, buildPalette(nextAccent, nextLight, nextDark));
+				currentCustomHue = nextHue;
+				paletteLayer = ctx.theme.overrideTokens(SOURCE, buildPalette(nextAccent, nextLight, nextDark, nextHue));
 				return;
 			}
 			if (paletteLayer === null) return;
@@ -1100,7 +1357,7 @@ window.__ModuleLoader__.load({
 							style: switchStyle(perScheme),
 						}, h("span", { style: knobStyle(perScheme) })),
 					),
-					on && h("div", { style: SECTION_LAST_STYLE },
+					on && h("div", { style: SECTION_ROW_STYLE },
 						h("div", null,
 							h("div", { style: SUBTITLE_STYLE }, t("motion.title")),
 							h("div", { style: HINT_STYLE }, motion ? t("motion.on") : t("motion.off")),
@@ -1114,6 +1371,118 @@ window.__ModuleLoader__.load({
 							style: switchStyle(motion),
 						}, h("span", { style: knobStyle(motion) })),
 					),
+					on && h(AdvancedSection, {
+						accent,
+						customHue: state.customHue,
+						surfaces,
+						activeScheme,
+						setAccent: props.setAccent,
+						setCustomHue: props.setCustomHue,
+						exportRecipe: props.exportRecipe,
+						importRecipe: props.importRecipe,
+					}),
+				);
+			}
+
+			function AdvancedSection(props) {
+				const openState = react.useState(false);
+				const open = openState[0];
+				const setOpen = openState[1];
+				const draftState = react.useState("");
+				const draft = draftState[0];
+				const setDraft = draftState[1];
+				const statusState = react.useState("");
+				const status = statusState[0];
+				const setStatus = statusState[1];
+				const bg = resolveSurfaceBg(props.surfaces.light, props.surfaces.dark);
+				const solved = solveCustomAccent(props.customHue, bg.light, bg.dark, bg.lightInk, bg.darkInk);
+				const activeSwatch = solved.swatch[props.activeScheme === "dark" ? "dark" : "light"];
+
+				const onCopy = () => {
+					const payload = props.exportRecipe();
+					if (globalThis.navigator?.clipboard?.writeText) {
+						globalThis.navigator.clipboard.writeText(payload).catch(() => {});
+					}
+					setStatus(t("recipe.copied"));
+				};
+				const onImport = () => {
+					const res = props.importRecipe(draft);
+					if (res && res.ok) {
+						setStatus(t("recipe.imported"));
+						setDraft("");
+					} else {
+						setStatus(t("recipe.invalid"));
+					}
+				};
+
+				return h("div", { style: SECTION_LAST_STYLE },
+					h("div", { style: Object.assign({}, HEAD_STYLE, { width: "100%" }) },
+						h("div", { style: SUBTITLE_STYLE }, t("advanced.label")),
+						h("button", {
+							type: "button",
+							"aria-expanded": open,
+							onClick: () => setOpen(!open),
+							style: chipStyle(open),
+						}, open ? t("advanced.close") : t("advanced.open")),
+					),
+					open && h("div", { style: { display: "flex", flexDirection: "column", gap: "12px", width: "100%", marginTop: "12px" } },
+						h("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" } },
+							h("button", {
+								type: "button",
+								role: "radio",
+								"aria-checked": props.accent === "custom",
+								"aria-label": t("custom.use"),
+								onClick: () => props.setAccent("custom"),
+								style: accentChipStyle(props.accent === "custom"),
+							},
+								h("span", { "aria-hidden": true, style: dotStyle(activeSwatch) }),
+								t("custom.use"),
+							),
+							h("div", { style: { display: "flex", alignItems: "center", gap: "8px", flex: "1 1 180px", justifyContent: "flex-end" } },
+								h("input", {
+									type: "range",
+									min: 0,
+									max: 355,
+									step: 5,
+									value: props.customHue,
+									"aria-label": t("custom.hueAria"),
+									onChange: (e) => props.setCustomHue(Number(e.target.value)),
+									style: { width: "140px", accentColor: activeSwatch },
+								}),
+								h("span", { style: HINT_STYLE }, props.customHue + "°"),
+							),
+						),
+						h("div", { style: { display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" } },
+							h("button", {
+								type: "button",
+								onClick: onCopy,
+								style: schemeChipStyle(false),
+							}, t("recipe.copy")),
+							h("input", {
+								type: "text",
+								value: draft,
+								placeholder: t("recipe.placeholder"),
+								"aria-label": t("recipe.import"),
+								onChange: (e) => setDraft(e.target.value),
+								style: {
+									flex: "1 1 160px",
+									minWidth: "120px",
+									fontSize: "12px",
+									padding: "5px 10px",
+									borderRadius: "8px",
+									border: "0.5px solid var(--dsw-alias-border-l2)",
+									background: "var(--dsw-alias-bg-base)",
+									color: "var(--dsw-alias-label-primary)",
+								},
+							}),
+							h("button", {
+								type: "button",
+								onClick: onImport,
+								style: schemeChipStyle(false),
+							}, t("recipe.apply")),
+							status && h("span", { style: HINT_STYLE }, status),
+						),
+					),
 				);
 			}
 
@@ -1122,6 +1491,7 @@ window.__ModuleLoader__.load({
 			let enabled = readEnabled();
 			let motion = readMotion();
 			let globalAccent = readAccent();
+			let customHue = currentCustomHue;
 			let surfaces = { light: currentSurfaceLight, dark: currentSurfaceDark };
 			let layers = Object.assign({}, currentLayers);
 			let stamp = currentStamp;
@@ -1192,6 +1562,7 @@ window.__ModuleLoader__.load({
 				const nextScheme = resolveActiveScheme(ctx);
 				if (perScheme && nextScheme !== lastScheme) applySchemeEntry(nextScheme);
 				lastScheme = nextScheme;
+				syncCustomAccentVars(enabled, currentAccent, customHue, surfaces.light, surfaces.dark, nextScheme);
 				notify();
 			};
 			if (typeof ctx.on === "function") ctx.effect(() => ctx.on("theme/change", onThemeChange), SOURCE + ": row subscription");
@@ -1235,6 +1606,7 @@ window.__ModuleLoader__.load({
 					motion,
 					accent: effective,
 					globalAccent,
+					customHue,
 					activeWorkspace,
 					workspaceAccent: wsAccent,
 					surfaces,
@@ -1275,7 +1647,7 @@ window.__ModuleLoader__.load({
 			};
 
 			const setAccent = (next) => {
-				if (!ACCENT_PRESETS[next] || next === globalAccent) return;
+				if (!isValidAccent(next) || next === globalAccent) return;
 				withThemeFade(() => {
 					globalAccent = next;
 					writeAccent(next);
@@ -1289,12 +1661,112 @@ window.__ModuleLoader__.load({
 						writeSchemePrefs(schemePrefs);
 					}
 					const effective = resolveEffective();
-					if (enabled) applyPalette(ctx, true, effective, surfaces.light, surfaces.dark);
+					if (enabled) applyPalette(ctx, true, effective, surfaces.light, surfaces.dark, customHue);
 					else currentAccent = effective;
 					syncBodyAttrs(enabled, effective, layers, surfaces);
 				});
 				notify();
 			};
+
+			const setCustomHue = (nextHue) => {
+				const hue = normalizeHue(nextHue);
+				if (hue === customHue && globalAccent === "custom") return;
+				withThemeFade(() => {
+					customHue = hue;
+					currentCustomHue = hue;
+					writeCustomHue(hue);
+					globalAccent = "custom";
+					writeAccent("custom");
+					if (perScheme) {
+						const key = resolveActiveScheme(ctx);
+						schemePrefs = Object.assign({}, schemePrefs || {
+							light: { accent: "custom", glass: layers.glass },
+							dark: { accent: "custom", glass: layers.glass },
+						});
+						schemePrefs[key] = { accent: "custom", glass: layers.glass };
+						writeSchemePrefs(schemePrefs);
+					}
+					const effective = resolveEffective();
+					if (enabled) applyPalette(ctx, true, effective, surfaces.light, surfaces.dark, hue);
+					else currentAccent = effective;
+					syncBodyAttrs(enabled, effective, layers, surfaces);
+				});
+				notify();
+			};
+
+			function exportRecipe() {
+				return JSON.stringify({
+					v: 1,
+					accent: globalAccent,
+					customHue,
+					surface: { light: surfaces.light, dark: surfaces.dark },
+					layers: { glass: layers.glass, paper: layers.paper, round: layers.round },
+					stamp,
+					perScheme,
+					motion,
+					workspaceAccents,
+				});
+			}
+
+			function importRecipe(raw) {
+				let parsed = null;
+				try {
+					parsed = JSON.parse(String(raw || "").trim());
+				} catch {
+					return { ok: false, error: "invalid" };
+				}
+				if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+					return { ok: false, error: "invalid" };
+				}
+				const nextAccent = isValidAccent(parsed.accent) ? parsed.accent : globalAccent;
+				const nextHue = parsed.customHue !== undefined ? normalizeHue(parsed.customHue) : customHue;
+				const nextLight = parsed.surface && SURFACE_PRESETS.light?.[parsed.surface.light] ? parsed.surface.light : surfaces.light;
+				const nextDark = parsed.surface && SURFACE_PRESETS.dark?.[parsed.surface.dark] ? parsed.surface.dark : surfaces.dark;
+				const nextGlass = parsed.layers && GLASS_MODES.indexOf(parsed.layers.glass) !== -1 ? parsed.layers.glass : layers.glass;
+				const nextPaper = parsed.layers && typeof parsed.layers.paper === "boolean" ? parsed.layers.paper : layers.paper;
+				const nextRound = parsed.layers && typeof parsed.layers.round === "boolean" ? parsed.layers.round : layers.round;
+				const nextStamp = parsed.stamp === "latin" || parsed.stamp === "hanzi" ? parsed.stamp : stamp;
+				const nextPerScheme = typeof parsed.perScheme === "boolean" ? parsed.perScheme : perScheme;
+				const nextMotion = typeof parsed.motion === "boolean" ? parsed.motion : motion;
+				const nextWsAccents = {};
+				if (parsed.workspaceAccents && typeof parsed.workspaceAccents === "object" && !Array.isArray(parsed.workspaceAccents)) {
+					for (const key of Object.keys(parsed.workspaceAccents)) {
+						if (isValidAccent(parsed.workspaceAccents[key])) nextWsAccents[key] = parsed.workspaceAccents[key];
+					}
+				} else {
+					Object.assign(nextWsAccents, workspaceAccents);
+				}
+				withThemeFade(() => {
+					globalAccent = nextAccent;
+					customHue = nextHue;
+					currentCustomHue = nextHue;
+					surfaces = { light: nextLight, dark: nextDark };
+					layers = { glass: nextGlass, paper: nextPaper, round: nextRound };
+					currentLayers = Object.assign({}, layers);
+					stamp = nextStamp;
+					currentStamp = nextStamp;
+					perScheme = nextPerScheme;
+					motion = nextMotion;
+					workspaceAccents = nextWsAccents;
+					writeAccent(globalAccent);
+					writeCustomHue(customHue);
+					writeSurface("light", nextLight);
+					writeSurface("dark", nextDark);
+					writeGlassMode(nextGlass);
+					writeFlag(PAPER_KEY, nextPaper);
+					writeFlag(ROUND_KEY, nextRound);
+					writeStampStyle(nextStamp);
+					writePerScheme(nextPerScheme);
+					writeMotion(nextMotion);
+					writeWorkspaceAccents(workspaceAccents);
+					const effective = resolveEffective();
+					if (enabled) applyPalette(ctx, true, effective, nextLight, nextDark, nextHue);
+					else currentAccent = effective;
+					syncBodyAttrs(enabled, effective, layers, surfaces);
+				});
+				notify();
+				return { ok: true };
+			}
 
 			const setWorkspaceAccent = (next) => {
 				if (!activeWorkspace) return;
@@ -1433,12 +1905,12 @@ window.__ModuleLoader__.load({
 				// 13 sits between font-size (11) and transcript-view (12)... which is taken;
 				// 13 keeps us next to the other appearance rows without colliding.
 				order: 13,
-				inject: () => ({ useStore, setEnabled, setScheme, setAccent, setWorkspaceAccent, setSurface, setLayer, setStamp, applyPreset, setPerScheme, setMotion }),
+				inject: () => ({ useStore, setEnabled, setScheme, setAccent, setCustomHue, setWorkspaceAccent, setSurface, setLayer, setStamp, applyPreset, setPerScheme, setMotion, exportRecipe, importRecipe }),
 			}, CinnabarRow));
 
 			function CinnabarBundleConfig(props) {
 				if (props && props.view === "summary") return t("summary");
-				return h(CinnabarRow, { framed: true, useStore, setEnabled, setScheme, setAccent, setWorkspaceAccent, setSurface, setLayer, setStamp, applyPreset, setPerScheme, setMotion });
+				return h(CinnabarRow, { framed: true, useStore, setEnabled, setScheme, setAccent, setCustomHue, setWorkspaceAccent, setSurface, setLayer, setStamp, applyPreset, setPerScheme, setMotion, exportRecipe, importRecipe });
 			}
 
 			ctx.slots.inject("plugins.bundle.config", () => ctx.slots.register({
@@ -1582,6 +2054,23 @@ window.__ModuleLoader__.load({
 
 		const ALL_LAYERS_CSS = MOTION_VARIABLES + MOTION_CSS + GLASS_CSS + RUNNING_CSS + PROSE_VARIABLES + PROSE_CSS + IDENTITY_CSS + STAMP_CSS + CODEBLOCK_CSS + PAPER_VARIABLES + PAPER_CSS + DETAILS_CSS + ACCESS_VARIABLES + ACCESS_CSS + TOC_CSS + HERO_CSS + ROUND_CSS + TOOLROW_CSS + WORKBENCH_CSS + GLASS_CRYSTAL_CSS + ACCENT_VARIABLES_CSS + SURFACE_VARIABLES_CSS;
 
+		function syncCustomAccentVars(enabled, accentId, customHue, lightSurfaceId, darkSurfaceId, schemeOverride) {
+			const body = globalThis.document?.body;
+			if (!body || !body.style || typeof body.style.setProperty !== "function" || typeof body.style.removeProperty !== "function") return;
+			if (!enabled || accentId !== "custom") {
+				for (let i = 0; i < CUSTOM_VAR_NAMES.length; i++) body.style.removeProperty(CUSTOM_VAR_NAMES[i]);
+				return;
+			}
+			const bg = resolveSurfaceBg(lightSurfaceId, darkSurfaceId);
+			const solved = solveCustomAccent(customHue, bg.light, bg.dark, bg.lightInk, bg.darkInk);
+			const mode = schemeOverride === "dark" || (schemeOverride !== "light" && body.hasAttribute?.("data-ds-dark-theme")) ? "dark" : "light";
+			const map = solved.vars[mode];
+			for (let i = 0; i < CUSTOM_VAR_NAMES.length; i++) {
+				const k = CUSTOM_VAR_NAMES[i];
+				body.style.setProperty(k, map[k]);
+			}
+		}
+
 		function clearBodyAttrs() {
 			const body = globalThis.document?.body;
 			if (!body || typeof body.removeAttribute !== "function") return;
@@ -1592,6 +2081,7 @@ window.__ModuleLoader__.load({
 			body.removeAttribute(ATTR_ROUND);
 			body.removeAttribute(ATTR_GLASS);
 			body.removeAttribute(ATTR_STAMP);
+			syncCustomAccentVars(false);
 		}
 
 		function syncBodyAttrs(enabled, accentId, layers, surfaces) {
@@ -1605,6 +2095,7 @@ window.__ModuleLoader__.load({
 			const sDark = surfaces ? surfaces.dark : currentSurfaceDark;
 			if (accentId && accentId !== "cinnabar" && ACCENT_PRESETS[accentId]) body.setAttribute(ATTR_ACCENT, accentId);
 			else body.removeAttribute(ATTR_ACCENT);
+			syncCustomAccentVars(true, accentId, currentCustomHue, sLight, sDark);
 			if (sLight && sLight !== "xuan" && SURFACE_PRESETS.light?.[sLight]) body.setAttribute(ATTR_SURFACE_LIGHT, sLight);
 			else body.removeAttribute(ATTR_SURFACE_LIGHT);
 			if (sDark && sDark !== "warm" && SURFACE_PRESETS.dark?.[sDark]) body.setAttribute(ATTR_SURFACE_DARK, sDark);
@@ -2096,6 +2587,7 @@ window.__ModuleLoader__.load({
 			step("adopt legacy choice", () => adoptLegacyChoice(ctx));
 			workspaceAccents = readWorkspaceAccents();
 			let globalBootAccent = readAccent();
+			currentCustomHue = readCustomHue();
 			currentSurfaceLight = readSurface("light");
 			currentSurfaceDark = readSurface("dark");
 			currentLayers = readLayerPrefs();
@@ -2116,7 +2608,7 @@ window.__ModuleLoader__.load({
 			// Install synchronously so the first frame already has the palette; the
 			// effect owns the teardown only.
 			step("palette layer", () => {
-				applyPalette(ctx, readEnabled(), currentAccent, currentSurfaceLight, currentSurfaceDark);
+				applyPalette(ctx, readEnabled(), currentAccent, currentSurfaceLight, currentSurfaceDark, currentCustomHue);
 				ctx.effect(() => () => applyPalette(ctx, false), SOURCE + ": palette layer");
 			});
 			step("register settings row", () => applySettingsRow(ctx));

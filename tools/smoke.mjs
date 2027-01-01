@@ -27,6 +27,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
+import { contrast, parseColor } from './color.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..')
@@ -991,6 +992,79 @@ verify(
   'unmount clears stamp style attribute',
   latinOnBoot && !latinBoot.document.body.hasAttribute('data-cinnabar-stamp'),
   `boot=${latinOnBoot} cleared=${!latinBoot.document.body.hasAttribute('data-cinnabar-stamp')}`,
+)
+
+// BYO OKLCH accent solver across all 36 hue angles (0°..350°) & recipe round-trip
+const byoMount = mount()
+const byoProps = rowProps(byoMount)
+const hueFailures = []
+for (let hue = 0; hue < 360; hue += 10) {
+  byoProps.setCustomHue(hue)
+  const layer = [...byoMount.theme.layers.values()][0]
+  for (const mode of ['light', 'dark']) {
+    byoMount.theme.adopt(mode)
+    if (mode === 'dark') byoMount.document.body.setAttribute('data-ds-dark-theme', '')
+    else byoMount.document.body.removeAttribute('data-ds-dark-theme')
+    const bg = parseColor(layer.tokens['--dsw-alias-bg-base'][mode])
+    const link = parseColor(layer.tokens['--dsw-alias-link'][mode])
+    const sel = parseColor(byoMount.document.body.style.getPropertyValue('--cinnabar-selection'))
+    const selText = parseColor(byoMount.document.body.style.getPropertyValue('--cinnabar-selection-text'))
+    const accLink = parseColor(byoMount.document.body.style.getPropertyValue('--cinnabar-access-link'))
+    const linkRatio = contrast(link, bg)
+    const selRatio = contrast(selText, sel)
+    const accRatio = contrast(accLink, bg)
+    if (linkRatio < 4.5 || selRatio < 4.5 || accRatio < 7.0) {
+      hueFailures.push(`${hue}°/${mode}(link=${linkRatio.toFixed(2)},sel=${selRatio.toFixed(2)},acc=${accRatio.toFixed(2)})`)
+    }
+  }
+}
+verify(
+  'BYO OKLCH solver passes contrast floors across all 36 hue angles (0°..350°)',
+  hueFailures.length === 0,
+  hueFailures.length === 0 ? '72/72 light+dark hue checks >= 4.5/7.0' : hueFailures.slice(0, 4).join(', '),
+)
+
+const customVarSet = byoMount.document.body.style.getPropertyValue('--cinnabar-selection').length > 0
+  && byoMount.localStorage.getItem('dsh-theme-cinnabar:custom-hue') === '350'
+byoProps.setAccent('cinnabar')
+const customVarClearedOnPreset = byoMount.document.body.style.getPropertyValue('--cinnabar-selection') === ''
+byoProps.setCustomHue(200)
+const customVarBeforeUnmount = byoMount.document.body.style.getPropertyValue('--cinnabar-selection').length > 0
+for (const cleanup of byoMount.effects) if (typeof cleanup === 'function') cleanup()
+verify(
+  'custom accent persists hue, sets inline vars, and cleans up on preset switch and unmount',
+  customVarSet && customVarClearedOnPreset && customVarBeforeUnmount && byoMount.document.body.style.getPropertyValue('--cinnabar-selection') === '',
+  `set=${customVarSet} presetCleared=${customVarClearedOnPreset} unmountCleared=${byoMount.document.body.style.getPropertyValue('--cinnabar-selection') === ''}`,
+)
+
+const recSrc = mount()
+const recSrcProps = rowProps(recSrc)
+recSrcProps.setCustomHue(145)
+recSrcProps.setSurface('light', 'sujian')
+recSrcProps.setSurface('dark', 'obsidian')
+recSrcProps.setLayer('glass', 'crystal')
+recSrcProps.setStamp('latin')
+const exported = recSrcProps.exportRecipe()
+const recDst = mount()
+const recDstProps = rowProps(recDst)
+const importedOk = recDstProps.importRecipe(exported)
+verify(
+  'exportRecipe and importRecipe round-trip full configuration cleanly',
+  importedOk?.ok === true
+    && recDst.localStorage.getItem('dsh-theme-cinnabar:accent') === 'custom'
+    && recDst.localStorage.getItem('dsh-theme-cinnabar:custom-hue') === '145'
+    && recDst.localStorage.getItem('dsh-theme-cinnabar:surface-light') === 'sujian'
+    && recDst.localStorage.getItem('dsh-theme-cinnabar:surface-dark') === 'obsidian'
+    && recDst.localStorage.getItem('dsh-theme-cinnabar:stamp') === 'latin'
+    && recDst.document.body.getAttribute('data-cinnabar-glass') === 'crystal',
+  `ok=${importedOk?.ok}`,
+)
+
+const badRes = recDstProps.importRecipe('{not valid json')
+verify(
+  'importRecipe rejects malformed JSON safely without mutating state',
+  badRes?.ok === false && recDst.localStorage.getItem('dsh-theme-cinnabar:custom-hue') === '145',
+  `ok=${badRes?.ok} hue=${recDst.localStorage.getItem('dsh-theme-cinnabar:custom-hue')}`,
 )
 
 verify(
