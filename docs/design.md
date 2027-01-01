@@ -260,6 +260,14 @@ span（标题文字）           > span:first-child
 - **晶透**面向真实阅读表面（`--dsw-alias-bg-base` 与 `--dsw-alias-markdown-code-block`）：暗色正文 12.3:1 / 12.0:1、次级 8.8:1 / 8.5:1；浅色正文 18.3:1 / 18.3:1、次级 5.6:1 / 5.6:1。
 - `tools/checks/07-glass.mjs` 每次从 `tokens.json` 实时重算这两组，不信任文档里的静态数字。
 
+**玻璃为什么画在 `::before` 上，而不是卡片本身。** 自带 `backdrop-filter` 的元素会成为 Backdrop Root，
+它的所有后代只能看到卡片内部的内容。输入框里挂着 `/` 命令菜单（`conversation.input.overlay`，
+用的是宿主的雾面 `MenuSurface`），玻璃若直接画在卡片上，菜单那层 `blur(40px)` 就什么也糊不到，
+背后的正文原样透出来，读不清。实测（Chromium，黑白条纹背景）：卡片自带模糊时菜单背后反差 127（没糊），
+改成宿主 `isolation: isolate` + `z-index: -1` 的 `::before` 后为 0（完全糊开），卡片本身仍是玻璃。
+透镜环因此改画在 `::after`（工作区触发态的卡片自带 `::after` 虚线框，不碰）。所有接入玻璃的表面都用这一结构；
+探针读的是 `::before` 的 `backdropFilter`。
+
 **为什么撤掉那层渐隐、页脚又单独垫一张纸。** 输入框的座位上，DSH 垫了一段 36px 的渐隐（透明 →
 `--dsw-alias-bg-base` 不透明），那是给**实心**输入框用的：玻璃自己就是可读性措施，留着那段渐隐会把材质挡在后面。
 但渐隐还顺手把正文截在统计行上方——撤掉后 `[data-composer-dock]` 底下会穿过滚动正文。

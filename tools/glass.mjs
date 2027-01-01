@@ -297,6 +297,31 @@ function schemeCss(glass, scope, label, { fill, panelFill, modalFill, modalCardP
       transparent 52%,
       ${glass.ring[state === 'active' ? 'midActive' : 'mid']} 76%,
       ${glass.ring[state === 'active' ? 'tailActive' : 'tail']} 100%)`
+  /*
+   * Why the glass lives on ::before and not on the card itself: an element with
+   * its own backdrop-filter becomes a Backdrop Root, so every descendant's
+   * backdrop-filter only sees what is inside the card. The composer hosts the
+   * slash-command menu as a child; with the blur on the card, that menu's own
+   * frosted material blurred nothing and the transcript printed straight
+   * through it. A z-index:-1 pseudo-element inside an isolated host gives the
+   * same look without making the host a Backdrop Root.
+   */
+  const composerHost = '[data-composer-card]'
+  const takeoverHosts = ['[data-approval-key] > div', '[data-question-key] > section', '[data-plan-review-key] > section']
+  const modalHosts = ['[data-shortcut-modal="settings"]', '[data-dockkit-float]:not([data-dockkit-content])']
+  const sel = (list, suffix = '') => list.map((item) => `${scope} ${item}${suffix}`).join(',\n')
+  const allHosts = [composerHost, ...takeoverHosts, ...modalHosts]
+  const glassLayer = (surfaceFill) => `{
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background:${paneBackground(surfaceFill)};
+  -webkit-backdrop-filter: ${backdrop};
+  backdrop-filter: ${backdrop};
+}`
   const solidFallback = `
   ${scope} [data-composer-seat][data-conversation-region=composer] {
     background: linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-bg-base) 0%, transparent) 0px, var(--dsw-alias-bg-base) 36px);
@@ -344,12 +369,15 @@ function schemeCss(glass, scope, label, { fill, panelFill, modalFill, modalCardP
     box-shadow: none;
   }
 
-  ${scope} [data-composer-card]::before,
-  ${scope} [data-approval-key] > div::before,
-  ${scope} [data-question-key] > section::before,
-  ${scope} [data-plan-review-key] > section::before,
-  ${scope} [data-shortcut-modal="settings"]::before,
-  ${scope} [data-dockkit-float]:not([data-dockkit-content])::before {
+  ${sel(allHosts, '::before')},
+  ${scope} [data-composer-card]:focus-within::before {
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  ${scope} [data-composer-card]:not([class*="cardWorkspaceTrigger"])::after,
+  ${sel([...takeoverHosts, ...modalHosts], '::after')} {
     display: none;
   }
 
@@ -369,10 +397,16 @@ function schemeCss(glass, scope, label, { fill, panelFill, modalFill, modalCardP
 
 /* The composer: floating over the session, so the blur has something to chew
    on while messages scroll by. */
+${sel(allHosts)} {
+  isolation: isolate;
+  background: transparent;
+}
+
+${sel([composerHost, ...takeoverHosts], '::before')} ${glassLayer(fill)}
+
+${sel(modalHosts, '::before')} ${glassLayer(modalFill)}
+
 ${scope} [data-composer-card] {
-  background:${paneBackground(fill)};
-  -webkit-backdrop-filter: ${backdrop};
-  backdrop-filter: ${backdrop};
   /* The design system's own elevation stroke stays in the stack: it is the
      0.5px rim outside the glass, and dropping it would leave the pane edgeless. */
   box-shadow:
@@ -388,9 +422,6 @@ ${scope} [data-approval-key] > div,
 ${scope} [data-question-key] > section,
 ${scope} [data-plan-review-key] > section {
   position: relative;
-  background:${paneBackground(fill)};
-  -webkit-backdrop-filter: ${backdrop};
-  backdrop-filter: ${backdrop};
   box-shadow:
     inset 0 1px 0 ${glass.rimTop},
     inset 0 -1px 0 ${glass.rimBottom},
@@ -429,9 +460,6 @@ ${scope} [data-session-panel] {
 /* Settings modal and dockkit floating windows. */
 ${scope} [data-shortcut-modal="settings"],
 ${scope} [data-dockkit-float]:not([data-dockkit-content]) {
-  background:${paneBackground(modalFill)};
-  -webkit-backdrop-filter: ${backdrop};
-  backdrop-filter: ${backdrop};
   box-shadow:
     inset 0 1px 0 ${glass.rimTop},
     inset 0 -1px 0 ${glass.rimBottom},
@@ -450,12 +478,8 @@ ${scope} [data-shortcut-modal="settings"] {
    layout — a masked pseudo-element, no border, no padding on the card itself.
    Guarded, because without mask support the ring would paint over the pane. */
 @supports ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
-  ${scope} [data-composer-card]::before,
-  ${scope} [data-approval-key] > div::before,
-  ${scope} [data-question-key] > section::before,
-  ${scope} [data-plan-review-key] > section::before,
-  ${scope} [data-shortcut-modal="settings"]::before,
-  ${scope} [data-dockkit-float]:not([data-dockkit-content])::before {
+  ${scope} [data-composer-card]:not([class*="cardWorkspaceTrigger"])::after,
+  ${sel([...takeoverHosts, ...modalHosts], '::after')} {
     content: '';
     box-sizing: border-box;
     position: absolute;
@@ -471,7 +495,7 @@ ${scope} [data-shortcut-modal="settings"] {
     mask-composite: exclude;
   }
 
-  ${scope} [data-composer-card]:focus-within::before {
+  ${scope} [data-composer-card]:not([class*="cardWorkspaceTrigger"]):focus-within::after {
     background: ${ring('active')};
   }
 }
@@ -508,8 +532,11 @@ ${scope} [data-composer-seat] [data-composer-dock] {
 
 /* While the caret is in the composer the pane catches a little more light:
    the "liquid" half of the material is that it reacts, not that it moves. */
-${scope} [data-composer-card]:focus-within {
+${scope} [data-composer-card]:focus-within::before {
   background:${paneBackground(fill, true)};
+}
+
+${scope} [data-composer-card]:focus-within {
   box-shadow:
     inset 0 1px 0 ${glass.rimTopActive},
     inset 0 -1px 0 ${glass.rimBottomActive},

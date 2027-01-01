@@ -1534,7 +1534,26 @@ body[data-ds-dark-theme] .segmented button[aria-pressed="true"] {
 
 /* The composer: floating over the session, so the blur has something to chew
    on while messages scroll by. */
-body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card] {
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card],
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-approval-key] > div,
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-question-key] > section,
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-plan-review-key] > section,
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-shortcut-modal="settings"],
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-dockkit-float]:not([data-dockkit-content]) {
+  isolation: isolate;
+  background: transparent;
+}
+
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card]::before,
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-approval-key] > div::before,
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-question-key] > section::before,
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-plan-review-key] > section::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
   background:
     radial-gradient(120% 140% at 10% -20%,
       color-mix(in srgb, var(--dsw-alias-state-business-primary) 26%, transparent),
@@ -1547,6 +1566,31 @@ body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card] {
     color-mix(in srgb, var(--dsw-specific-input-major) 88%, transparent);
   -webkit-backdrop-filter: blur(26px) saturate(180%) brightness(0.96);
   backdrop-filter: blur(26px) saturate(180%) brightness(0.96);
+}
+
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-shortcut-modal="settings"]::before,
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-dockkit-float]:not([data-dockkit-content])::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 140% at 10% -20%,
+      color-mix(in srgb, var(--dsw-alias-state-business-primary) 26%, transparent),
+      transparent 62%),
+    linear-gradient(180deg,
+      rgba(255, 255, 255, 0.14),
+      rgba(255, 255, 255, 0.045) 36%,
+      rgba(255, 255, 255, 0) 64%,
+      rgba(0, 0, 0, 0.06)),
+    color-mix(in srgb, var(--dsw-alias-bg-layer-2) 88%, transparent);
+  -webkit-backdrop-filter: blur(26px) saturate(180%) brightness(0.96);
+  backdrop-filter: blur(26px) saturate(180%) brightness(0.96);
+}
+
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card] {
   /* The design system's own elevation stroke stays in the stack: it is the
      0.5px rim outside the glass, and dropping it would leave the pane edgeless. */
   box-shadow:
@@ -1562,18 +1606,6 @@ body[data-ds-dark-theme] #workbench:not([data-stock]) [data-approval-key] > div,
 body[data-ds-dark-theme] #workbench:not([data-stock]) [data-question-key] > section,
 body[data-ds-dark-theme] #workbench:not([data-stock]) [data-plan-review-key] > section {
   position: relative;
-  background:
-    radial-gradient(120% 140% at 10% -20%,
-      color-mix(in srgb, var(--dsw-alias-state-business-primary) 26%, transparent),
-      transparent 62%),
-    linear-gradient(180deg,
-      rgba(255, 255, 255, 0.14),
-      rgba(255, 255, 255, 0.045) 36%,
-      rgba(255, 255, 255, 0) 64%,
-      rgba(0, 0, 0, 0.06)),
-    color-mix(in srgb, var(--dsw-specific-input-major) 88%, transparent);
-  -webkit-backdrop-filter: blur(26px) saturate(180%) brightness(0.96);
-  backdrop-filter: blur(26px) saturate(180%) brightness(0.96);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.34),
     inset 0 -1px 0 rgba(0, 0, 0, 0.36),
@@ -1630,18 +1662,6 @@ body[data-ds-dark-theme] #workbench:not([data-stock]) [data-session-panel] {
 /* Settings modal and dockkit floating windows. */
 body[data-ds-dark-theme] #workbench:not([data-stock]) [data-shortcut-modal="settings"],
 body[data-ds-dark-theme] #workbench:not([data-stock]) [data-dockkit-float]:not([data-dockkit-content]) {
-  background:
-    radial-gradient(120% 140% at 10% -20%,
-      color-mix(in srgb, var(--dsw-alias-state-business-primary) 26%, transparent),
-      transparent 62%),
-    linear-gradient(180deg,
-      rgba(255, 255, 255, 0.14),
-      rgba(255, 255, 255, 0.045) 36%,
-      rgba(255, 255, 255, 0) 64%,
-      rgba(0, 0, 0, 0.06)),
-    color-mix(in srgb, var(--dsw-alias-bg-layer-2) 88%, transparent);
-  -webkit-backdrop-filter: blur(26px) saturate(180%) brightness(0.96);
-  backdrop-filter: blur(26px) saturate(180%) brightness(0.96);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.34),
     inset 0 -1px 0 rgba(0, 0, 0, 0.36),
@@ -1660,12 +1680,12 @@ body[data-ds-dark-theme] #workbench:not([data-stock]) [data-shortcut-modal="sett
    layout — a masked pseudo-element, no border, no padding on the card itself.
    Guarded, because without mask support the ring would paint over the pane. */
 @supports ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
-  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card]::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-approval-key] > div::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-question-key] > section::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-plan-review-key] > section::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-shortcut-modal="settings"]::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-dockkit-float]:not([data-dockkit-content])::before {
+  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card]:not([class*="cardWorkspaceTrigger"])::after,
+  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-approval-key] > div::after,
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-question-key] > section::after,
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-plan-review-key] > section::after,
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-shortcut-modal="settings"]::after,
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-dockkit-float]:not([data-dockkit-content])::after {
     content: '';
     box-sizing: border-box;
     position: absolute;
@@ -1686,7 +1706,7 @@ body[data-ds-dark-theme] #workbench:not([data-stock]) [data-shortcut-modal="sett
     mask-composite: exclude;
   }
 
-  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card]:focus-within::before {
+  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card]:not([class*="cardWorkspaceTrigger"]):focus-within::after {
     background: linear-gradient(150deg,
       rgba(255, 255, 255, 0.78) 0%,
       rgba(255, 255, 255, 0.18) 24%,
@@ -1728,7 +1748,7 @@ body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-seat] [data
 
 /* While the caret is in the composer the pane catches a little more light:
    the "liquid" half of the material is that it reacts, not that it moves. */
-body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card]:focus-within {
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card]:focus-within::before {
   background:
     radial-gradient(120% 140% at 10% -20%,
       color-mix(in srgb, var(--dsw-alias-state-business-primary) 32%, transparent),
@@ -1739,6 +1759,9 @@ body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card]:focus
       rgba(255, 255, 255, 0) 64%,
       rgba(0, 0, 0, 0.06)),
     color-mix(in srgb, var(--dsw-specific-input-major) 88%, transparent);
+}
+
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card]:focus-within {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.44),
     inset 0 -1px 0 rgba(0, 0, 0, 0.38),
@@ -1798,11 +1821,23 @@ body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card]:focus
   }
 
   body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card]::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-approval-key] > div::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-question-key] > section::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-plan-review-key] > section::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-shortcut-modal="settings"]::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-dockkit-float]:not([data-dockkit-content])::before {
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-approval-key] > div::before,
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-question-key] > section::before,
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-plan-review-key] > section::before,
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-shortcut-modal="settings"]::before,
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-dockkit-float]:not([data-dockkit-content])::before,
+  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card]:focus-within::before {
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card]:not([class*="cardWorkspaceTrigger"])::after,
+  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-approval-key] > div::after,
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-question-key] > section::after,
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-plan-review-key] > section::after,
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-shortcut-modal="settings"]::after,
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-dockkit-float]:not([data-dockkit-content])::after {
     display: none;
   }
 
@@ -1867,11 +1902,23 @@ body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card]:focus
   }
 
   body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card]::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-approval-key] > div::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-question-key] > section::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-plan-review-key] > section::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-shortcut-modal="settings"]::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-dockkit-float]:not([data-dockkit-content])::before {
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-approval-key] > div::before,
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-question-key] > section::before,
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-plan-review-key] > section::before,
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-shortcut-modal="settings"]::before,
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-dockkit-float]:not([data-dockkit-content])::before,
+  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card]:focus-within::before {
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card]:not([class*="cardWorkspaceTrigger"])::after,
+  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-approval-key] > div::after,
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-question-key] > section::after,
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-plan-review-key] > section::after,
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-shortcut-modal="settings"]::after,
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-dockkit-float]:not([data-dockkit-content])::after {
     display: none;
   }
 
@@ -1891,7 +1938,26 @@ body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card]:focus
 
 /* The composer: floating over the session, so the blur has something to chew
    on while messages scroll by. */
-body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card] {
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card],
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-approval-key] > div,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-question-key] > section,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-plan-review-key] > section,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-shortcut-modal="settings"],
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-dockkit-float]:not([data-dockkit-content]) {
+  isolation: isolate;
+  background: transparent;
+}
+
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card]::before,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-approval-key] > div::before,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-question-key] > section::before,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-plan-review-key] > section::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
   background:
     radial-gradient(120% 140% at 10% -20%,
       color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent),
@@ -1904,6 +1970,31 @@ body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card]
     color-mix(in srgb, color-mix(in srgb, var(--dsw-alias-bg-base) 45%, white) 92%, transparent);
   -webkit-backdrop-filter: blur(22px) saturate(150%) brightness(1);
   backdrop-filter: blur(22px) saturate(150%) brightness(1);
+}
+
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-shortcut-modal="settings"]::before,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-dockkit-float]:not([data-dockkit-content])::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 140% at 10% -20%,
+      color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent),
+      transparent 62%),
+    linear-gradient(180deg,
+      rgba(255, 255, 255, 0.48),
+      rgba(255, 255, 255, 0.15) 36%,
+      rgba(255, 255, 255, 0) 64%,
+      rgba(0, 0, 0, 0.03)),
+    color-mix(in srgb, color-mix(in srgb, var(--dsw-alias-bg-base) 45%, white) 92%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(150%) brightness(1);
+  backdrop-filter: blur(22px) saturate(150%) brightness(1);
+}
+
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card] {
   /* The design system's own elevation stroke stays in the stack: it is the
      0.5px rim outside the glass, and dropping it would leave the pane edgeless. */
   box-shadow:
@@ -1919,18 +2010,6 @@ body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-approval-key] 
 body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-question-key] > section,
 body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-plan-review-key] > section {
   position: relative;
-  background:
-    radial-gradient(120% 140% at 10% -20%,
-      color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent),
-      transparent 62%),
-    linear-gradient(180deg,
-      rgba(255, 255, 255, 0.48),
-      rgba(255, 255, 255, 0.15) 36%,
-      rgba(255, 255, 255, 0) 64%,
-      rgba(0, 0, 0, 0.03)),
-    color-mix(in srgb, color-mix(in srgb, var(--dsw-alias-bg-base) 45%, white) 92%, transparent);
-  -webkit-backdrop-filter: blur(22px) saturate(150%) brightness(1);
-  backdrop-filter: blur(22px) saturate(150%) brightness(1);
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--dsw-alias-state-business-primary) 26%, transparent),
     inset 0 -1px 0 rgba(96, 64, 44, 0.10),
@@ -1987,18 +2066,6 @@ body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-session-panel]
 /* Settings modal and dockkit floating windows. */
 body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-shortcut-modal="settings"],
 body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-dockkit-float]:not([data-dockkit-content]) {
-  background:
-    radial-gradient(120% 140% at 10% -20%,
-      color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent),
-      transparent 62%),
-    linear-gradient(180deg,
-      rgba(255, 255, 255, 0.48),
-      rgba(255, 255, 255, 0.15) 36%,
-      rgba(255, 255, 255, 0) 64%,
-      rgba(0, 0, 0, 0.03)),
-    color-mix(in srgb, color-mix(in srgb, var(--dsw-alias-bg-base) 45%, white) 92%, transparent);
-  -webkit-backdrop-filter: blur(22px) saturate(150%) brightness(1);
-  backdrop-filter: blur(22px) saturate(150%) brightness(1);
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--dsw-alias-state-business-primary) 26%, transparent),
     inset 0 -1px 0 rgba(96, 64, 44, 0.10),
@@ -2017,12 +2084,12 @@ body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-shortcut-modal
    layout — a masked pseudo-element, no border, no padding on the card itself.
    Guarded, because without mask support the ring would paint over the pane. */
 @supports ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card]::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-approval-key] > div::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-question-key] > section::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-plan-review-key] > section::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-shortcut-modal="settings"]::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-dockkit-float]:not([data-dockkit-content])::before {
+  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card]:not([class*="cardWorkspaceTrigger"])::after,
+  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-approval-key] > div::after,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-question-key] > section::after,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-plan-review-key] > section::after,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-shortcut-modal="settings"]::after,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-dockkit-float]:not([data-dockkit-content])::after {
     content: '';
     box-sizing: border-box;
     position: absolute;
@@ -2043,7 +2110,7 @@ body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-shortcut-modal
     mask-composite: exclude;
   }
 
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card]:focus-within::before {
+  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card]:not([class*="cardWorkspaceTrigger"]):focus-within::after {
     background: linear-gradient(150deg,
       color-mix(in srgb, var(--dsw-alias-state-business-primary) 46%, transparent) 0%,
       color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent) 24%,
@@ -2085,7 +2152,7 @@ body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-seat]
 
 /* While the caret is in the composer the pane catches a little more light:
    the "liquid" half of the material is that it reacts, not that it moves. */
-body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card]:focus-within {
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card]:focus-within::before {
   background:
     radial-gradient(120% 140% at 10% -20%,
       color-mix(in srgb, var(--dsw-alias-state-business-primary) 19%, transparent),
@@ -2096,6 +2163,9 @@ body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card]
       rgba(255, 255, 255, 0) 64%,
       rgba(0, 0, 0, 0.03)),
     color-mix(in srgb, color-mix(in srgb, var(--dsw-alias-bg-base) 45%, white) 92%, transparent);
+}
+
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card]:focus-within {
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--dsw-alias-state-business-primary) 34%, transparent),
     inset 0 -1px 0 rgba(96, 64, 44, 0.12),
@@ -2155,11 +2225,23 @@ body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card]
   }
 
   body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card]::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-approval-key] > div::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-question-key] > section::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-plan-review-key] > section::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-shortcut-modal="settings"]::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-dockkit-float]:not([data-dockkit-content])::before {
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-approval-key] > div::before,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-question-key] > section::before,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-plan-review-key] > section::before,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-shortcut-modal="settings"]::before,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-dockkit-float]:not([data-dockkit-content])::before,
+  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card]:focus-within::before {
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card]:not([class*="cardWorkspaceTrigger"])::after,
+  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-approval-key] > div::after,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-question-key] > section::after,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-plan-review-key] > section::after,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-shortcut-modal="settings"]::after,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-dockkit-float]:not([data-dockkit-content])::after {
     display: none;
   }
 
@@ -2224,11 +2306,23 @@ body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card]
   }
 
   body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card]::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-approval-key] > div::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-question-key] > section::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-plan-review-key] > section::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-shortcut-modal="settings"]::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-dockkit-float]:not([data-dockkit-content])::before {
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-approval-key] > div::before,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-question-key] > section::before,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-plan-review-key] > section::before,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-shortcut-modal="settings"]::before,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-dockkit-float]:not([data-dockkit-content])::before,
+  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card]:focus-within::before {
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card]:not([class*="cardWorkspaceTrigger"])::after,
+  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-approval-key] > div::after,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-question-key] > section::after,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-plan-review-key] > section::after,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-shortcut-modal="settings"]::after,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-dockkit-float]:not([data-dockkit-content])::after {
     display: none;
   }
 
@@ -2831,7 +2925,26 @@ body :not([data-sidebar-scrollbar-quiet])::-webkit-scrollbar-thumb:active {
 
 /* The composer: floating over the session, so the blur has something to chew
    on while messages scroll by. */
-body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card] {
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card],
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-approval-key] > div,
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-question-key] > section,
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-plan-review-key] > section,
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-shortcut-modal="settings"],
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-dockkit-float]:not([data-dockkit-content]) {
+  isolation: isolate;
+  background: transparent;
+}
+
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card]::before,
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-approval-key] > div::before,
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-question-key] > section::before,
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-plan-review-key] > section::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
   background:
     radial-gradient(120% 140% at 10% -20%,
       color-mix(in srgb, var(--dsw-alias-state-business-primary) 32%, transparent),
@@ -2844,6 +2957,31 @@ body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [dat
     color-mix(in srgb, var(--dsw-specific-input-major) 76%, transparent);
   -webkit-backdrop-filter: blur(30px) saturate(195%) brightness(0.98);
   backdrop-filter: blur(30px) saturate(195%) brightness(0.98);
+}
+
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-shortcut-modal="settings"]::before,
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-dockkit-float]:not([data-dockkit-content])::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 140% at 10% -20%,
+      color-mix(in srgb, var(--dsw-alias-state-business-primary) 32%, transparent),
+      transparent 62%),
+    linear-gradient(180deg,
+      rgba(255, 255, 255, 0.18),
+      rgba(255, 255, 255, 0.06) 36%,
+      rgba(255, 255, 255, 0) 64%,
+      rgba(0, 0, 0, 0.05)),
+    color-mix(in srgb, var(--dsw-alias-bg-layer-2) 76%, transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(195%) brightness(0.98);
+  backdrop-filter: blur(30px) saturate(195%) brightness(0.98);
+}
+
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card] {
   /* The design system's own elevation stroke stays in the stack: it is the
      0.5px rim outside the glass, and dropping it would leave the pane edgeless. */
   box-shadow:
@@ -2859,18 +2997,6 @@ body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [dat
 body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-question-key] > section,
 body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-plan-review-key] > section {
   position: relative;
-  background:
-    radial-gradient(120% 140% at 10% -20%,
-      color-mix(in srgb, var(--dsw-alias-state-business-primary) 32%, transparent),
-      transparent 62%),
-    linear-gradient(180deg,
-      rgba(255, 255, 255, 0.18),
-      rgba(255, 255, 255, 0.06) 36%,
-      rgba(255, 255, 255, 0) 64%,
-      rgba(0, 0, 0, 0.05)),
-    color-mix(in srgb, var(--dsw-specific-input-major) 76%, transparent);
-  -webkit-backdrop-filter: blur(30px) saturate(195%) brightness(0.98);
-  backdrop-filter: blur(30px) saturate(195%) brightness(0.98);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.42),
     inset 0 -1px 0 rgba(0, 0, 0, 0.34),
@@ -2927,18 +3053,6 @@ body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [dat
 /* Settings modal and dockkit floating windows. */
 body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-shortcut-modal="settings"],
 body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-dockkit-float]:not([data-dockkit-content]) {
-  background:
-    radial-gradient(120% 140% at 10% -20%,
-      color-mix(in srgb, var(--dsw-alias-state-business-primary) 32%, transparent),
-      transparent 62%),
-    linear-gradient(180deg,
-      rgba(255, 255, 255, 0.18),
-      rgba(255, 255, 255, 0.06) 36%,
-      rgba(255, 255, 255, 0) 64%,
-      rgba(0, 0, 0, 0.05)),
-    color-mix(in srgb, var(--dsw-alias-bg-layer-2) 76%, transparent);
-  -webkit-backdrop-filter: blur(30px) saturate(195%) brightness(0.98);
-  backdrop-filter: blur(30px) saturate(195%) brightness(0.98);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.42),
     inset 0 -1px 0 rgba(0, 0, 0, 0.34),
@@ -2957,12 +3071,12 @@ body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [dat
    layout — a masked pseudo-element, no border, no padding on the card itself.
    Guarded, because without mask support the ring would paint over the pane. */
 @supports ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
-  body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card]::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-approval-key] > div::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-question-key] > section::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-plan-review-key] > section::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-shortcut-modal="settings"]::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-dockkit-float]:not([data-dockkit-content])::before {
+  body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card]:not([class*="cardWorkspaceTrigger"])::after,
+  body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-approval-key] > div::after,
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-question-key] > section::after,
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-plan-review-key] > section::after,
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-shortcut-modal="settings"]::after,
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-dockkit-float]:not([data-dockkit-content])::after {
     content: '';
     box-sizing: border-box;
     position: absolute;
@@ -2983,7 +3097,7 @@ body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [dat
     mask-composite: exclude;
   }
 
-  body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card]:focus-within::before {
+  body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card]:not([class*="cardWorkspaceTrigger"]):focus-within::after {
     background: linear-gradient(150deg,
       rgba(255, 255, 255, 0.88) 0%,
       rgba(255, 255, 255, 0.22) 24%,
@@ -3025,7 +3139,7 @@ body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [dat
 
 /* While the caret is in the composer the pane catches a little more light:
    the "liquid" half of the material is that it reacts, not that it moves. */
-body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card]:focus-within {
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card]:focus-within::before {
   background:
     radial-gradient(120% 140% at 10% -20%,
       color-mix(in srgb, var(--dsw-alias-state-business-primary) 38%, transparent),
@@ -3036,6 +3150,9 @@ body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [dat
       rgba(255, 255, 255, 0) 64%,
       rgba(0, 0, 0, 0.05)),
     color-mix(in srgb, var(--dsw-specific-input-major) 76%, transparent);
+}
+
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card]:focus-within {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.54),
     inset 0 -1px 0 rgba(0, 0, 0, 0.38),
@@ -3095,11 +3212,23 @@ body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [dat
   }
 
   body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card]::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-approval-key] > div::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-question-key] > section::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-plan-review-key] > section::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-shortcut-modal="settings"]::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-dockkit-float]:not([data-dockkit-content])::before {
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-approval-key] > div::before,
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-question-key] > section::before,
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-plan-review-key] > section::before,
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-shortcut-modal="settings"]::before,
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-dockkit-float]:not([data-dockkit-content])::before,
+  body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card]:focus-within::before {
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card]:not([class*="cardWorkspaceTrigger"])::after,
+  body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-approval-key] > div::after,
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-question-key] > section::after,
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-plan-review-key] > section::after,
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-shortcut-modal="settings"]::after,
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-dockkit-float]:not([data-dockkit-content])::after {
     display: none;
   }
 
@@ -3164,11 +3293,23 @@ body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [dat
   }
 
   body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card]::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-approval-key] > div::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-question-key] > section::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-plan-review-key] > section::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-shortcut-modal="settings"]::before,
-  body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-dockkit-float]:not([data-dockkit-content])::before {
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-approval-key] > div::before,
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-question-key] > section::before,
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-plan-review-key] > section::before,
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-shortcut-modal="settings"]::before,
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-dockkit-float]:not([data-dockkit-content])::before,
+  body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card]:focus-within::before {
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card]:not([class*="cardWorkspaceTrigger"])::after,
+  body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-approval-key] > div::after,
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-question-key] > section::after,
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-plan-review-key] > section::after,
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-shortcut-modal="settings"]::after,
+body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [data-dockkit-float]:not([data-dockkit-content])::after {
     display: none;
   }
 
@@ -3188,7 +3329,26 @@ body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] [dat
 
 /* The composer: floating over the session, so the blur has something to chew
    on while messages scroll by. */
-body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card] {
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card],
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-approval-key] > div,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-question-key] > section,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-plan-review-key] > section,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-shortcut-modal="settings"],
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-dockkit-float]:not([data-dockkit-content]) {
+  isolation: isolate;
+  background: transparent;
+}
+
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card]::before,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-approval-key] > div::before,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-question-key] > section::before,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-plan-review-key] > section::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
   background:
     radial-gradient(120% 140% at 10% -20%,
       color-mix(in srgb, var(--dsw-alias-state-business-primary) 18%, transparent),
@@ -3201,6 +3361,31 @@ body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"
     color-mix(in srgb, color-mix(in srgb, var(--dsw-alias-bg-base) 40%, white) 82%, transparent);
   -webkit-backdrop-filter: blur(26px) saturate(165%) brightness(1.02);
   backdrop-filter: blur(26px) saturate(165%) brightness(1.02);
+}
+
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-shortcut-modal="settings"]::before,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-dockkit-float]:not([data-dockkit-content])::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 140% at 10% -20%,
+      color-mix(in srgb, var(--dsw-alias-state-business-primary) 18%, transparent),
+      transparent 62%),
+    linear-gradient(180deg,
+      rgba(255, 255, 255, 0.56),
+      rgba(255, 255, 255, 0.18) 36%,
+      rgba(255, 255, 255, 0) 64%,
+      rgba(0, 0, 0, 0.025)),
+    color-mix(in srgb, color-mix(in srgb, var(--dsw-alias-bg-base) 40%, white) 82%, transparent);
+  -webkit-backdrop-filter: blur(26px) saturate(165%) brightness(1.02);
+  backdrop-filter: blur(26px) saturate(165%) brightness(1.02);
+}
+
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card] {
   /* The design system's own elevation stroke stays in the stack: it is the
      0.5px rim outside the glass, and dropping it would leave the pane edgeless. */
   box-shadow:
@@ -3216,18 +3401,6 @@ body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"
 body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-question-key] > section,
 body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-plan-review-key] > section {
   position: relative;
-  background:
-    radial-gradient(120% 140% at 10% -20%,
-      color-mix(in srgb, var(--dsw-alias-state-business-primary) 18%, transparent),
-      transparent 62%),
-    linear-gradient(180deg,
-      rgba(255, 255, 255, 0.56),
-      rgba(255, 255, 255, 0.18) 36%,
-      rgba(255, 255, 255, 0) 64%,
-      rgba(0, 0, 0, 0.025)),
-    color-mix(in srgb, color-mix(in srgb, var(--dsw-alias-bg-base) 40%, white) 82%, transparent);
-  -webkit-backdrop-filter: blur(26px) saturate(165%) brightness(1.02);
-  backdrop-filter: blur(26px) saturate(165%) brightness(1.02);
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--dsw-alias-state-business-primary) 34%, transparent),
     inset 0 -1px 0 rgba(96, 64, 44, 0.10),
@@ -3284,18 +3457,6 @@ body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"
 /* Settings modal and dockkit floating windows. */
 body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-shortcut-modal="settings"],
 body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-dockkit-float]:not([data-dockkit-content]) {
-  background:
-    radial-gradient(120% 140% at 10% -20%,
-      color-mix(in srgb, var(--dsw-alias-state-business-primary) 18%, transparent),
-      transparent 62%),
-    linear-gradient(180deg,
-      rgba(255, 255, 255, 0.56),
-      rgba(255, 255, 255, 0.18) 36%,
-      rgba(255, 255, 255, 0) 64%,
-      rgba(0, 0, 0, 0.025)),
-    color-mix(in srgb, color-mix(in srgb, var(--dsw-alias-bg-base) 40%, white) 82%, transparent);
-  -webkit-backdrop-filter: blur(26px) saturate(165%) brightness(1.02);
-  backdrop-filter: blur(26px) saturate(165%) brightness(1.02);
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--dsw-alias-state-business-primary) 34%, transparent),
     inset 0 -1px 0 rgba(96, 64, 44, 0.10),
@@ -3314,12 +3475,12 @@ body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"
    layout — a masked pseudo-element, no border, no padding on the card itself.
    Guarded, because without mask support the ring would paint over the pane. */
 @supports ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card]::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-approval-key] > div::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-question-key] > section::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-plan-review-key] > section::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-shortcut-modal="settings"]::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-dockkit-float]:not([data-dockkit-content])::before {
+  body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card]:not([class*="cardWorkspaceTrigger"])::after,
+  body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-approval-key] > div::after,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-question-key] > section::after,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-plan-review-key] > section::after,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-shortcut-modal="settings"]::after,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-dockkit-float]:not([data-dockkit-content])::after {
     content: '';
     box-sizing: border-box;
     position: absolute;
@@ -3340,7 +3501,7 @@ body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"
     mask-composite: exclude;
   }
 
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card]:focus-within::before {
+  body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card]:not([class*="cardWorkspaceTrigger"]):focus-within::after {
     background: linear-gradient(150deg,
       color-mix(in srgb, var(--dsw-alias-state-business-primary) 54%, transparent) 0%,
       color-mix(in srgb, var(--dsw-alias-state-business-primary) 18%, transparent) 24%,
@@ -3382,7 +3543,7 @@ body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"
 
 /* While the caret is in the composer the pane catches a little more light:
    the "liquid" half of the material is that it reacts, not that it moves. */
-body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card]:focus-within {
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card]:focus-within::before {
   background:
     radial-gradient(120% 140% at 10% -20%,
       color-mix(in srgb, var(--dsw-alias-state-business-primary) 24%, transparent),
@@ -3393,6 +3554,9 @@ body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"
       rgba(255, 255, 255, 0) 64%,
       rgba(0, 0, 0, 0.025)),
     color-mix(in srgb, color-mix(in srgb, var(--dsw-alias-bg-base) 40%, white) 82%, transparent);
+}
+
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card]:focus-within {
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--dsw-alias-state-business-primary) 42%, transparent),
     inset 0 -1px 0 rgba(96, 64, 44, 0.13),
@@ -3452,11 +3616,23 @@ body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"
   }
 
   body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card]::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-approval-key] > div::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-question-key] > section::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-plan-review-key] > section::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-shortcut-modal="settings"]::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-dockkit-float]:not([data-dockkit-content])::before {
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-approval-key] > div::before,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-question-key] > section::before,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-plan-review-key] > section::before,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-shortcut-modal="settings"]::before,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-dockkit-float]:not([data-dockkit-content])::before,
+  body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card]:focus-within::before {
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card]:not([class*="cardWorkspaceTrigger"])::after,
+  body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-approval-key] > div::after,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-question-key] > section::after,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-plan-review-key] > section::after,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-shortcut-modal="settings"]::after,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-dockkit-float]:not([data-dockkit-content])::after {
     display: none;
   }
 
@@ -3521,11 +3697,23 @@ body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"
   }
 
   body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card]::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-approval-key] > div::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-question-key] > section::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-plan-review-key] > section::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-shortcut-modal="settings"]::before,
-  body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-dockkit-float]:not([data-dockkit-content])::before {
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-approval-key] > div::before,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-question-key] > section::before,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-plan-review-key] > section::before,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-shortcut-modal="settings"]::before,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-dockkit-float]:not([data-dockkit-content])::before,
+  body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card]:focus-within::before {
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-composer-card]:not([class*="cardWorkspaceTrigger"])::after,
+  body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-approval-key] > div::after,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-question-key] > section::after,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-plan-review-key] > section::after,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-shortcut-modal="settings"]::after,
+body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] [data-dockkit-float]:not([data-dockkit-content])::after {
     display: none;
   }
 
@@ -3632,7 +3820,7 @@ body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"
     <a class="brand" href="#top">
       <span class="brand-seal" aria-hidden="true"></span>
       <span>朱砂 · Cinnabar</span>
-      <span class="version-pill">v0.19.2</span>
+      <span class="version-pill">v0.19.3</span>
     </a>
     <div class="topbar-actions">
       <div class="segmented" role="group" aria-label="切换配色">

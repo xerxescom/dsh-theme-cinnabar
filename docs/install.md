@@ -121,7 +121,7 @@ getComputedStyle(document.body).getPropertyValue('--dsw-alias-bg-base')
 两档液态玻璃（润泽 / 晶透）都查输入框：
 
 ```js
-getComputedStyle(document.querySelector('[data-composer-card]')).backdropFilter
+getComputedStyle(document.querySelector('[data-composer-card]'), '::before').backdropFilter
 ```
 
 - 润泽 · 深色：`blur(26px) saturate(1.8) brightness(0.96)`

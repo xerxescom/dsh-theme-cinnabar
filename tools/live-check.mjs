@@ -205,7 +205,7 @@ function probeSource(expect) {
   if (card === null) {
     fail('液态玻璃', '找不到 [data-composer-card]')
   } else {
-    const filter = getComputedStyle(card).backdropFilter
+    const filter = getComputedStyle(card, '::before').backdropFilter
     const recipes = expect.glass[mode]
     const normFilter = (value) => value.replace(/\s+brightness\(1\)$/, '')
     const matches = (target) => filter === target || normFilter(filter) === normFilter(target)

@@ -1,6 +1,6 @@
 {
   "name": "dsh-theme-cinnabar",
-  "version": "0.19.2",
+  "version": "0.19.3",
   "description": "Cinnabar (朱砂) — a warm paper-and-ink theme for DeepSeek Harness with 4 WCAG-gated stationery accents, multi-surface liquid glass (Off / Soft / Crystal), paper grain, DSH 0.4 workbench/status/locale support, and independent layer toggles.",
   "type": "module",
   "license": "MIT",

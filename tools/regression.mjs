@@ -33,7 +33,7 @@ const matrix = [680, 1280].flatMap(width => ['light', 'dark'].flatMap(mode => ax
 function measurePage(mode) {
   const select = selector => document.querySelector(selector)
   const css = (selector, pseudo) => getComputedStyle(select(selector), pseudo)
-  const card = css('[data-composer-card]')
+  const card = css('[data-composer-card]', '::before')
   const grain = css('[data-conversation-scroll]').backgroundImage.startsWith('url(')
   const selected = '[data-row-key][aria-selected=true]'
   const row = css(selected)
