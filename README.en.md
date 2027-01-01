@@ -12,6 +12,8 @@
 
 ![Welcome hero whale seal · Light / Dark](assets/screenshots/welcome.png)
 
+![Four WCAG-gated stationery accents: Cinnabar / Indigo / Bamboo Green / Pine Soot](assets/screenshots/accents.png)
+
 ## Quick Install
 
 ### Desktop (Recommended)

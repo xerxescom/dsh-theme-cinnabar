@@ -1,0 +1,19 @@
+name: 配色或功能建议
+description: 提议新的点缀色、装饰层选项或阅读排版改进
+title: "[建议] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 你的想法
+      description: 希望新增或调整什么？（例如：新的东方色系点缀色、某个装饰层的开关、对比度体验等）
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: 使用场景（可选）
+      description: 你通常在浅色还是深色下使用？在哪些场景下会更舒服？
+    validations:
+      required: false

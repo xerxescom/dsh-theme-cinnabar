@@ -1326,7 +1326,7 @@ ${bootEntranceCss()}
       <h1 class="hero-title serif">朱砂 · Cinnabar</h1>
     </div>
     <p class="hero-sub">
-      宣纸暖白（<code class="mono">${colour('--dsw-alias-bg-base', 'light')}</code>）与暖墨黑（<code class="mono">${colour('--dsw-alias-bg-base', 'dark')}</code>），配一点朱砂红。<br>
+      宣纸暖白（<code class="mono">${colour('--dsw-alias-bg-base', 'light')}</code>）与暖墨黑（<code class="mono">${colour('--dsw-alias-bg-base', 'dark')}</code>），<span id="heroAccentPhrase">配一点朱砂红</span>。<br>
       为 DeepSeek Harness 打造的阅读优先主题，不改动原有深浅偏好，设置里一键开关。
     </p>
     <div class="hero-cta">
@@ -1539,7 +1539,7 @@ ${bootEntranceCss()}
               <div class="wb-card">
                 <div class="wb-setting-row">
                   <div>
-                    <div class="wb-setting-title"><span class="brand-seal" style="width:12px;height:12px"></span>朱砂 · 主题</div>
+                    <div class="wb-setting-title"><span class="brand-seal" style="width:12px;height:12px"></span><span id="wbSettingTitle">朱砂 · 主题</span></div>
                     <div class="wb-setting-desc" id="wbSettingStatus">已启用「朱砂 · 浅色」</div>
                   </div>
                   <button type="button" class="wb-switch" id="swMaster" role="switch" aria-checked="true" aria-label="启用朱砂主题"></button>
@@ -1593,8 +1593,8 @@ ${bootEntranceCss()}
                 </div>
                 <div class="wb-menu-pop" role="menu">
                   <div class="wb-menu-head">外观</div>
-                  <div class="wb-menu-item">朱砂 · 浅色（宣纸）</div>
-                  <div class="wb-menu-item">朱砂 · 深色（暖墨）</div>
+                  <div class="wb-menu-item"><span data-menu-accent>朱砂</span> · 浅色（宣纸）</div>
+                  <div class="wb-menu-item"><span data-menu-accent>朱砂</span> · 深色（暖墨）</div>
                   <div class="wb-menu-head">更多</div>
                   <div class="wb-menu-item">跟随系统</div>
                 </div>
@@ -1763,6 +1763,11 @@ ${bootEntranceCss()}
     wbBadge.textContent = label
     wbSideLabel.textContent = label
     wbSettingStatus.textContent = stock ? '已关闭（当前显示原生外观）' : '已启用「' + aName + ' · ' + schemeName + '」'
+    const settingTitle = document.getElementById('wbSettingTitle')
+    if (settingTitle) settingTitle.textContent = aName + ' · 主题'
+    const heroPhrase = document.getElementById('heroAccentPhrase')
+    if (heroPhrase) heroPhrase.textContent = accent === 'cinnabar' ? '配一点朱砂红' : '当前点缀色：' + aName
+    for (const el of document.querySelectorAll('[data-menu-accent]')) el.textContent = aName
     swMaster.setAttribute('aria-checked', String(!stock))
 
     for (const btn of document.querySelectorAll('[data-scheme-btn]')) {

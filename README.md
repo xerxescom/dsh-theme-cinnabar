@@ -12,7 +12,9 @@
 
 ![欢迎页朱砂落印 · 浅色 / 深色](assets/screenshots/welcome.png)
 
-<sub><i>以上三图由 <code>node tools/screenshots.mjs</code> 基于已安装的宿主样式表与本主题真实产物渲染。想亲自体验深浅切换、选中色、焦点环并重播 1.5s 鲸鱼落印启动动画，请打开 <a href="https://xerxescom.github.io/dsh-theme-cinnabar/">在线预览页</a>（或本地打开 <code>preview.html</code>）。</i></sub>
+![四套墨韵点缀色对比 · 朱砂 / 靛青 / 竹青 / 松烟](assets/screenshots/accents.png)
+
+<sub><i>以上展示图由 <code>node tools/screenshots.mjs</code> 基于已安装的宿主样式表与本主题真实产物渲染。想亲自体验四套点缀色、装饰层开关、浅深切换、原生对比并重播 1.5s 鲸鱼落印启动动画，请打开 <a href="https://xerxescom.github.io/dsh-theme-cinnabar/">在线预览页</a>（或本地打开 <code>preview.html</code>）。</i></sub>
 
 ## 快速安装
 

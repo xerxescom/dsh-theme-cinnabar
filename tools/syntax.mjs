@@ -22,7 +22,7 @@
  *
  *   node tools/syntax.mjs
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Script } from 'node:vm'
@@ -65,8 +65,23 @@ try {
   failures.push(`lib/client.js does not compile:\n    ${where}\n    (the generator builds it from string arrays — look for an unbalanced bracket in tools/build-client.mjs)`)
 }
 
-// 2. Every ES module in the repo is imported by the verify chain anyway, so a
-//    parse error there already names the file. Nothing to duplicate here.
+// 2. The generated preview.html inline script must also parse cleanly (catches
+//    escaped-newline or template-literal mistakes inside tools/preview.mjs).
+const previewFile = join(ROOT, 'preview.html')
+let previewChecked = false
+if (existsSync(previewFile)) {
+  const html = readFileSync(previewFile, 'utf8')
+  const match = html.match(/<script>([\s\S]*?)<\/script>/)
+  if (match) {
+    try {
+      new Script(match[1], { filename: 'preview.html:<script>' })
+      previewChecked = true
+    } catch (error) {
+      const where = error.stack?.split('\n').slice(0, 3).join('\n    ') ?? String(error)
+      failures.push(`preview.html inline <script> does not compile:\n    ${where}`)
+    }
+  }
+}
 
 // 3. Line endings.
 const crlf = []
@@ -84,4 +99,5 @@ if (failures.length > 0) {
 }
 
 console.log('  ok   lib/client.js compiles')
+if (previewChecked) console.log('  ok   preview.html inline script compiles')
 console.log(`  ok   ${walk((name) => /\.(mjs|js|md|json|yml|css|html)$/.test(name) || name === 'NOTICE').length} text file(s) use LF`)

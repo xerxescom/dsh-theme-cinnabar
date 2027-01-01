@@ -111,7 +111,7 @@ jobs:
           set -euo pipefail
           npm pack --dry-run > pack.log 2>&1
           cat pack.log
-          for expected in lib/client.js lib/index.js locale/en.json locale/zh.json preview.png cordis.patch.yml; do
+          for expected in lib/client.js lib/index.js locale/en.json locale/zh.json README.en.md screenshots.json assets/screenshots/light.png assets/screenshots/dark.png assets/screenshots/accents.png preview.png cordis.patch.yml; do
             grep -q " $expected$" pack.log || { echo "::error::发布包里缺少 $expected"; exit 1; }
           done
           if grep -q ' tmp/' pack.log; then

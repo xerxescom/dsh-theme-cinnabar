@@ -10,10 +10,13 @@
  *   node tools/screenshots.mjs
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { findBrowser, renderStyles } from './render-styles.mjs'
+import { motionVariables } from './motion.mjs'
+import { proseVariables } from './prose.mjs'
+import { accessVariables } from './access.mjs'
 import { WHALE_PATH, WHALE_VIEWBOX } from './whale.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -21,6 +24,8 @@ const ROOT = join(HERE, '..')
 const OUT_DIR = join(ROOT, 'assets', 'screenshots')
 const TMP_DIR = join(ROOT, 'tmp', 'screenshots')
 
+const tokensData = JSON.parse(readFileSync(join(HERE, 'tokens.json'), 'utf8'))
+const reportData = JSON.parse(readFileSync(join(HERE, 'report.json'), 'utf8'))
 const { hostSheets, pageCss, palette, themeSheet } = renderStyles({ workspace: true })
 
 const fish = (width) =>
@@ -598,6 +603,225 @@ iframe {
 </html>`
 }
 
+function accentOverrideCss(accentId, mode) {
+  const entry = tokensData.accents?.[accentId]
+  const rep = reportData.accents?.[accentId]
+  if (!entry || !rep || accentId === 'cinnabar') return ''
+  const sel = mode === 'dark' ? 'body[data-ds-dark-theme]' : 'body'
+  const deltaLines = Object.entries(entry.tokens ?? {}).map(([k, pair]) => `${k}:${pair[mode]};`)
+  const derived = [
+    motionVariables({
+      selection: rep.motion.selection,
+      selectionText: rep.motion.selectionText,
+      focusHalo: rep.motion.focusHalo,
+    }),
+    proseVariables(rep.prose),
+    accessVariables(rep.access),
+  ].join('\n')
+  return `${sel}{${deltaLines.join('')}}\n${derived}`
+}
+
+function accentQuadPage(accentId, mode, subtitle) {
+  const entry = tokensData.accents[accentId]
+  const hex = entry.swatch[mode]
+  const quadCss = `
+.quad {
+  height: 100vh;
+  padding: 20px 24px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  overflow: hidden;
+}
+.quad-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.quad-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.quad-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--dsw-alias-state-business-primary);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-bg-base) 42%, transparent);
+  transform: rotate(-2deg);
+  flex: none;
+}
+.quad-meta {
+  font-family: "JetBrains Mono", "SF Mono", Consolas, monospace;
+  font-size: 11.5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-layer-2);
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  color: var(--dsw-alias-label-primary);
+}
+.quad-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 158px minmax(0, 1fr);
+  gap: 14px;
+}
+.quad-side {
+  border-radius: 10px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-specific-sidebar-fill);
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.quad-side .shot-session {
+  min-height: 32px;
+  padding: 6px 9px;
+  font-size: 12px;
+}
+.quad-side [data-cinnabar-live="running"] {
+  animation: none !important;
+  box-shadow: inset 2px 0 0 var(--dsw-alias-state-business-primary) !important;
+}
+.quad-chat {
+  border-radius: 10px;
+  overflow: hidden;
+  padding: 2px 4px 0;
+}
+.quad-chat .shot-flow {
+  width: 100%;
+  --dsh-chat-content-width: 100%;
+}
+.quad-chat [data-chat-turn] {
+  font-size: 12.5px;
+  line-height: 1.58;
+}
+.quad-chat [data-chat-turn] h2 {
+  margin: 4px 0 10px;
+  font-size: 14.5px;
+}
+.quad-chat [data-chat-turn] blockquote {
+  margin: 6px 0 8px;
+  padding: 6px 11px;
+  font-size: 12px;
+}
+.quad-chat .shot-code-card {
+  margin: 6px 0 0;
+}
+.quad-chat .shot-code-card pre {
+  padding: 9px 12px;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+`
+  return `<!doctype html>
+<html lang="zh-CN" data-windows-titlebar data-platform="win32">
+<head>
+<meta charset="utf-8">
+<style>
+${hostSheets.join('\n')}
+${pageCss}
+${palette(mode)}
+${themeSheet}
+${accentOverrideCss(accentId, mode)}
+${stageCss}
+${quadCss}
+</style>
+</head>
+<body ${mode === 'dark' ? 'data-ds-dark-theme' : ''}>
+<div class="quad">
+  <div class="quad-head">
+    <div class="quad-title"><span class="quad-dot"></span><span>${entry.name} · ${subtitle}</span></div>
+    <span class="quad-meta">${hex} · 58/58 PASS</span>
+  </div>
+  <div class="quad-body">
+    <div class="quad-side">
+      <div class="shot-session" role="treeitem" data-row-key="session:1" aria-selected="true">
+        <span class="shot-session-title">当前会话</span>
+      </div>
+      <div class="shot-session" role="treeitem" data-row-key="session:2" data-cinnabar-live="running">
+        <span class="shot-session-title">正在运行</span>
+      </div>
+      <div class="shot-session" role="treeitem" data-row-key="session:3" data-cinnabar-pending="approval">
+        <span class="shot-session-title">等待确认</span>
+      </div>
+      <div style="margin-top:auto;display:flex;justify-content:flex-end;padding:4px 4px 2px">
+        <span class="shot-send" style="width:26px;height:26px;font-size:13px">↑</span>
+      </div>
+    </div>
+    <div class="quad-chat" data-conversation-scroll>
+      <div class="shot-flow" data-slot="conversation.chat.flow">
+        <div data-chat-turn="1">
+          <div data-message-bubble>把这段检索函数整理得更简洁些。</div>
+        </div>
+        <div data-chat-turn="1">
+          <h2>墨韵点缀 · ${entry.name}</h2>
+          <blockquote>宣纸暖白与暖墨黑共用同一中性阶，只换强调色并重过对比度门禁。</blockquote>
+          <div class="shot-code-card" data-code-wrap="false">
+            <div class="shot-code-banner" data-code-block-banner>
+              <div class="shot-code-banner-left">
+                <span>ts</span>
+                <span>accent.ts</span>
+              </div>
+              <div class="shot-code-banner-actions">
+                <button type="button">复制</button>
+              </div>
+            </div>
+            <pre><code><span class="shot-tok-k">export const</span> <span class="shot-tok-p">accent</span> <span class="shot-tok-x">=</span> <span class="shot-tok-s">'${hex}'</span>
+<span class="shot-tok-k">const</span> <span class="shot-tok-p">ok</span> <span class="shot-tok-x">=</span> <span class="shot-tok-f">checkContrast</span><span class="shot-tok-x">(</span><span class="shot-tok-p">accent</span><span class="shot-tok-x">,</span> <span class="shot-tok-c">58</span><span class="shot-tok-x">)</span></code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>`
+}
+
+function accentsGridPage(files) {
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #8c8276; }
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1px 1fr;
+  grid-template-rows: 1fr 1px 1fr;
+  width: 100vw;
+  height: 100vh;
+}
+iframe { width: 100%; height: 100%; border: 0; display: block; }
+.line { background: rgba(128, 112, 100, 0.34); }
+</style>
+</head>
+<body>
+<div class="grid">
+  <iframe src="file:///${files[0].replace(/\\/g, '/')}"></iframe>
+  <div class="line"></div>
+  <iframe src="file:///${files[1].replace(/\\/g, '/')}"></iframe>
+  <div class="line"></div>
+  <div class="line"></div>
+  <div class="line"></div>
+  <iframe src="file:///${files[2].replace(/\\/g, '/')}"></iframe>
+  <div class="line"></div>
+  <iframe src="file:///${files[3].replace(/\\/g, '/')}"></iframe>
+</div>
+</body>
+</html>`
+}
+
 mkdirSync(OUT_DIR, { recursive: true })
 mkdirSync(TMP_DIR, { recursive: true })
 
@@ -606,12 +830,24 @@ const darkHtml = join(TMP_DIR, 'chat-dark.html')
 const welcomeLightHtml = join(TMP_DIR, 'welcome-light.html')
 const welcomeDarkHtml = join(TMP_DIR, 'welcome-dark.html')
 const welcomeSplitHtml = join(TMP_DIR, 'welcome-split.html')
+const accentQuadFiles = [
+  ['cinnabar', 'light', '宣纸浅色'],
+  ['indigo', 'light', '宣纸浅色'],
+  ['pine', 'dark', '暖墨深色'],
+  ['ink', 'dark', '暖墨深色'],
+].map(([id, mode, subtitle]) => {
+  const file = join(TMP_DIR, `accent-${id}-${mode}.html`)
+  writeFileSync(file, accentQuadPage(id, mode, subtitle))
+  return file
+})
+const accentsGridHtml = join(TMP_DIR, 'accents-grid.html')
 
 writeFileSync(lightHtml, chatPage('light'))
 writeFileSync(darkHtml, chatPage('dark'))
 writeFileSync(welcomeLightHtml, welcomeHalfPage('light'))
 writeFileSync(welcomeDarkHtml, welcomeHalfPage('dark'))
 writeFileSync(welcomeSplitHtml, welcomeSplitPage(welcomeLightHtml, welcomeDarkHtml))
+writeFileSync(accentsGridHtml, accentsGridPage(accentQuadFiles))
 
 const browser = findBrowser()
 if (browser === undefined) {
@@ -623,6 +859,7 @@ const shots = [
   { name: 'light.png', html: lightHtml, width: 1280, height: 800 },
   { name: 'dark.png', html: darkHtml, width: 1280, height: 800 },
   { name: 'welcome.png', html: welcomeSplitHtml, width: 1280, height: 620 },
+  { name: 'accents.png', html: accentsGridHtml, width: 1280, height: 820 },
 ]
 
 for (const shot of shots) {

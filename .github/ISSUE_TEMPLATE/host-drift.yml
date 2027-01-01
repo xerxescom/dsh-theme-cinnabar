@@ -1,0 +1,39 @@
+name: 宿主升级后样式异常
+description: DeepSeek Harness 升级后主题颜色、材质或布局出现异常
+title: "[宿主适配] "
+labels: ["bug"]
+body:
+  - type: input
+    id: dsh-version
+    attributes:
+      label: DeepSeek Harness 版本
+      placeholder: 例如 0.4.0-rc.2
+    validations:
+      required: true
+  - type: dropdown
+    id: profile
+    attributes:
+      label: 运行环境 / Profile
+      options:
+        - desktop（桌面客户端）
+        - web（CLI / 浏览器）
+        - 其他
+    validations:
+      required: true
+  - type: dropdown
+    id: appearance
+    attributes:
+      label: 出现问题的外观与点缀色
+      options:
+        - 浅色 / 深色均异常
+        - 仅浅色
+        - 仅深色
+    validations:
+      required: false
+  - type: textarea
+    id: description
+    attributes:
+      label: 现象描述与截图
+      description: 简述哪里失效或错位，可直接粘贴截图；方便的话附上控制台里 `getComputedStyle(document.body).getPropertyValue('--dsw-alias-bg-base')` 的返回值。
+    validations:
+      required: true
