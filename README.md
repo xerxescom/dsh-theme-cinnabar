@@ -2,9 +2,9 @@
 
 **中文** | [English](README.en.md)
 
-**宣纸暖白与墨黑朱砂**——为 DeepSeek Harness 打造的阅读优先主题。内置 **朱砂 / 靛青 / 竹青 / 松烟** 四套墨韵点缀色（全部 72/72 组配对过对比度门禁）、多表面双色液态玻璃（支持 **关闭 / 润泽 / 晶透** 三档）、细腻纸纹、DSH 0.4 工作台与状态服务深度适配；纸纹、回合版框、液态玻璃和启动动画均可单独开关。
+**宣纸暖白与墨黑朱砂**——为 DeepSeek Harness 打造的阅读优先主题。内置 **朱砂 / 靛青 / 竹青 / 松烟** 四套墨韵点缀色 + **OKLCH 任意自定义色相**、正交 **宣纸 / 素笺 / 暖墨 / 玄墨** 四种纸墨基底（**16/16** 正交矩阵 & **82/82** 配对全过 WCAG + APCA 双轨审计）、多表面双色液态玻璃（**关闭 / 润泽 / 晶透**）、构建期烘焙无缝 PNG 纸纹、DSH 0.4 全工作台深度适配、**中 / 英 / 日** 三语与 JSON 配方导入/导出。
 
-[在线试看（交互预览 & 重播启动动画）](https://xerxescom.github.io/dsh-theme-cinnabar/) · [快速安装](#快速安装) · [它做了什么](#它做了什么) · [文档](#文档)
+[在线调色工坊（Theme Playground & 交互预览）](https://xerxescom.github.io/dsh-theme-cinnabar/) · [快速安装](#快速安装) · [它做了什么](#它做了什么) · [文档](#文档)
 
 | 浅色 · 宣纸 (`#faf7f2`) | 深色 · 暖墨 (`#23201c`) |
 | :---: | :---: |
@@ -54,22 +54,23 @@ npm run live                  # 对着运行中的桌面端核对真实 DOM（�
 
 | 层 | 一句话 | 细节 |
 |---|---|---|
-| 配色 | 181 个 token + 8 个非颜色声明，按 `{light, dark}` 成对写出，72 组对比度门禁 | [design](docs/design.md#它做了什么) |
+| 配色与基底 | 189 个 token + 8 个非颜色声明，4 套点缀色 × 2 浅（宣纸 / 素笺）× 2 深（暖墨 / 玄墨）= **16/16 正交矩阵全过**，82/82 配对 + APCA-W3 `0.0.98G-4g` 双轨审计 | [design](docs/design.md#它做了什么) |
 | 启动动效 | 铺纸 → 官方鲸鱼标记浮出 → 雾化 → 揭幕，约 1.5s，可关，`reduced-motion` 下不播 | [design](docs/design.md#启动动效) |
 | 运行中竖条 | 侧栏正在跑的会话行首一条 2px 朱砂竖条，随状态呼吸；等你回答的会话行尾一条 4px 实心竖条 | [design](docs/design.md#运行中与等你回答) |
 | 侧栏目录 | 会话行之间一条渐隐细线，当前会话用独立暖底和 24px 朱砂短线标记 | [design](docs/design.md#侧栏目录) |
 | 欢迎页落印 | 空会话的鲸鱼变成 56px 实心朱砂印（鲸鱼镂空成纸色），标题换衬线并压一道 48px 朱砂短线 | [design](docs/design.md#欢迎页落印) |
 | 消息身份 | 用户消息改成页边批注：撤掉气泡，左侧一条朱砂线，正文回到整栏（不写「你」这类署名） | [design](docs/design.md#消息身份页边批注) |
-| 回合版框 | 每轮问答合成一页，12px 圆角、左侧墨色书脊，衬线提问旁有一道朱砂短线 | [design](docs/design.md#回合版框) |
-| 状态印章 | 失败盖「误」、被截断盖「断」，24px 方印挂在行的左缘；完成与待回答不盖 | [design](docs/design.md#状态印章) |
+| 回合版框 | 每轮问答合成一页，12px 圆角、左侧墨色书脊；非子树 `MutationObserver` 维护收尾，60 轮流式 `RecalcStyle` 提速 **37.8×**（`+582ms → +15.4ms`） | [design](docs/design.md#回合版框) |
+| 状态印章 | 失败盖「误」、被截断盖「断」，支持切换缩印「`ERR` / `CUT`」（24px 方印挂在行左缘） | [design](docs/design.md#状态印章) |
 | 代码块语言印 | 头条的语言名变实心朱砂小印，头条改发丝线；复制/换行悬停或聚焦才出现 | [design](docs/design.md#代码块语言印) |
-| 动效与质感 | 视图过渡交叉淡入、选区色、焦点环、消息上浮；七条硬约束写在文档里 | [design](docs/design.md#动效与质感) |
+| 动效与质感 | 全部开关均走 View Transition 交叉淡入与属性切换（单张 `<style>` 永不重写），选区色、焦点环、消息上浮 | [design](docs/design.md#动效与质感) |
 | 液态玻璃 | 润泽 / 晶透双档 × 深浅双色，覆盖输入框、审批/提问/计划评审卡、底部叠栏、会话面板、设置弹窗与浮动窗口；不碰菜单（宿主雾面更准）；输入框页脚另垫整宽纸底 | [design](docs/design.md#液态玻璃双色) |
-| DSH 0.4 适配 | 直连 `ctx.uiSession.sessionStatus`（含完成未读/失败竖条）、`ctx.locale` 中英双语、`plugins.bundle.config` 专属配置页、文档选区与 JSON 树暖色、Dockkit 活跃页签书签线 | [limitations](docs/limitations.md#已验证宿主版本) |
+| DSH 0.4 全工作台 | 直连 `ctx.uiSession.sessionStatus`、`ctx.locale`（`zh/en/ja`）、`plugins.bundle.config`、`ctx.shortcuts`（4 条命令）、6 个文件 Diff token、计划卡/子代理/团队任务细节与 Dockkit 书签线 | [design](docs/design.md#dsh-04-工作台工具行与多语言) |
+| 场景与自定义 | 3 套场景预设、浅深独立配色、Workspace 感知点缀色、客户端 OKLCH 自定义色相（36 色相 × 浅深 72/72 达标）与 JSON 配方导入/导出 | [compatibility](docs/compatibility.md) |
 | 阅读面排版 | 标题短线、引用纸色、表格账本、短分隔线、链接下划线，作用域 `[data-chat-turn]` | [design](docs/design.md#阅读面排版) |
-| 纸纹与暖阴影 | 会话滚动区一层内联 SVG 噪点，三档投影从黑换成暖墨 | [design](docs/design.md#纸纹与暖阴影) |
+| 纸纹与暖阴影 | 构建期烘焙双八度无缝 PNG 纸纹瓷砖（取代 SVG `feTurbulence`），三档投影从黑换成暖墨 | [design](docs/design.md#纸纹与暖阴影) |
 | 滚动条与细节 | 拇指悬停变朱砂、任务勾选框用强调色、`kbd` 有键帽；不重述滚动条几何 | [design](docs/design.md#滚动条与细节) |
-| 系统适配 | `prefers-contrast: more` 抬下限，`forced-colors` 撤纸纹 | [design](docs/design.md#系统适配) |
+| 系统适配 | `prefers-contrast: more` 抬下限，`forced-colors` 撤纸纹；在线预览自带色觉障碍与高对比模拟 | [design](docs/design.md#系统适配) |
 
 它**不注册第三方主题**，而是把全部 token 作为**一层覆盖**叠在 DSH 自带的浅色/深色上，再加一个设置行。不碰布局、不改动 DSH 自带的外观设置。为什么不用第三方主题 id、为什么玻璃不碰菜单、为什么深色引用块是"收墨"而不是"洗色"，都在 [docs/design.md](docs/design.md) 里逐条写了理由和实测数字。
 
@@ -104,7 +105,10 @@ npm run live                  # 对着运行中的桌面端核对真实 DOM（�
 | [docs/development.md](docs/development.md) | 工具链、重新调色、门禁查什么、真实 DOM 验证 |
 | [docs/limitations.md](docs/limitations.md) | 与基线的差异、已知限制、为什么某些地方没做 |
 | [docs/roadmap.md](docs/roadmap.md) | 上架后计划、侧栏与输入框验收结果、宿主升级维护 |
-| [docs/release.md](docs/release.md) | 发版前的检查清单 |
+| [docs/compatibility.md](docs/compatibility.md) | 1.x SemVer、存储键、属性、CSS 变量与配方 Schema 兼容承诺 |
+| [docs/theme-kit.md](docs/theme-kit.md) | `dsh-theme-kit` 通用主题引擎抽离蓝图 |
+| [docs/upstream-rfc.md](docs/upstream-rfc.md) | 面向 DSH 上游的 4 项主题契约 RFC 草案 |
+| [docs/release.md](docs/release.md) | 发版前的检查清单与 OIDC 发布流程 |
 | [CHANGELOG.md](CHANGELOG.md) | 逐版变化 |
 | [NOTICE](NOTICE) | 鲸鱼标记的商标说明 |
 

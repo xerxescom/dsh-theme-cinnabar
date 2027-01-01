@@ -237,17 +237,21 @@
 ## 阶段 P3 · `v1.0.0` 正式毕业与平台生态跃迁（目标：`1.0.0`+）
 
 ### [ ] P3-1 · `v1.0.0` 正式版收口与跨平台验收
-- **毕业门槛**：
+- **已完成离线准备（2027-01-01）**：
+  - 精简 `package.json` `files`（移除 `src`、`docs`、`preview.html`），大幅降低 npm tarball 体积；
+  - 新增 [docs/compatibility.md](compatibility.md)（1.x SemVer、13 个存储键、7 个 `body` 属性、13 个 `--cinnabar-*` 变量与 `v: 1` 配方 Schema 兼容承诺）；
+  - 全面刷新 [README.md](../README.md) 与 [README.en.md](../README.en.md)（同步 189 token / 82 配对 / 16 矩阵 / 37.8× 提速 / Theme Playground）。
+- **待外部条件达成后完成**：
   1. 对齐 DSH `0.4.0` 正式版（非 rc）完成全量门禁、回归与真机验收；
   2. 补齐 `web` profile、macOS（Retina / PingFang）与 Linux（Noto 字体回退 / 缩放）实测记录；
-  3. 评估并优化 npm tarball 体积（`package.json` `files` 与截图压缩）；
-  4. 明确 1.x Semantic Versioning 与存储键 / `--cinnabar-*` 变量兼容承诺，刷新全部商店展示图与中英 README。
+  3. 刷新商店展示图并正式 bump `v1.0.0` 发版。
 
 ### [x] P3-2 · 在线交互预览升级为“朱砂调色工坊（Theme Playground）”
 - **完成记录（2027-01-01）**：在 [tools/preview.mjs](../tools/preview.mjs) 新增交互式调色工坊（`#playground`，中/英双语联动），支持实时调节**点缀色相（0°–355°）、纸温彩度、墨深明度与液态玻璃模糊半径**，内置纯 JS OKLCH 求解器与 APCA-W3 `0.0.98G-4g` 计算器实时刷新 4 项 WCAG + APCA 红黄绿灯效，并支持一键复制兼容 `importRecipe()` 的朱砂配方 JSON 与 CSS 自定义属性片段；[tools/checks/19-preview.mjs](../tools/checks/19-preview.mjs) 新增门禁守卫（**126/126**）。
 - 让 GitHub Pages 支持访客实时调节纸温、墨深、点缀色相与玻璃参数，实时反馈 WCAG + APCA 对比度灯效，并支持一键导出朱砂配置码或自定义 CSS 片段。
 
-### [ ] P3-3 · 抽离通用主题引擎 `dsh-theme-kit` 与上游标准反哺
+### [x] P3-3 · 抽离通用主题引擎 `dsh-theme-kit` 与上游标准反哺
+- **完成记录（2027-01-01）**：已完成 [docs/theme-kit.md](theme-kit.md)（8 个零依赖可复用模块抽离边界与推荐包结构，待 DSH 0.4 正式版定型后拆分）与 [docs/upstream-rfc.md](upstream-rfc.md)（4 项带实测证据的 DSH 上游 RFC 草案：桌面端 `client-hmr`、稳定 DOM 主题契约、终端 16 色 ANSI CSS 变量、剩余 13 个字面量 token 与持久化 KV API）。
 - 将本仓库的 `asar` 基线读取、OKLCH 对比度求解器、WCAG/APCA 门禁框架、CDP 真机探针与无头回归矩阵抽象为独立可复用脚手架/套件，降低整个 DSH 社区高质量主题的开发门槛。
 - 整理本仓库实测沉淀的宿主改进建议（桌面端 client HMR 修复、官方稳定 DOM 主题契约、剩余字面量色 token 化、插件持久化存储），以克制、带量化数据的 RFC/Issue 反哺 DSH 上游。
 

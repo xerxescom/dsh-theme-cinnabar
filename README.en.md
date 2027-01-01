@@ -2,9 +2,9 @@
 
 [中文](README.md) | **English**
 
-**Warm paper-and-ink theme for DeepSeek Harness** — four WCAG-gated Chinese stationery accents (**Cinnabar / Indigo / Bamboo Green / Pine Soot**), multi-surface dual-scheme liquid glass (**Off / Soft / Crystal**), subtle paper grain, deep DSH 0.4 workbench/status/locale integration, and independent toggles for optional layers. One-click toggle in Settings that preserves your light/dark preference across restarts.
+**Warm paper-and-ink theme for DeepSeek Harness** — four WCAG-gated Chinese stationery accents (**Cinnabar / Indigo / Bamboo Green / Pine Soot**) plus a **BYO OKLCH custom hue solver**, orthogonal **paper/ink surfaces** (`Xuan / Plain / Warm Ink / Obsidian`), multi-surface dual-scheme liquid glass (**Off / Soft / Crystal**), baked seamless PNG grain, full DSH 0.4 workbench/status/shortcut integration, **zh/en/ja** i18n, and JSON recipe export/import.
 
-[Live Interactive Demo](https://xerxescom.github.io/dsh-theme-cinnabar/) · [Quick Install](#quick-install) · [Highlights](#highlights) · [Platform Support](#platform-support)
+[Live Theme Playground](https://xerxescom.github.io/dsh-theme-cinnabar/) · [Quick Install](#quick-install) · [Highlights](#highlights) · [Platform Support](#platform-support)
 
 | Light · Paper (`#faf7f2`) | Dark · Warm Ink (`#23201c`) |
 | :---: | :---: |
@@ -34,12 +34,11 @@ Replace `web` with any other CLI-managed profile name, then restart the process.
 
 ## Highlights
 
-- **4 WCAG-gated stationery accents**: `朱砂` Cinnabar (`#c41002` / `#f07461`), `靛青` Indigo (`#066cb3` / `#5db1fc`), `竹青` Bamboo Green (`#037649` / `#43c686`), and `松烟` Pine Soot (`#6b5b40` / `#b6a993`). Every preset shares the warm paper/ink neutral ladder and passes all **72/72** contrast pairs across **181** tokens, **18** Shiki syntax tokens, and **12** tinted prose checks.
-- **Persistent light/dark preference**: Implemented as a single `overrideTokens` layer on top of DSH's built-in `light` / `dark` / `system` themes rather than a session-scoped third-party theme ID — choose Dark once and it stays Dark after restart.
-- **Independent layer toggles**: Keep what you love and turn off what you don't — **Liquid Glass** (**Off / Soft / Crystal**), **Paper grain**, **Round turn frames**, and the **1.5s whale-mark entrance animation** each have a persistent control in Settings.
-- **Multi-surface dual-scheme liquid glass**: Smoked ink glass in dark mode and warm paper glass in light mode across the composer, takeover cards (approval/question/plan-review), stack bars (goal/queue dock), session panel, settings modal (with softened inner cards), and dockkit floating windows — with full opaque fallbacks for reduced transparency and unsupported engines. Menus keep DSH's native frosted material.
-- **DSH 0.4 workbench & live cues**: Direct `ctx.uiSession.sessionStatus` subscription (running, pending approval, completion unread/failed bars), live bilingual `ctx.locale` switching (`zh`/`en`), dedicated `plugins.bundle.config` settings page, accent-tinted CodeMirror 6 selection, warm JSON tree tokens, and Dockkit active-tab bookmark rules.
-- **Reading surface & accessibility**: Serif headings with short rules, tinted/recessed blockquotes, ledger tables, `TS`/language seals on code blocks, `误`/`断` state stamps on error/truncated turns; `prefers-contrast: more` raises contrast floors, `forced-colors` removes grain, and `prefers-reduced-motion` skips animations.
+- **4 accents × 4 surfaces (16/16 matrix PASS)**: `朱砂` Cinnabar, `靛青` Indigo, `竹青` Bamboo Green, and `松烟` Pine Soot paired orthogonally with **Xuan Paper / Plain Paper** (light) and **Warm Ink / Obsidian Ink** (dark) — **82/82** WCAG 2.1 contrast pairs across **189** tokens, **18** Shiki syntax tokens, **12** prose checks, plus **APCA-W3 `0.0.98G-4g`** dual-track audit.
+- **BYO OKLCH accent & recipes**: Built-in zero-dependency OKLCH solver (`0°–355°`, verified `72/72` across 36 hue angles × light/dark) and portable `v: 1` JSON recipe export/import.
+- **37.8× faster streaming**: Round-frame closing markers moved off Blink sibling `:has()` to a non-subtree `MutationObserver`, dropping 60-turn streaming `RecalcStyle` from `+582ms` to **`+15.4ms`**. Single static `<style>` switched purely via `body[data-cinnabar-*]` attributes with View Transitions.
+- **Full DSH 0.4 workbench & shortcuts**: Direct `ctx.uiSession.sessionStatus`, `ctx.shortcuts` (4 optional commands), **workspace-aware accents**, **3 scene presets**, optional **per-scheme preference**, 6 warm file-diff tokens, plan/subagent/team surfaces, and Dockkit active-tab bookmark rules.
+- **Trilingual `zh / en / ja` & Playground**: Full key-parity dictionaries, Hanzi (`误`/`断`) vs Latin (`ERR`/`CUT`) state stamps, bilingual GitHub Pages **Theme Playground** with live WCAG/APCA lamps, CVD & high-contrast simulators, and one-click recipe/CSS export.
 
 ## Platform Support
 
