@@ -24,7 +24,7 @@
 | 配色与门禁 | 189 个 token + 8 个非颜色声明，4 套点缀色（朱砂 / 靛青 / 竹青 / 松烟）× 2 浅（宣纸 / 素笺）× 2 深（暖墨 / 玄墨）= **16/16 正交矩阵 PASS**，82/82 组配对 PASS + APCA-W3 `0.0.98G-4g` 双轨审计 |
 | 离线校验 | 门禁 125/125、运行时冒烟 90/90、宿主契约 21/21、核心回归 4/4（含像素差分）、点缀色/玻璃回归 12/12、60 轮流式 RecalcStyle +15.4ms（标准）/ +15.52ms（晶透） |
 | 真机验收 | DSH `0.4.0-rc.2` 深色（DPR 1.75）`live-check` 12/12 通过，`--reading` 正文 14px/24px 对比度 14.55:1；详见 [docs/limitations.md](limitations.md#已验证宿主版本) |
-| 上游巡检 | `.github/workflows/host-drift.yml` 每日读取 Windows x64 更新源与 npm `latest/next/alpha` 频道 |
+| 上游巡检 | `.github/workflows/host-drift.yml` 每日巡检 4 个频道，自动输出 Token Diff 并按频道去重创建/更新/关闭 `host-drift` GitHub Issue |
 | 历史遗留观测项 | 含嵌套元素的专用阅读验收会话（`live-check --reading`）与 Windows 高对比/实机缩放复核仍保留为真机验收常备项 |
 
 ---
@@ -222,7 +222,10 @@
   2. 高级折叠区支持自定义点缀色相（0°–360°），客户端内置精简 OKLCH 求解器实时计算出浅/深两套符合 WCAG 下限的派生色（强调色、选区、引用边、高对比链接），确保用户怎么调都不会调出看不清的配色。
 - **验收标准**：抽样 36 个色相角度（每 10° 一档）自动校验全部通过 4.5:1+ 链接与选区门禁。
 
-### [ ] P2-6 · 宿主漂移工作流升级为“自动 Diff + 自动建 Issue”
+### [x] P2-6 · 宿主漂移工作流升级为“自动 Diff + 自动建 Issue”
+- **完成记录（2027-01-01）**：
+  - `tools/host-drift.mjs` 扩展 `--json` 与 `--report-file <path>`，新增 `diffBaselineTokens()` 输出已发布 token 缺失、新增色阶 ramp、`Δramps`/`Δsemantic` 与未覆盖字面量 semantic token，以及可直接用作 Issue 正文的 Markdown 报告；
+  - `.github/workflows/host-drift.yml` 增加 `issues: write` 与 `actions/github-script@v7` 去重同步步骤（按 `[host-drift] DSH <channel>` 复用或更新同一开放 Issue，无漂移时自动评论并关闭）；已完成离线 dry-run 验证。
 - **涉及文件**：[.github/workflows/host-drift.yml](../.github/workflows/host-drift.yml)、[tools/host-drift.mjs](../tools/host-drift.mjs)。
 - **详细设计**：
   1. 扩展 `tools/host-drift.mjs` 支持输出新旧版本 `design-platform.css` 的 token 增删改清单（不仅看 DOM 钩子）。

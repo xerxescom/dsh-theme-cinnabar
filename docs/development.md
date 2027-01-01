@@ -192,7 +192,7 @@ Node 22+ 才有内置 `WebSocket`，更低版本会明确报出来。
 
 ### DSH 升级之后
 
-`npm run host:drift` 用同一份 [DOM 钩子清单](../tools/host-contract.mjs) 检查本地宿主。GitHub 工作流每日香港时间 10:23 读取官方 Windows x64 更新源和 npm 的 `latest`、`next`、`alpha` 标签，也可手动运行。工作流下载候选版本的 UI 包并扫描 bundle，在摘要中列出包名和缺失钩子。官方桌面频道用更新源确定候选版本，随后取同版本的 npm UI 包。所有可提供同一钩子的候选包都缺少信号时，该项检查失败。绿色表示静态契约仍在，升级验收仍以桌面安装包和实际 DOM 为准。
+`npm run host:drift` 用同一份 [DOM 钩子清单](../tools/host-contract.mjs) 检查本地宿主，同时输出 Token 差异摘要（支持 `-- --json` 与 `-- --report-file <path>` 导出结构化报告与 Issue Markdown）。GitHub 工作流每日香港时间 10:23 读取官方 Windows x64 更新源和 npm 的 `latest`、`next`、`alpha` 标签，也可手动运行。工作流下载候选版本的 UI 包并扫描 bundle 与 `design-platform.css` token 差异；检测到漂移时按 `[host-drift] DSH <channel>` 去重创建或更新带有 `host-drift` 标签的 GitHub Issue，恢复无漂移后自动评论关闭。官方桌面频道用更新源确定候选版本，随后取同版本的 npm UI 包。绿色表示静态契约与 token 仍在，升级验收仍以桌面安装包和实际 DOM 为准。
 
 主题不是"跑在浏览器里的 CSS"，它读的是桌面端 `app.asar` 里那一份 DSH：token 名字、DOM 钩子、
 包布局都可能变。升级宿主后按下面的顺序走，**每一步先看它自己报什么，再决定改哪里**。
