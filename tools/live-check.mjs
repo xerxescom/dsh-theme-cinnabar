@@ -299,16 +299,16 @@ function probeSource(expect) {
       : fail('消息身份：页边批注', problems.join('；'))
   }
 
-  // 在桌面端按实际书口分组量边：除了按轮次切分，轮内插话（steering）同样带
-  // [data-message-bubble]，会独立闭合上一块并新开书口。历史分页可能从回答中段
-  // 开始，只核对以提问/插话开头的书口。
+  // 在桌面端按实际书口分组量边：与 roundCss() / applyRoundFrames() 一致，
+  // 仅在带 [data-message-bubble] 的提问/插话行处新开书口（无气泡的续写/重试行
+  // 仍归入当前书脊，保持连续纸页）。历史分页可能从中段开始，只核对以气泡开头的书口。
   const frames = []
   for (const row of document.querySelectorAll('[data-chat-turn]')) {
     if (row.parentElement.closest('[data-chat-turn]') || row.getBoundingClientRect().height === 0) continue
     const key = row.getAttribute('data-chat-turn')
     const startsFrame = row.querySelector('[data-message-bubble]') !== null
     const prev = frames[frames.length - 1]
-    if (startsFrame || prev === undefined || prev.key !== key) frames.push({ key, rows: [row] })
+    if (startsFrame || prev === undefined) frames.push({ key, rows: [row] })
     else prev.rows.push(row)
   }
   const complete = frames.filter(({ rows }) => rows[0].querySelector('[data-message-bubble]'))

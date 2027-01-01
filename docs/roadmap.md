@@ -23,7 +23,7 @@
 |---|---|
 | 配色与门禁 | 189 个 token + 8 个非颜色声明，4 套点缀色（朱砂 / 靛青 / 竹青 / 松烟）× 2 浅（宣纸 / 素笺）× 2 深（暖墨 / 玄墨）= **16/16 正交矩阵 PASS**，82/82 组配对 PASS + APCA-W3 `0.0.98G-4g` 双轨审计 |
 | 离线校验 | 门禁 126/126、运行时冒烟 90/90、宿主契约 21/21、核心回归 4/4（含像素差分）、点缀色/玻璃回归 12/12、60 轮流式 RecalcStyle +15.4ms（标准）/ +15.52ms（晶透） |
-| 真机验收 | DSH `0.4.0-rc.2` 深色（DPR 1.75）`live-check` 12/12 通过，`--reading` 正文 14px/24px 对比度 14.55:1；详见 [docs/limitations.md](limitations.md#已验证宿主版本) |
+| 真机验收 | DSH `0.4.0-rc.2` 浅色（DPR 1.75，port 9333）**`live-check` 14/14 通过**（正文 18.29:1、代码 18.01:1，含 Diff token / PNG 纸纹 / 2 书口闭合 / 印章 / 侧栏目录）；同日深色 `12/12` 通过（正文 14.55:1）；详见 [docs/limitations.md](limitations.md#已验证宿主版本) |
 | 上游巡检 | `.github/workflows/host-drift.yml` 每日巡检 4 个频道，自动输出 Token Diff 并按频道去重创建/更新/关闭 `host-drift` GitHub Issue |
 | 历史遗留观测项 | 含嵌套元素的专用阅读验收会话（`live-check --reading`）与 Windows 高对比/实机缩放复核仍保留为真机验收常备项 |
 

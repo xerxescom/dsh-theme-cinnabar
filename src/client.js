@@ -2602,7 +2602,7 @@ window.__ModuleLoader__.load({
 			}
 			activeWorkspace = resolveActiveWorkspace(
 				ctx.sessions?.list && typeof ctx.sessions.list.getSnapshot === "function" ? ctx.sessions.list.getSnapshot() : null,
-				ctx.workspaces?.list && typeof ctx.workspaces.list.getSnapshot === "function" ? ctx.workspaces.list.getSnapshot() : null,
+				workspacesService?.list && typeof workspacesService.list.getSnapshot === "function" ? workspacesService.list.getSnapshot() : null,
 			);
 			currentAccent = effectiveAccentFor(globalBootAccent, activeWorkspace, workspaceAccents);
 			// Install synchronously so the first frame already has the palette; the

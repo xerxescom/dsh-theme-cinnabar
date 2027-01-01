@@ -204,13 +204,16 @@ const createContext = (theme, { locale, sessionStatus, sessions, workspaces, sho
   let registration = null
   /** Every slot registration, keyed by slot name. */
   const registrations = new Map()
+  const denyWithoutInject = (name) => ({
+    enumerable: false,
+    configurable: true,
+    get() {
+      throw new Error(`cannot get property "${name}" without inject`)
+    },
+  })
   const ctx = {
     theme,
-    ...(locale ? { locale } : {}),
     ...(sessions ? { sessions } : {}),
-    ...(workspaces ? { workspaces } : {}),
-    ...(shortcuts ? { shortcuts } : {}),
-    ...(sessionStatus ? { uiSession: { sessionStatus } } : {}),
     on(event, fn) {
       if (event === 'theme/change') return theme.listen(fn)
       if (event === 'locale/change') {
@@ -230,10 +233,23 @@ const createContext = (theme, { locale, sessionStatus, sessions, workspaces, sho
       }
     },
     inject(deps, callback) {
-      if (deps.includes('locale') && locale) callback(ctx)
-      if (deps.includes('shortcuts') && shortcuts) callback(ctx)
-      if (deps.includes('workspaces') && workspaces) callback(ctx)
-      if (deps.includes('uiSession:sessionStatus') && sessionStatus) callback(ctx)
+      const scope = Object.create(ctx)
+      if (deps.includes('locale') && locale) {
+        Object.defineProperty(scope, 'locale', { value: locale, enumerable: true })
+        callback(scope)
+      }
+      if (deps.includes('shortcuts') && shortcuts) {
+        Object.defineProperty(scope, 'shortcuts', { value: shortcuts, enumerable: true })
+        callback(scope)
+      }
+      if (deps.includes('workspaces') && workspaces) {
+        Object.defineProperty(scope, 'workspaces', { value: workspaces, enumerable: true })
+        callback(scope)
+      }
+      if (deps.includes('uiSession:sessionStatus') && sessionStatus) {
+        Object.defineProperty(scope, 'uiSession', { value: { sessionStatus }, enumerable: true })
+        callback(scope)
+      }
     },
     slots: {
       inject: (_key, callback) => callback(),
@@ -244,6 +260,9 @@ const createContext = (theme, { locale, sessionStatus, sessions, workspaces, sho
         return () => {}
       },
     },
+  }
+  for (const name of ['locale', 'shortcuts', 'workspaces', 'uiSession']) {
+    Object.defineProperty(ctx, name, denyWithoutInject(name))
   }
   return {
     ctx,
