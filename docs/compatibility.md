@@ -13,7 +13,7 @@
 | 键名 | 取值 | 默认值 | 说明 |
 |---|---|---|---|
 | `dsh-theme-cinnabar:enabled` | `"true"` / `"false"` | `"true"` | 主题总开关 |
-| `dsh-theme-cinnabar:motion` | `"true"` / `"false"` | `"true"` | 1.5s 启动落印动画 |
+| `dsh-theme-cinnabar:motion` | `"true"` / `"false"` | `"true"` | 约 1.05 秒的启动落印动画 |
 | `dsh-theme-cinnabar:accent` | `"cinnabar"` / `"indigo"` / `"pine"` / `"ink"` / `"custom"` | `"cinnabar"` | 全局点缀色 |
 | `dsh-theme-cinnabar:custom-hue` | `"0"`–`"359"` | `"30"` | 自定义 OKLCH 色相 |
 | `dsh-theme-cinnabar:surface-light` | `"xuan"` / `"sujian"` | `"xuan"` | 浅色纸面基底 |
@@ -46,6 +46,8 @@
 - 高对比覆写：`--cinnabar-access-link`（及其余 `--cinnabar-access-*`）
 
 ## 5. JSON 配方 Schema（`v: 1`）
+
+桌面设置卡已移除开发版的「自定义与配方」区块。在线调色工坊支持导出配方，客户端保留 `exportRecipe()` 和 `importRecipe()` 接口及旧色相存储。显式指定不支持的版本时，导入会被拒绝，当前设置保持不变。
 
 ```json
 {

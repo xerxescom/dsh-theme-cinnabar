@@ -1643,7 +1643,7 @@ ${bootEntranceCss()}
     <div class="hero-cta">
       <a class="btn btn-primary" href="#install" data-i18n="ctaInstall">桌面端一键安装</a>
       <button type="button" class="btn" id="copyPkgBtn" data-i18n="ctaCopyPkg">复制包名 dsh-theme-cinnabar</button>
-      <button type="button" class="btn" id="replayBootHero" data-i18n="ctaReplay">▶ 播放 1.5s 落印动画</button>
+      <button type="button" class="btn" id="replayBootHero" data-i18n="ctaReplay">▶ 播放落印动画（1.05 秒）</button>
     </div>
     <div class="hero-stats">
       <span><strong>${passCount}/${pairCount}</strong> <span data-i18n="statGate">对比度门禁全过</span></span>
@@ -2139,7 +2139,7 @@ ${bootEntranceCss()}
       heroTagline: '为 DeepSeek Harness 打造的阅读优先主题，不改动原有深浅偏好，设置里一键开关。',
       ctaInstall: '桌面端一键安装',
       ctaCopyPkg: '复制包名 dsh-theme-cinnabar',
-      ctaReplay: '▶ 播放 1.5s 落印动画',
+      ctaReplay: '▶ 播放落印动画（1.05 秒）',
       statGate: '对比度门禁全过',
       statAccents: '套墨韵点缀色',
       statTokens: '对语义色',
@@ -2199,7 +2199,7 @@ ${bootEntranceCss()}
       heroTagline: 'A readability-first theme for DeepSeek Harness that preserves your light/dark preference with a single toggle.',
       ctaInstall: 'Install on Desktop',
       ctaCopyPkg: 'Copy dsh-theme-cinnabar',
-      ctaReplay: '▶ Play 1.5s seal intro',
+      ctaReplay: '▶ Play seal intro (1.05 s)',
       statGate: 'contrast pairs passing',
       statAccents: 'stationery accents',
       statTokens: 'semantic tokens',
@@ -2708,13 +2708,25 @@ ${bootEntranceCss()}
   bindCopy('copyPkgBtn', 'dsh-theme-cinnabar', '复制包名 dsh-theme-cinnabar')
   bindCopy('copyCliBtn', 'dsh plugin --profile <profile> add dsh-theme-cinnabar', '复制')
 
-  // Replay the real 1.5s whale-mark entrance curtain in the active light/dark scheme
+  // Replay the real ~1.05s cinnabar seal entrance curtain in the active accent and scheme
   function replayBoot() {
     for (const node of document.querySelectorAll('.cinnabar-boot, .cinnabar-boot-mark')) node.remove()
     const veil = document.createElement('div')
     veil.className = 'cinnabar-boot'
     const mark = document.createElement('div')
     mark.className = 'cinnabar-boot-mark'
+    const wb = document.getElementById('workbench')
+    const cs = wb ? getComputedStyle(wb) : getComputedStyle(document.body)
+    const accent = cs.getPropertyValue('--dsw-alias-state-business-primary').trim()
+    const bg = cs.getPropertyValue('--dsw-alias-bg-base').trim()
+    if (accent) {
+      veil.style.setProperty('--cinnabar-boot-accent', accent)
+      mark.style.setProperty('--cinnabar-boot-accent', accent)
+    }
+    if (bg) {
+      veil.style.setProperty('--cinnabar-boot-bg', bg)
+      mark.style.setProperty('--cinnabar-boot-bg', bg)
+    }
     const svg = document.createElementNS(SVG_NS, 'svg')
     svg.setAttribute('viewBox', WHALE_VIEWBOX)
     const path = document.createElementNS(SVG_NS, 'path')
@@ -2722,11 +2734,41 @@ ${bootEntranceCss()}
     path.setAttribute('fill', 'currentColor')
     svg.appendChild(path)
     mark.appendChild(svg)
-    const drop = () => { veil.remove(); mark.remove() }
-    veil.addEventListener('animationend', (event) => { if (event.target === veil) drop() })
-    setTimeout(drop, 1800)
+    let raf1 = null
+    let raf2 = null
+    let timer = null
+    let armed = false
+    const onSkip = (event) => {
+      if (event && event.type === 'keydown' && event.isComposing) return
+      drop()
+    }
+    const drop = () => {
+      if (raf1 !== null) { cancelAnimationFrame(raf1); raf1 = null }
+      if (raf2 !== null) { cancelAnimationFrame(raf2); raf2 = null }
+      if (timer !== null) { clearTimeout(timer); timer = null }
+      if (armed) {
+        document.removeEventListener('keydown', onSkip, true)
+        document.removeEventListener('pointerdown', onSkip, true)
+        armed = false
+      }
+      veil.remove()
+      mark.remove()
+    }
+    veil.addEventListener('animationend', (event) => { if (event.target === veil && event.animationName === 'cinnabar-boot-lift') drop() })
+    timer = setTimeout(drop, 1600)
     document.body.appendChild(veil)
     document.body.appendChild(mark)
+    raf1 = requestAnimationFrame(() => {
+      raf1 = null
+      raf2 = requestAnimationFrame(() => {
+        raf2 = null
+        veil.setAttribute('data-run', '')
+        mark.setAttribute('data-run', '')
+        armed = true
+        document.addEventListener('keydown', onSkip, true)
+        document.addEventListener('pointerdown', onSkip, true)
+      })
+    })
   }
   document.getElementById('replayBootTop').addEventListener('click', replayBoot)
   document.getElementById('replayBootHero').addEventListener('click', replayBoot)

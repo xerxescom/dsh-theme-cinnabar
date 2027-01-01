@@ -22,23 +22,33 @@
  */
 
 /**
- * The first-load curtain.
+ * The first-load curtain ("朱砂落印" / Cinnabar Seal).
  *
  * It paints after the client bundle runs, so it cannot be a real splash screen
- * — it is a veil over the shell that is already drawn. That is exactly why it
- * stays around a second, never takes a pointer event and is skipped outright
- * under `prefers-reduced-motion`.
+ * — it is a veil over the shell that is already drawn. That is why it finishes
+ * in ~1.05s, animates strictly on the compositor (transform + opacity, zero
+ * dynamic `filter: blur()`), skips windows still hidden at load, and
+ * dismisses immediately on any keydown or pointerdown.
  *
- * The order is the effect: the reading surface, the whale mark surfacing out of
- * a soft blur, then the paper lifts while the mark spreads — blur and scale
- * grow as its opacity falls — so the logo dissolves into the interface instead
- * of switching off. One animation fills forwards: the paper itself, which the
- * client half removes on `animationend`. It carries no `backdrop-filter` and is
- * gone after about a second and a half, so the backdrop-root problem that
- * forbids animated popovers (see motionCss) does not apply here.
+ * Animations are gated on `[data-run]` so the opaque paper veil appears
+ * immediately to mask startup flashes while the animation clock waits for the
+ * first real painted frame (double `requestAnimationFrame` in the browser, or
+ * synchronous fallback when `requestAnimationFrame` is unavailable).
  *
- * The mark is its own fixed layer above the paper: as a child it would be
- * dimmed twice, once by its own fade and once by the paper's.
+ * Colours read `--cinnabar-boot-bg` and `--cinnabar-boot-accent` (written
+ * inline by the client half / preview harness) so the seal and ink bloom match
+ * the user's chosen accent and paper/ink surface from frame 0.
+ *
+ * Three beats:
+ *   1. 0–250ms: a 78×78px rounded accent seal (::before) with the official
+ *      whale mark (<svg>) knocked out in paper colour drops onto the textured
+ *      surface while a double-layer ink wash and expanding ink ripple bloom.
+ *   2. 250–700ms: the seal holds steady while a 36px accent rule unfolds below.
+ *   3. 700–1050ms: the seal disperses outward gently while the paper lifts.
+ *
+ * One animation fills forwards: the paper itself (`cinnabar-boot-lift`), which
+ * the client half removes on `animationend`. The mark is its own fixed layer
+ * above the paper so it is never dimmed twice.
  *
  * Exported on its own so `tools/preview.mjs` plays this very text instead of
  * keeping a hand-made copy that would drift.
@@ -53,31 +63,67 @@ export function bootEntranceCss() {
     inset: 0;
     z-index: 2147483647;
     pointer-events: none;
-    background: var(--dsw-alias-bg-base, #faf7f2);
-    will-change: opacity;
-    /* The paper holds while the mark surfaces and disperses, then lifts. The
-       order matters: the logo must be gone before the text behind it is
-       readable, or its blur reads as a red smear over the conversation. */
-    animation: cinnabar-boot-lift 420ms var(--cinnabar-ease, cubic-bezier(.22,.61,.36,1)) 1080ms forwards;
+    contain: strict;
+    background-color: var(--cinnabar-boot-bg, var(--dsw-alias-bg-base, #faf7f2));
+    background-image: var(--cinnabar-grain, none);
+    background-repeat: repeat;
+    background-size: var(--cinnabar-grain-tile, 128px) var(--cinnabar-grain-tile, 128px);
+    will-change: opacity, transform;
   }
 
-  /* The ink bloom: a warm radial wash under the mark that expands while it
-     thins out. This is what reads as "墨迹散开"; a plain opacity fade on a
-     flat colour does not. */
+  .cinnabar-boot[data-run] {
+    /* Paper holds while the seal lands and blooms, then lifts softly. */
+    animation: cinnabar-boot-lift 350ms var(--cinnabar-ease, cubic-bezier(.22,.61,.36,1)) 700ms forwards;
+  }
+
+  body[data-cinnabar-paper="off"] .cinnabar-boot {
+    background-image: none;
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .cinnabar-boot {
+      background-image: none;
+    }
+  }
+
+  /* Primary warm ink wash blooming under the seal — pure transform + opacity. */
   .cinnabar-boot::before {
     content: "";
     position: absolute;
-    inset: -10%;
-    background: radial-gradient(circle at 50% 46%,
-      color-mix(in srgb, var(--dsw-alias-state-business-primary, #c41002) 13%, transparent) 0,
-      transparent 36%);
-    transform: scale(.4);
+    inset: -12%;
+    background: radial-gradient(circle at 50% 48%,
+      color-mix(in srgb, var(--cinnabar-boot-accent, var(--dsw-alias-state-business-primary, #c41002)) 13%, transparent) 0%,
+      color-mix(in srgb, var(--cinnabar-boot-accent, var(--dsw-alias-state-business-primary, #c41002)) 7%, transparent) 18%,
+      transparent 46%);
+    transform: scale(.28);
     opacity: 0;
-    animation: cinnabar-boot-bloom 820ms cubic-bezier(.22,.61,.36,1) 120ms;
+    will-change: transform, opacity;
   }
 
-  /* The mark layer. Fixed and pointer-transparent; the SVG carries the timing
-     so the layer itself can stay still. */
+  .cinnabar-boot[data-run]::before {
+    animation: cinnabar-boot-bloom 820ms var(--cinnabar-ease, cubic-bezier(.22,.61,.36,1)) 40ms backwards;
+  }
+
+  /* Expanding ink ripple ring layered over the wash for unmistakable diffusion. */
+  .cinnabar-boot::after {
+    content: "";
+    position: absolute;
+    inset: -16%;
+    background: radial-gradient(circle at 50% 48%,
+      transparent 16%,
+      color-mix(in srgb, var(--cinnabar-boot-accent, var(--dsw-alias-state-business-primary, #c41002)) 8%, transparent) 24%,
+      transparent 38%);
+    transform: scale(.32);
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+
+  .cinnabar-boot[data-run]::after {
+    animation: cinnabar-boot-ripple 780ms var(--cinnabar-ease, cubic-bezier(.22,.61,.36,1)) 90ms backwards;
+  }
+
+  /* The mark layer. Fixed and pointer-transparent; direct <svg> child keeps
+     the DOM contract used by smoke.mjs and preview.mjs. */
   .cinnabar-boot-mark {
     position: fixed;
     inset: 0;
@@ -85,41 +131,94 @@ export function bootEntranceCss() {
     display: grid;
     place-items: center;
     pointer-events: none;
+    contain: strict;
   }
 
-  /* The whale. Its own animation covers the whole life — surface, hold,
-     disperse — and ends at the base state (opacity 0) at exactly the moment the
-     paper starts to lift, so no part of the blur ever sits over readable text. */
-  .cinnabar-boot-mark svg {
-    width: 216px;
-    height: 154px;
-    color: var(--dsw-alias-state-business-primary, #c41002);
+  /* Rounded accent seal box rendered behind the whale SVG. */
+  .cinnabar-boot-mark::before {
+    content: "";
+    grid-area: 1 / 1;
+    width: 78px;
+    height: 78px;
+    border-radius: 18px;
+    background: var(--cinnabar-boot-accent, var(--dsw-alias-state-business-primary, #c41002));
+    box-shadow:
+      0 12px 32px -8px color-mix(in srgb, var(--cinnabar-boot-accent, var(--dsw-alias-state-business-primary, #c41002)) 18%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--cinnabar-boot-bg, var(--dsw-alias-bg-base, #faf7f2)) 16%, transparent) inset;
     opacity: 0;
-    animation: cinnabar-boot-whale 1080ms var(--cinnabar-ease, cubic-bezier(.22,.61,.36,1)) backwards;
+    will-change: transform, opacity;
   }
 
-  /* Out of the blur, hold sharp, then spread: blur and scale grow while the
-     opacity falls, so it reads as ink thinning into the paper rather than a
-     logo switching off. The beat is deliberately slow — the mark is the first
-     thing the client shows, so it gets a moment. */
-  @keyframes cinnabar-boot-whale {
-    0% { opacity: 0; transform: scale(1.04); filter: blur(6px); }
-    20% { opacity: 1; transform: none; filter: blur(0); }
-    58% { opacity: 1; transform: none; filter: blur(0); }
-    76% { opacity: .4; transform: scale(1.07); filter: blur(7px); }
-    90% { opacity: .07; transform: scale(1.13); filter: blur(13px); }
-    100% { opacity: 0; transform: scale(1.18); filter: blur(18px); }
+  .cinnabar-boot-mark[data-run]::before {
+    animation: cinnabar-boot-seal 720ms var(--cinnabar-ease, cubic-bezier(.22,.61,.36,1)) backwards;
+  }
+
+  /* Official whale mark hollowed in paper colour, free of <svg> padding quirks. */
+  .cinnabar-boot-mark svg {
+    grid-area: 1 / 1;
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 46px;
+    height: 33px;
+    color: var(--cinnabar-boot-bg, var(--dsw-alias-bg-base, #faf7f2));
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+
+  .cinnabar-boot-mark[data-run] svg {
+    animation: cinnabar-boot-seal 720ms var(--cinnabar-ease, cubic-bezier(.22,.61,.36,1)) backwards;
+  }
+
+  /* Thin 36px accent rule unfolding beneath the seal. */
+  .cinnabar-boot-mark::after {
+    content: "";
+    position: absolute;
+    top: calc(50% + 54px);
+    left: 50%;
+    margin-left: -18px;
+    width: 36px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--cinnabar-boot-accent, var(--dsw-alias-state-business-primary, #c41002));
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+
+  .cinnabar-boot-mark[data-run]::after {
+    animation: cinnabar-boot-rule 680ms var(--cinnabar-ease, cubic-bezier(.22,.61,.36,1)) 70ms backwards;
+  }
+
+  @keyframes cinnabar-boot-seal {
+    0% { opacity: 0; transform: scale(1.15) translateY(-4px); }
+    28% { opacity: 1; transform: scale(.985) translateY(0); }
+    40% { opacity: 1; transform: scale(1) translateY(0); }
+    72% { opacity: 1; transform: scale(1) translateY(0); }
+    100% { opacity: 0; transform: scale(1.08) translateY(0); }
+  }
+
+  @keyframes cinnabar-boot-rule {
+    0% { opacity: 0; transform: scaleX(0); }
+    34% { opacity: .9; transform: scaleX(1); }
+    72% { opacity: .9; transform: scaleX(1); }
+    100% { opacity: 0; transform: scaleX(.55); }
   }
 
   @keyframes cinnabar-boot-lift {
-    from { opacity: 1; }
-    to { opacity: 0; }
+    from { opacity: 1; transform: translateY(0); }
+    to { opacity: 0; transform: translateY(-6px); }
   }
 
   @keyframes cinnabar-boot-bloom {
-    from { opacity: 0; transform: scale(.4); }
-    30% { opacity: .85; }
-    to { opacity: 0; transform: scale(1.2); }
+    0% { opacity: 0; transform: scale(.28); }
+    32% { opacity: 1; transform: scale(.86); }
+    100% { opacity: 0; transform: scale(1.38); }
+  }
+
+  @keyframes cinnabar-boot-ripple {
+    0% { opacity: 0; transform: scale(.32); }
+    30% { opacity: .9; transform: scale(.88); }
+    100% { opacity: 0; transform: scale(1.55); }
   }
 }
 `

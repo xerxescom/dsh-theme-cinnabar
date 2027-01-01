@@ -19,21 +19,21 @@ git log --oneline -1 origin/main   # 记下位置，push 要基于它
 > 本机 DSH 沙箱下 `.git` 对受限进程不可写，`git add` / `commit` / `tag` 会报
 > `index.lock: Permission denied`。这几条需要在带批准的会话里跑。
 
-### 1. 版本与说明（人工改两个文件）
+### 1. 版本与说明
 
 - `package.json` 的 `version`
-- `CHANGELOG.md` 顶部加一节
+- 将 `CHANGELOG.md` 顶部的「未发布」改为本次版本号，同步中英文 README 的开发版提示与链接。
 
 ```sh
 V=$(node -p "require('./package.json').version")
 echo "$V"                     # 就是要发的版本
-git diff --stat               # 期望只涉及这两个文件 + 本次功能改动
+git diff --stat               # 核对版本、文档、生成产物与本次功能改动
 ```
 
 ### 2. 门禁
 
 ```sh
-npm run verify 2>&1 | tail -4
+npm run verify
 ```
 
 确认产物检查和运行时冒烟均全部通过。
@@ -51,10 +51,11 @@ node tools/live-check.mjs
 ### 4. 打包预检
 
 ```sh
-npm pack --dry-run 2>&1 | tail -6
+set -o pipefail
+npm pack --dry-run --ignore-scripts --json | node tools/release-check.mjs
 ```
 
-核对 `version` 是新号、`total files` 与上一版一致（当前 21）、清单里没有 `tmp/`。
+脚本核对包名、版本、三语文件、截图与完整文件清单，再输出本版发布说明。确认正文保留全部小节，且没有混入上一版内容。包内应有两份 README、变更记录、`screenshots.json` 及清单引用的全部图片，排除 `tmp/` 和浏览器配置目录。
 
 ### 5. 提交与 tag
 
@@ -145,19 +146,18 @@ node tools/live-check.mjs
 
 - [ ] 探针全过；阅读面那一项需要会话里至少一条引用块，没有就先发一条
 - [ ] 手动看一眼：启动入场、输入框玻璃、侧栏运行中竖条、滚动条悬停、菜单背后不透字
-- [ ] 跑一次渲染还原，留一对浅/深截图作为这一版的视觉记录：
-  `node tools/render-harness.mjs`（需要能起 Chrome；沙箱里会以退出码 2 结束并给出 HTML 路径）
+- [ ] 运行 `npm run screenshots`，按[展示图清单](development.md#更新展示图)核对浅深对话、设置卡、四套点缀色、启动定格和欢迎页。检查图片没有私人会话、工作区名称或遮挡。
 
 ## 4. 安装与升级
 
 - [ ] 按 `docs/install.md` 的三步法装进 `desktop` profile（改清单 + 软链，**不要** `pnpm install`）
 - [ ] 装完重启客户端，用 `getComputedStyle(document.body).getPropertyValue('--dsw-alias-bg-base')`
-      确认是 `#faf7f2` / `#23201c`
+      按[当前纸墨基底](install.md#本机检查)核对背景色
 - [ ] 从上一版升级的机器：确认旧 `localStorage` 开关已迁移、旧包名依赖已替换
 
 ## 5. 提交与分发
 
-- [ ] `git status` 干净，`git pull --ff-only` 后再提交
+- [ ] `git status` 干净，`git pull --ff-only origin main` 后再提交
 - [ ] 只暂存本次涉及的路径，不用 `git add -A`
 - [ ] 提交信息写 UTF-8 文件后用 `git commit -F`（Windows 管道会把中文转成 ANSI）
 - [ ] 打 tag：`git tag v<version>`

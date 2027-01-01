@@ -2,7 +2,9 @@
 
 [中文](README.md) | **English**
 
-**Warm paper-and-ink theme for DeepSeek Harness** — four WCAG-gated Chinese stationery accents (**Cinnabar / Indigo / Bamboo Green / Pine Soot**) plus a **BYO OKLCH custom hue solver**, orthogonal **paper/ink surfaces** (`Xuan / Plain / Warm Ink / Obsidian`), multi-surface dual-scheme liquid glass (**Off / Soft / Crystal**), baked seamless PNG grain, full DSH 0.4 workbench/status/shortcut integration, **zh/en/ja** i18n, and JSON recipe export/import.
+A paper-and-ink theme for DeepSeek Harness. Choose Xuan or Plain Paper for light mode and Warm Ink or Obsidian for dark mode. Give each workspace a distinct accent, or remember a different accent and glass setting for each mode.
+
+[Changes in 0.20.0](CHANGELOG.md#0200) · Restart the desktop app after upgrading.
 
 [Live Theme Playground](https://xerxescom.github.io/dsh-theme-cinnabar/) · [Quick Install](#quick-install) · [Highlights](#highlights) · [Platform Support](#platform-support)
 
@@ -10,9 +12,28 @@
 | :---: | :---: |
 | ![Light paper conversation](assets/screenshots/light.png) | ![Dark warm-ink conversation](assets/screenshots/dark.png) |
 
-![Welcome hero whale seal · Light / Dark](assets/screenshots/welcome.png)
+### Two ways to set up the same theme
 
-![Four WCAG-gated stationery accents: Cinnabar / Indigo / Bamboo Green / Pine Soot](assets/screenshots/accents.png)
+The light card uses the reading preset, with grain on and glass and round frames off. The dark card pairs Indigo with crystal glass. The workspace row lets you override the global accent for one project.
+
+![Right-aligned controls on the light and dark settings cards](assets/screenshots/settings.png)
+
+### The whale seal at startup
+
+The seal and ink wash use the active accent. The whale takes its color from the paper. This frame shows the animation at 350 ms. Turn the startup animation off and back on to replay it.
+
+![Cinnabar on Xuan Paper and Indigo on Warm Ink at startup](assets/screenshots/startup.png)
+
+<details>
+<summary>Compare the four accents and both welcome screens</summary>
+
+![Cinnabar, Indigo, Bamboo Green and Pine Soot](assets/screenshots/accents.png)
+
+![Light and dark welcome screens](assets/screenshots/welcome.png)
+
+</details>
+
+The [screenshot script](tools/screenshots.mjs) renders sample conversations with desktop DSH styles and the current theme. The settings cards use the client component. Fonts, scale and the host version can affect the appearance.
 
 ## Quick Install
 
@@ -34,11 +55,11 @@ Replace `web` with any other CLI-managed profile name, then restart the process.
 
 ## Highlights
 
-- **4 accents × 4 surfaces (16/16 matrix PASS)**: `朱砂` Cinnabar, `靛青` Indigo, `竹青` Bamboo Green, and `松烟` Pine Soot paired orthogonally with **Xuan Paper / Plain Paper** (light) and **Warm Ink / Obsidian Ink** (dark) — **82/82** WCAG 2.1 contrast pairs across **189** tokens, **18** Shiki syntax tokens, **12** prose checks, plus **APCA-W3 `0.0.98G-4g`** dual-track audit.
-- **BYO OKLCH accent & recipes**: Built-in zero-dependency OKLCH solver (`0°–355°`, verified `72/72` across 36 hue angles × light/dark) and portable `v: 1` JSON recipe export/import.
-- **37.8× faster streaming**: Round-frame closing markers moved off Blink sibling `:has()` to a non-subtree `MutationObserver`, dropping 60-turn streaming `RecalcStyle` from `+582ms` to **`+15.4ms`**. Single static `<style>` switched purely via `body[data-cinnabar-*]` attributes with View Transitions.
-- **Full DSH 0.4 workbench & shortcuts**: Direct `ctx.uiSession.sessionStatus`, `ctx.shortcuts` (4 optional commands), **workspace-aware accents**, **3 scene presets**, optional **per-scheme preference**, 6 warm file-diff tokens, plan/subagent/team surfaces, and Dockkit active-tab bookmark rules.
-- **Trilingual `zh / en / ja` & Playground**: Full key-parity dictionaries, Hanzi (`误`/`断`) vs Latin (`ERR`/`CUT`) state stamps, bilingual GitHub Pages **Theme Playground** with live WCAG/APCA lamps, CVD & high-contrast simulators, and one-click recipe/CSS export.
+- **Appearance.** Combine four accents with four light and dark surfaces. Each accent passes 82 contrast checks. The palette report also includes APCA measurements.
+- **Reading.** Use one of three presets, then adjust glass, paper grain and round frames independently. Local controls update immediately. In a 60-turn streaming benchmark, additional style recalculation time fell from about 582 ms to 15.4 ms.
+- **Startup.** The animation lasts about 1.05 seconds. Click or press a key to skip it. It also skips background launches and respects reduced motion.
+- **Workbench.** File diffs, plans, subagent cards and active tabs share the theme. Four optional commands are available for custom keyboard shortcuts.
+- **Languages and recipes.** Desktop settings support Chinese, English and Japanese. Choose Chinese or Latin status stamps. The bilingual Theme Playground provides custom hue controls, contrast measurements, color vision simulations and JSON or CSS export. Existing custom colors and the `v: 1` recipe API remain supported.
 
 ## Platform Support
 

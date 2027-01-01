@@ -65,8 +65,8 @@ window.__ModuleLoader__.load({
 			crystal: { glass: "crystal", paper: true, round: true },
 		};
 		const PRESET_ORDER = ["study", "reading", "crystal"];
-		/** Curtain runtime is 1080ms of mark + 420ms of lift; the fallback only exists for a throttled tab. */
-		const BOOT_FALLBACK_MS = 2600;
+		/** Curtain runtime is 700ms hold + 350ms lift (~1050ms); the fallback only exists for a throttled tab. */
+		const BOOT_FALLBACK_MS = 2000;
 		const BOOT_CLASS = "cinnabar-boot";
 		const SVG_NS = "http://www.w3.org/2000/svg";
 		/** The official whale mark, sliced out of DSH's own brand artwork (tools/whale.mjs). */
@@ -366,7 +366,7 @@ window.__ModuleLoader__.load({
 		}
 
 		function isValidAccent(id) {
-			return id === "custom" || Boolean(ACCENT_PRESETS[id]);
+			return id === "custom" || ACCENT_ORDER.includes(id);
 		}
 
 		function resolveSurfaceBg(lightSurfaceId, darkSurfaceId) {
@@ -470,19 +470,6 @@ window.__ModuleLoader__.load({
 				"shortcut.cycleAccent": "切换墨韵点缀色",
 				"shortcut.cycleGlass": "切换液态玻璃档位",
 				"shortcut.toggleRound": "开关回合版框",
-				"advanced.label": "自定义与配方",
-				"advanced.open": "展开",
-				"advanced.close": "收起",
-				"custom.hueLabel": "自定义色相",
-				"custom.hueAria": "选择自定义点缀色相",
-				"custom.use": "使用自定义色",
-				"recipe.copy": "复制配方",
-				"recipe.copied": "已复制",
-				"recipe.import": "导入配方",
-				"recipe.placeholder": "粘贴朱砂配方 JSON…",
-				"recipe.apply": "应用",
-				"recipe.imported": "配方已导入",
-				"recipe.invalid": "配方格式无效",
 				"summary": "宣纸暖白与暖墨主题：四套墨韵点缀色、液态玻璃、纸纹与回合版框均可独立开关。",
 			},
 			en: {
@@ -549,19 +536,6 @@ window.__ModuleLoader__.load({
 				"shortcut.cycleAccent": "Cycle Cinnabar accent",
 				"shortcut.cycleGlass": "Cycle liquid glass intensity",
 				"shortcut.toggleRound": "Toggle round frames",
-				"advanced.label": "Custom & Recipe",
-				"advanced.open": "Show",
-				"advanced.close": "Hide",
-				"custom.hueLabel": "Custom hue",
-				"custom.hueAria": "Choose custom accent hue",
-				"custom.use": "Use custom",
-				"recipe.copy": "Copy recipe",
-				"recipe.copied": "Copied",
-				"recipe.import": "Import recipe",
-				"recipe.placeholder": "Paste Cinnabar recipe JSON…",
-				"recipe.apply": "Apply",
-				"recipe.imported": "Recipe imported",
-				"recipe.invalid": "Invalid recipe JSON",
 				"summary": "Warm paper-and-ink theme with 4 stationery accents, liquid glass, paper grain, and round frames.",
 			},
 			ja: {
@@ -628,19 +602,6 @@ window.__ModuleLoader__.load({
 				"shortcut.cycleAccent": "アクセントカラーを切り替え",
 				"shortcut.cycleGlass": "リキッドグラス強度を切り替え",
 				"shortcut.toggleRound": "ターン枠を切り替え",
-				"advanced.label": "カスタムとレシピ",
-				"advanced.open": "開く",
-				"advanced.close": "閉じる",
-				"custom.hueLabel": "カスタム色相",
-				"custom.hueAria": "カスタムアクセント色相を選択",
-				"custom.use": "カスタム色を使う",
-				"recipe.copy": "レシピをコピー",
-				"recipe.copied": "コピー済み",
-				"recipe.import": "レシピをインポート",
-				"recipe.placeholder": "朱砂レシピ JSON を貼り付け…",
-				"recipe.apply": "適用",
-				"recipe.imported": "レシピを適用しました",
-				"recipe.invalid": "無効なレシピ形式です",
 				"summary": "宣紙と暖墨のテーマ：4つの墨韻アクセント、リキッドグラス、紙紋、ターン枠を個別に切り替え可能。",
 			},
 		};
@@ -700,13 +661,6 @@ window.__ModuleLoader__.load({
 		const FREEZE_ATTRIBUTE = "data-dsh-vt-freeze";
 		const VT_BACKGROUND = "--cinnabar-vt-bg";
 		const FADE_MS = 220;
-		const ANCHOR_PROBE = "[data-conversation-content], [data-chat-turn]";
-		const CLEARED_CONTAINERS = [
-			"[data-conversation-content]",
-			"[data-conversation-scroll]",
-			"[data-conversation-session]",
-			"[data-chat-turn]",
-		];
 
 		/** The row attribute the live-session stylesheet keys off; the row carries no state itself. */
 		const LIVE_ATTRIBUTE = "data-cinnabar-live";
@@ -795,9 +749,9 @@ window.__ModuleLoader__.load({
 				if (!raw) return {};
 				const parsed = JSON.parse(raw);
 				if (!parsed || typeof parsed !== "object") return {};
-				const out = {};
+				const out = Object.create(null);
 				for (const key of Object.keys(parsed)) {
-					if (ACCENT_PRESETS[parsed[key]]) out[key] = parsed[key];
+					if (isValidAccent(parsed[key])) out[key] = parsed[key];
 				}
 				return out;
 			} catch {
@@ -872,7 +826,7 @@ window.__ModuleLoader__.load({
 			const key = mode === "dark" ? SURFACE_DARK_KEY : SURFACE_LIGHT_KEY;
 			try {
 				const stored = globalThis.localStorage?.getItem(key);
-				return stored && SURFACE_PRESETS[mode]?.[stored] ? stored : fallback;
+				return stored && Object.hasOwn(SURFACE_PRESETS[mode], stored) ? stored : fallback;
 			} catch {
 				return fallback;
 			}
@@ -1043,6 +997,7 @@ window.__ModuleLoader__.load({
 		let paletteLayer = null;
 		let currentAccent = "cinnabar";
 		let currentCustomHue = 30;
+		let appliedCustomHue = null;
 		let currentSurfaceLight = "xuan";
 		let currentSurfaceDark = "warm";
 		let currentLayers = { paper: true, round: true, glass: "standard" };
@@ -1058,7 +1013,7 @@ window.__ModuleLoader__.load({
 			const nextDark = darkSurfaceId && SURFACE_PRESETS.dark?.[darkSurfaceId] ? darkSurfaceId : currentSurfaceDark;
 			const nextHue = customHue !== undefined ? normalizeHue(customHue) : currentCustomHue;
 			if (on) {
-				if (paletteLayer !== null && currentAccent === nextAccent && currentSurfaceLight === nextLight && currentSurfaceDark === nextDark && (nextAccent !== "custom" || currentCustomHue === nextHue)) return;
+				if (paletteLayer !== null && currentAccent === nextAccent && currentSurfaceLight === nextLight && currentSurfaceDark === nextDark && (nextAccent !== "custom" || appliedCustomHue === nextHue)) return;
 				if (typeof ctx.theme?.overrideTokens !== "function") {
 					console.warn("[cinnabar] theme service has no overrideTokens() — palette not applied (needs dsh-client-ui-theme >= 0.2)");
 					return;
@@ -1067,9 +1022,11 @@ window.__ModuleLoader__.load({
 				currentSurfaceLight = nextLight;
 				currentSurfaceDark = nextDark;
 				currentCustomHue = nextHue;
+				appliedCustomHue = nextHue;
 				// Replace in place by SOURCE key so DSH emits one publish() with no
 				// intermediate unthemed flash or re-entrant theme/change race.
 				paletteLayer = ctx.theme.overrideTokens(SOURCE, buildPalette(nextAccent, nextLight, nextDark, nextHue));
+				syncBootTheme(ctx);
 				return;
 			}
 			if (paletteLayer === null) return;
@@ -1203,7 +1160,7 @@ window.__ModuleLoader__.load({
 						h("div", { role: "radiogroup", "aria-label": t("accent.groupAria"), style: ACCENT_GROUP_STYLE },
 							ACCENT_ORDER.map((id) => {
 								const item = ACCENT_PRESETS[id];
-								const active = accent === id;
+								const active = state.globalAccent === id;
 								const name = accentName(id);
 								return h("button", {
 									key: id,
@@ -1214,7 +1171,7 @@ window.__ModuleLoader__.load({
 									onClick: () => props.setAccent(id),
 									style: accentChipStyle(active),
 								},
-									h("span", { "aria-hidden": true, style: dotStyle(item.swatch[scheme === "dark" ? "dark" : "light"]) }),
+									h("span", { "aria-hidden": true, style: dotStyle(item.swatch[activeScheme]) }),
 									name,
 								);
 							}),
@@ -1275,7 +1232,7 @@ window.__ModuleLoader__.load({
 									onClick: () => props.setWorkspaceAccent(id),
 									style: accentChipStyle(active),
 								},
-									h("span", { "aria-hidden": true, style: dotStyle(item.swatch[scheme === "dark" ? "dark" : "light"]) }),
+									h("span", { "aria-hidden": true, style: dotStyle(item.swatch[activeScheme]) }),
 									name,
 								);
 							}),
@@ -1350,7 +1307,7 @@ window.__ModuleLoader__.load({
 							style: switchStyle(perScheme),
 						}, h("span", { style: knobStyle(perScheme) })),
 					),
-					on && h("div", { style: SECTION_ROW_STYLE },
+					on && h("div", { style: SECTION_LAST_STYLE },
 						h("div", null,
 							h("div", { style: SUBTITLE_STYLE }, t("motion.title")),
 							h("div", { style: HINT_STYLE }, motion ? t("motion.on") : t("motion.off")),
@@ -1364,118 +1321,6 @@ window.__ModuleLoader__.load({
 							style: switchStyle(motion),
 						}, h("span", { style: knobStyle(motion) })),
 					),
-					on && h(AdvancedSection, {
-						accent,
-						customHue: state.customHue,
-						surfaces,
-						activeScheme,
-						setAccent: props.setAccent,
-						setCustomHue: props.setCustomHue,
-						exportRecipe: props.exportRecipe,
-						importRecipe: props.importRecipe,
-					}),
-				);
-			}
-
-			function AdvancedSection(props) {
-				const openState = react.useState(false);
-				const open = openState[0];
-				const setOpen = openState[1];
-				const draftState = react.useState("");
-				const draft = draftState[0];
-				const setDraft = draftState[1];
-				const statusState = react.useState("");
-				const status = statusState[0];
-				const setStatus = statusState[1];
-				const bg = resolveSurfaceBg(props.surfaces.light, props.surfaces.dark);
-				const solved = solveCustomAccent(props.customHue, bg.light, bg.dark, bg.lightInk, bg.darkInk);
-				const activeSwatch = solved.swatch[props.activeScheme === "dark" ? "dark" : "light"];
-
-				const onCopy = () => {
-					const payload = props.exportRecipe();
-					if (globalThis.navigator?.clipboard?.writeText) {
-						globalThis.navigator.clipboard.writeText(payload).catch(() => {});
-					}
-					setStatus(t("recipe.copied"));
-				};
-				const onImport = () => {
-					const res = props.importRecipe(draft);
-					if (res && res.ok) {
-						setStatus(t("recipe.imported"));
-						setDraft("");
-					} else {
-						setStatus(t("recipe.invalid"));
-					}
-				};
-
-				return h("div", { style: SECTION_LAST_STYLE },
-					h("div", { style: Object.assign({}, HEAD_STYLE, { width: "100%" }) },
-						h("div", { style: SUBTITLE_STYLE }, t("advanced.label")),
-						h("button", {
-							type: "button",
-							"aria-expanded": open,
-							onClick: () => setOpen(!open),
-							style: chipStyle(open),
-						}, open ? t("advanced.close") : t("advanced.open")),
-					),
-					open && h("div", { style: { display: "flex", flexDirection: "column", gap: "12px", width: "100%", marginTop: "12px" } },
-						h("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" } },
-							h("button", {
-								type: "button",
-								role: "radio",
-								"aria-checked": props.accent === "custom",
-								"aria-label": t("custom.use"),
-								onClick: () => props.setAccent("custom"),
-								style: accentChipStyle(props.accent === "custom"),
-							},
-								h("span", { "aria-hidden": true, style: dotStyle(activeSwatch) }),
-								t("custom.use"),
-							),
-							h("div", { style: { display: "flex", alignItems: "center", gap: "8px", flex: "1 1 180px", justifyContent: "flex-end" } },
-								h("input", {
-									type: "range",
-									min: 0,
-									max: 355,
-									step: 5,
-									value: props.customHue,
-									"aria-label": t("custom.hueAria"),
-									onChange: (e) => props.setCustomHue(Number(e.target.value)),
-									style: { width: "140px", accentColor: activeSwatch },
-								}),
-								h("span", { style: HINT_STYLE }, props.customHue + "°"),
-							),
-						),
-						h("div", { style: { display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" } },
-							h("button", {
-								type: "button",
-								onClick: onCopy,
-								style: schemeChipStyle(false),
-							}, t("recipe.copy")),
-							h("input", {
-								type: "text",
-								value: draft,
-								placeholder: t("recipe.placeholder"),
-								"aria-label": t("recipe.import"),
-								onChange: (e) => setDraft(e.target.value),
-								style: {
-									flex: "1 1 160px",
-									minWidth: "120px",
-									fontSize: "12px",
-									padding: "5px 10px",
-									borderRadius: "8px",
-									border: "0.5px solid var(--dsw-alias-border-l2)",
-									background: "var(--dsw-alias-bg-base)",
-									color: "var(--dsw-alias-label-primary)",
-								},
-							}),
-							h("button", {
-								type: "button",
-								onClick: onImport,
-								style: schemeChipStyle(false),
-							}, t("recipe.apply")),
-							status && h("span", { style: HINT_STYLE }, status),
-						),
-					),
 				);
 			}
 
@@ -1484,7 +1329,6 @@ window.__ModuleLoader__.load({
 			let enabled = readEnabled();
 			let motion = readMotion();
 			let globalAccent = readAccent();
-			let customHue = currentCustomHue;
 			let surfaces = { light: currentSurfaceLight, dark: currentSurfaceDark };
 			let layers = Object.assign({}, currentLayers);
 			let stamp = currentStamp;
@@ -1503,6 +1347,7 @@ window.__ModuleLoader__.load({
 			const resolveEffective = () => effectiveAccentFor(globalAccent, activeWorkspace, workspaceAccents);
 
 			const refreshWorkspaceContext = (withTransition) => {
+				flushPendingWrite();
 				const sessSnap = ctx.sessions?.list && typeof ctx.sessions.list.getSnapshot === "function"
 					? ctx.sessions.list.getSnapshot()
 					: null;
@@ -1553,14 +1398,32 @@ window.__ModuleLoader__.load({
 			// Re-render when the scheme changes anywhere: the chips mirror DSH's own
 			// preference, so the Appearance row above moves them too. When per-scheme
 			// mode is enabled, also restore that scheme's saved accent and glass mode.
-			const onThemeChange = () => {
-				const nextScheme = resolveActiveScheme(ctx);
-				if (perScheme && nextScheme !== lastScheme) applySchemeEntry(nextScheme);
-				lastScheme = nextScheme;
-				syncCustomAccentVars(enabled, currentAccent, customHue, surfaces.light, surfaces.dark, nextScheme);
+			let subscribed = true;
+			const refreshTheme = (mode) => {
+				syncCustomAccentVars(enabled, currentAccent, currentCustomHue, surfaces.light, surfaces.dark, mode);
+				syncBootTheme(ctx);
 				notify();
 			};
-			if (typeof ctx.on === "function") ctx.effect(() => ctx.on("theme/change", onThemeChange), SOURCE + ": row subscription");
+			const onThemeChange = () => {
+				const nextScheme = resolveActiveScheme(ctx);
+				const changed = nextScheme !== lastScheme;
+				lastScheme = nextScheme;
+				if (perScheme && changed) {
+					// overrideTokens 会同步再发 theme/change。等宿主先应用本轮快照，
+					// 避免外层监听器最后把上一套点缀色写回页面。
+					queueMicrotask(() => {
+						if (!subscribed || !perScheme || lastScheme !== nextScheme) return;
+						applySchemeEntry(nextScheme);
+						refreshTheme(nextScheme);
+					});
+					return;
+				}
+				refreshTheme(nextScheme);
+			};
+			if (typeof ctx.on === "function") ctx.effect(() => {
+				const stop = ctx.on("theme/change", onThemeChange);
+				return () => { subscribed = false; stop?.(); };
+			}, SOURCE + ": row subscription");
 			const onWorkspaceChange = () => refreshWorkspaceContext(true);
 			if (ctx.sessions?.list && typeof ctx.sessions.list.subscribe === "function") {
 				ctx.effect(() => ctx.sessions.list.subscribe(onWorkspaceChange), SOURCE + ": workspace session watch");
@@ -1601,7 +1464,7 @@ window.__ModuleLoader__.load({
 					motion,
 					accent: effective,
 					globalAccent,
-					customHue,
+					customHue: currentCustomHue,
 					activeWorkspace,
 					workspaceAccent: wsAccent,
 					surfaces,
@@ -1612,6 +1475,7 @@ window.__ModuleLoader__.load({
 			};
 
 			const setEnabled = (next) => {
+				flushPendingWrite();
 				if (next === enabled) return;
 				const effective = resolveEffective();
 				withThemeFade(() => {
@@ -1627,8 +1491,9 @@ window.__ModuleLoader__.load({
 			const setScheme = (id) => chooseScheme(ctx, id);
 
 			const setSurface = (mode, id) => {
+				flushPendingWrite();
 				if (mode !== "light" && mode !== "dark") return;
-				if (!SURFACE_PRESETS[mode]?.[id] || surfaces[mode] === id) return;
+				if (!Object.hasOwn(SURFACE_PRESETS[mode], id) || surfaces[mode] === id) return;
 				const effective = resolveEffective();
 				withThemeFade(() => {
 					surfaces = Object.assign({}, surfaces, { [mode]: id });
@@ -1641,22 +1506,22 @@ window.__ModuleLoader__.load({
 				});
 			};
 
+			const saveActiveScheme = () => {
+				if (!perScheme) return;
+				const entry = { accent: globalAccent, glass: layers.glass };
+				schemePrefs = { ...(schemePrefs || { light: entry, dark: entry }), [resolveActiveScheme(ctx)]: entry };
+				writeSchemePrefs(schemePrefs);
+			};
+
 			const setAccent = (next) => {
+				flushPendingWrite();
 				if (!isValidAccent(next) || next === globalAccent) return;
 				withThemeFade(() => {
 					globalAccent = next;
 					writeAccent(next);
-					if (perScheme) {
-						const key = resolveActiveScheme(ctx);
-						schemePrefs = Object.assign({}, schemePrefs || {
-							light: { accent: currentAccent, glass: layers.glass },
-							dark: { accent: currentAccent, glass: layers.glass },
-						});
-						schemePrefs[key] = { accent: next, glass: layers.glass };
-						writeSchemePrefs(schemePrefs);
-					}
+					saveActiveScheme();
 					const effective = resolveEffective();
-					if (enabled) applyPalette(ctx, true, effective, surfaces.light, surfaces.dark, customHue);
+					if (enabled) applyPalette(ctx, true, effective, surfaces.light, surfaces.dark, currentCustomHue);
 					else currentAccent = effective;
 					syncBodyAttrs(enabled, effective, layers, surfaces);
 					notify();
@@ -1664,22 +1529,14 @@ window.__ModuleLoader__.load({
 			};
 
 			const setCustomHue = (nextHue) => {
+				flushPendingWrite();
 				const hue = normalizeHue(nextHue);
-				if (hue === customHue && globalAccent === "custom") return;
-				customHue = hue;
+				if (hue === currentCustomHue && globalAccent === "custom") return;
 				currentCustomHue = hue;
 				writeCustomHue(hue);
 				globalAccent = "custom";
 				writeAccent("custom");
-				if (perScheme) {
-					const key = resolveActiveScheme(ctx);
-					schemePrefs = Object.assign({}, schemePrefs || {
-						light: { accent: "custom", glass: layers.glass },
-						dark: { accent: "custom", glass: layers.glass },
-					});
-					schemePrefs[key] = { accent: "custom", glass: layers.glass };
-					writeSchemePrefs(schemePrefs);
-				}
+				saveActiveScheme();
 				const effective = resolveEffective();
 				if (enabled) applyPalette(ctx, true, effective, surfaces.light, surfaces.dark, hue);
 				else currentAccent = effective;
@@ -1691,7 +1548,7 @@ window.__ModuleLoader__.load({
 				return JSON.stringify({
 					v: 1,
 					accent: globalAccent,
-					customHue,
+					customHue: currentCustomHue,
 					surface: { light: surfaces.light, dark: surfaces.dark },
 					layers: { glass: layers.glass, paper: layers.paper, round: layers.round },
 					stamp,
@@ -1708,20 +1565,21 @@ window.__ModuleLoader__.load({
 				} catch {
 					return { ok: false, error: "invalid" };
 				}
-				if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+				if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || (parsed.v !== undefined && parsed.v !== 1)) {
 					return { ok: false, error: "invalid" };
 				}
+				flushPendingWrite();
 				const nextAccent = isValidAccent(parsed.accent) ? parsed.accent : globalAccent;
-				const nextHue = parsed.customHue !== undefined ? normalizeHue(parsed.customHue) : customHue;
-				const nextLight = parsed.surface && SURFACE_PRESETS.light?.[parsed.surface.light] ? parsed.surface.light : surfaces.light;
-				const nextDark = parsed.surface && SURFACE_PRESETS.dark?.[parsed.surface.dark] ? parsed.surface.dark : surfaces.dark;
+				const nextHue = Number.isFinite(parsed.customHue) ? normalizeHue(parsed.customHue) : currentCustomHue;
+				const nextLight = parsed.surface && typeof parsed.surface.light === "string" && Object.hasOwn(SURFACE_PRESETS.light, parsed.surface.light) ? parsed.surface.light : surfaces.light;
+				const nextDark = parsed.surface && typeof parsed.surface.dark === "string" && Object.hasOwn(SURFACE_PRESETS.dark, parsed.surface.dark) ? parsed.surface.dark : surfaces.dark;
 				const nextGlass = parsed.layers && GLASS_MODES.indexOf(parsed.layers.glass) !== -1 ? parsed.layers.glass : layers.glass;
 				const nextPaper = parsed.layers && typeof parsed.layers.paper === "boolean" ? parsed.layers.paper : layers.paper;
 				const nextRound = parsed.layers && typeof parsed.layers.round === "boolean" ? parsed.layers.round : layers.round;
 				const nextStamp = parsed.stamp === "latin" || parsed.stamp === "hanzi" ? parsed.stamp : stamp;
 				const nextPerScheme = typeof parsed.perScheme === "boolean" ? parsed.perScheme : perScheme;
 				const nextMotion = typeof parsed.motion === "boolean" ? parsed.motion : motion;
-				const nextWsAccents = {};
+				const nextWsAccents = Object.create(null);
 				if (parsed.workspaceAccents && typeof parsed.workspaceAccents === "object" && !Array.isArray(parsed.workspaceAccents)) {
 					for (const key of Object.keys(parsed.workspaceAccents)) {
 						if (isValidAccent(parsed.workspaceAccents[key])) nextWsAccents[key] = parsed.workspaceAccents[key];
@@ -1731,7 +1589,6 @@ window.__ModuleLoader__.load({
 				}
 				withThemeFade(() => {
 					globalAccent = nextAccent;
-					customHue = nextHue;
 					currentCustomHue = nextHue;
 					surfaces = { light: nextLight, dark: nextDark };
 					layers = { glass: nextGlass, paper: nextPaper, round: nextRound };
@@ -1742,7 +1599,7 @@ window.__ModuleLoader__.load({
 					motion = nextMotion;
 					workspaceAccents = nextWsAccents;
 					writeAccent(globalAccent);
-					writeCustomHue(customHue);
+					writeCustomHue(currentCustomHue);
 					writeSurface("light", nextLight);
 					writeSurface("dark", nextDark);
 					writeGlassMode(nextGlass);
@@ -1750,6 +1607,7 @@ window.__ModuleLoader__.load({
 					writeFlag(ROUND_KEY, nextRound);
 					writeStampStyle(nextStamp);
 					writePerScheme(nextPerScheme);
+					saveActiveScheme();
 					writeMotion(nextMotion);
 					writeWorkspaceAccents(workspaceAccents);
 					const effective = resolveEffective();
@@ -1762,13 +1620,14 @@ window.__ModuleLoader__.load({
 			}
 
 			const setWorkspaceAccent = (next) => {
+				flushPendingWrite();
 				if (!activeWorkspace) return;
 				const wsId = activeWorkspace.id;
-				const cleaned = next && ACCENT_PRESETS[next] ? next : null;
+				const cleaned = isValidAccent(next) ? next : null;
 				const currentBound = workspaceAccents[wsId] || null;
 				if (cleaned === currentBound) return;
 				withThemeFade(() => {
-					const updated = Object.assign({}, workspaceAccents);
+					const updated = Object.assign(Object.create(null), workspaceAccents);
 					if (cleaned) updated[wsId] = cleaned;
 					else delete updated[wsId];
 					workspaceAccents = updated;
@@ -1785,6 +1644,7 @@ window.__ModuleLoader__.load({
 			// only — skipping full-window View Transitions keeps toggles instant (~7ms)
 			// even over multiple backdrop-filter glass surfaces.
 			const setLayer = (key, next) => {
+				flushPendingWrite();
 				const value = key === "glass"
 					? (next === "off" || next === "crystal" ? next : "standard")
 					: Boolean(next);
@@ -1796,21 +1656,14 @@ window.__ModuleLoader__.load({
 				else if (key === "round") writeFlag(ROUND_KEY, value);
 				else if (key === "glass") {
 					writeGlassMode(value);
-					if (perScheme) {
-						const schemeKey = resolveActiveScheme(ctx);
-						schemePrefs = Object.assign({}, schemePrefs || {
-							light: { accent: globalAccent, glass: value },
-							dark: { accent: globalAccent, glass: value },
-						});
-						schemePrefs[schemeKey] = { accent: globalAccent, glass: value };
-						writeSchemePrefs(schemePrefs);
-					}
+					saveActiveScheme();
 				}
 				syncBodyAttrs(enabled, effective, layers, surfaces);
 				notify();
 			};
 
 			const setStamp = (next) => {
+				flushPendingWrite();
 				const value = next === "latin" ? "latin" : "hanzi";
 				if (stamp === value) return;
 				stamp = value;
@@ -1821,6 +1674,7 @@ window.__ModuleLoader__.load({
 			};
 
 			const applyPreset = (presetId) => {
+				flushPendingWrite();
 				const preset = PRESETS[presetId];
 				if (!preset) return;
 				if (layers.glass === preset.glass && layers.paper === preset.paper && layers.round === preset.round) return;
@@ -1834,20 +1688,13 @@ window.__ModuleLoader__.load({
 				writeGlassMode(preset.glass);
 				writeFlag(PAPER_KEY, preset.paper);
 				writeFlag(ROUND_KEY, preset.round);
-				if (perScheme) {
-					const schemeKey = resolveActiveScheme(ctx);
-					schemePrefs = Object.assign({}, schemePrefs || {
-						light: { accent: globalAccent, glass: preset.glass },
-						dark: { accent: globalAccent, glass: preset.glass },
-					});
-					schemePrefs[schemeKey] = { accent: globalAccent, glass: preset.glass };
-					writeSchemePrefs(schemePrefs);
-				}
+				saveActiveScheme();
 				syncBodyAttrs(enabled, effective, layers, surfaces);
 				notify();
 			};
 
 			const setPerScheme = (next) => {
+				flushPendingWrite();
 				const flag = Boolean(next);
 				if (flag === perScheme) return;
 				perScheme = flag;
@@ -1867,6 +1714,7 @@ window.__ModuleLoader__.load({
 			};
 
 			const setMotion = (next) => {
+				flushPendingWrite();
 				if (next === motion) return;
 				motion = next;
 				writeMotion(next);
@@ -1877,8 +1725,9 @@ window.__ModuleLoader__.load({
 			};
 
 			step("register shortcuts", () => installShortcuts(ctx, {
-				toggleEnabled: () => setEnabled(!enabled),
+				toggleEnabled: () => { flushPendingWrite(); setEnabled(!enabled); },
 				cycleAccent: () => {
+					flushPendingWrite();
 					const idx = ACCENT_ORDER.indexOf(globalAccent);
 					setAccent(ACCENT_ORDER[(idx + 1) % ACCENT_ORDER.length]);
 				},
@@ -1889,18 +1738,20 @@ window.__ModuleLoader__.load({
 				toggleRound: () => setLayer("round", !layers.round),
 			}));
 
+			const rowActions = { useStore, setEnabled, setScheme, setAccent, setWorkspaceAccent, setSurface, setLayer, setStamp, applyPreset, setPerScheme, setMotion };
 			ctx.slots.inject("settings.general.item", () => ctx.slots.register({
 				name: "settings.general.item",
 				id: "cinnabar-theme",
 				// 13 sits between font-size (11) and transcript-view (12)... which is taken;
 				// 13 keeps us next to the other appearance rows without colliding.
 				order: 13,
-				inject: () => ({ useStore, setEnabled, setScheme, setAccent, setCustomHue, setWorkspaceAccent, setSurface, setLayer, setStamp, applyPreset, setPerScheme, setMotion, exportRecipe, importRecipe }),
+				// 保留 v1 配方接口，设置卡本身只接收可见控件用到的操作。
+				inject: () => ({ ...rowActions, setCustomHue, exportRecipe, importRecipe }),
 			}, CinnabarRow));
 
 			function CinnabarBundleConfig(props) {
 				if (props && props.view === "summary") return t("summary");
-				return h(CinnabarRow, { framed: true, useStore, setEnabled, setScheme, setAccent, setCustomHue, setWorkspaceAccent, setSurface, setLayer, setStamp, applyPreset, setPerScheme, setMotion, exportRecipe, importRecipe });
+				return h(CinnabarRow, { framed: true, ...rowActions });
 			}
 
 			ctx.slots.inject("plugins.bundle.config", () => ctx.slots.register({
@@ -1953,8 +1804,9 @@ window.__ModuleLoader__.load({
 		};
 		const SEAL_STYLE = { flex: "none", width: "12px", height: "12px", borderRadius: "2px", background: "var(--dsw-alias-state-business-primary)", boxShadow: "inset 0 0 0 1px rgba(255, 255, 255, 0.45)" };
 		const HINT_STYLE = { fontSize: "12px", lineHeight: "18px", color: "var(--dsw-alias-label-tertiary)", marginTop: "4px" };
-		const SCHEME_STYLE = { display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "12px" };
-		const ACCENT_GROUP_STYLE = { display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end" };
+		// 换行时让整组靠右，组内折行后每行也保持右对齐。
+		const ACCENT_GROUP_STYLE = { display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end", marginLeft: "auto" };
+		const SCHEME_STYLE = { ...ACCENT_GROUP_STYLE, marginTop: "12px" };
 		const dotStyle = (color) => ({
 			display: "inline-block",
 			width: "9px",
@@ -1992,6 +1844,7 @@ window.__ModuleLoader__.load({
 		const switchStyle = (on) => ({
 			position: "relative",
 			flex: "none",
+			marginLeft: "auto",
 			width: "40px",
 			height: "22px",
 			padding: 0,
@@ -2143,8 +1996,9 @@ window.__ModuleLoader__.load({
 			const style = document.createElement("style");
 			style.dataset.plugin = SOURCE;
 			style.textContent = ALL_LAYERS_CSS;
-			style.disabled = !enabled;
 			document.head.appendChild(style);
+			// Chromium 挂载后才创建 CSSStyleSheet，提前设置 disabled 会被忽略。
+			style.disabled = !enabled;
 			styleElement = style;
 			syncBodyAttrs(enabled, currentAccent, currentLayers);
 
@@ -2180,6 +2034,18 @@ window.__ModuleLoader__.load({
 		let bootTimer = null;
 		let bootNodes = null;
 
+		function syncBootTheme(ctx) {
+			if (bootNodes === null) return;
+			const scheme = resolveActiveScheme(ctx);
+			const palette = buildPalette(currentAccent, currentSurfaceLight, currentSurfaceDark, currentCustomHue);
+			const bg = palette["--dsw-alias-bg-base"]?.[scheme];
+			const accent = palette["--dsw-alias-state-business-primary"]?.[scheme];
+			for (const node of bootNodes) {
+				if (bg) node.style?.setProperty("--cinnabar-boot-bg", bg);
+				if (accent) node.style?.setProperty("--cinnabar-boot-accent", accent);
+			}
+		}
+
 		function playBoot(ctx, force) {
 			const doc = globalThis.document;
 			if (!doc || !doc.body || typeof doc.createElement !== "function") return;
@@ -2187,8 +2053,21 @@ window.__ModuleLoader__.load({
 			if (!readEnabled() || !readMotion()) return;
 			// Reduced motion means the user asked the interface to hold still.
 			if (globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true) return;
+			// DSH shows its Electron window after loadURL resolves. The renderer
+			// can report "visible" even while that first navigation is pending.
+			if (!force && doc.readyState && doc.readyState !== "complete") {
+				const detach = () => globalThis.removeEventListener("load", resume);
+				const resume = () => {
+					detach();
+					playBoot(ctx);
+				};
+				globalThis.addEventListener("load", resume);
+				ctx.effect(() => detach, SOURCE + ": wait for window load");
+				return;
+			}
 			bootPlayed = true;
-			if (bootNodes !== null) return;
+			const hidden = () => doc.hidden || doc.visibilityState === "hidden";
+			if (hidden() || bootNodes !== null) return;
 
 			const veil = doc.createElement("div");
 			veil.className = BOOT_CLASS;
@@ -2209,8 +2088,47 @@ window.__ModuleLoader__.load({
 			doc.body.appendChild(veil);
 			doc.body.appendChild(mark);
 			bootNodes = [veil, mark];
+			syncBootTheme(ctx);
 
+			let raf1 = null;
+			let raf2 = null;
+			const arm = () => {
+				if (bootNodes?.[0] !== veil) return;
+				syncBootTheme(ctx);
+				veil.setAttribute("data-run", "");
+				mark.setAttribute("data-run", "");
+			};
+			const raf = globalThis.requestAnimationFrame;
+			if (typeof raf === "function") {
+				raf1 = raf(() => {
+					raf1 = null;
+					raf2 = raf(() => {
+						raf2 = null;
+						arm();
+					});
+				});
+			} else {
+				arm();
+			}
+
+			const onSkip = (event) => {
+				if (event?.type === "visibilitychange" && !hidden()) return;
+				if (event?.type === "keydown" && event.isComposing) return;
+				drop();
+			};
 			const drop = () => {
+				if (bootNodes?.[0] !== veil) return;
+				if (raf1 !== null) {
+					globalThis.cancelAnimationFrame?.(raf1);
+					raf1 = null;
+				}
+				if (raf2 !== null) {
+					globalThis.cancelAnimationFrame?.(raf2);
+					raf2 = null;
+				}
+				doc.removeEventListener?.("keydown", onSkip, true);
+				doc.removeEventListener?.("pointerdown", onSkip, true);
+				doc.removeEventListener?.("visibilitychange", onSkip);
 				if (bootTimer !== null) {
 					globalThis.clearTimeout(bootTimer);
 					bootTimer = null;
@@ -2220,8 +2138,11 @@ window.__ModuleLoader__.load({
 					bootNodes = null;
 				}
 			};
+			doc.addEventListener?.("keydown", onSkip, true);
+			doc.addEventListener?.("pointerdown", onSkip, true);
+			doc.addEventListener?.("visibilitychange", onSkip);
 			veil.addEventListener?.("animationend", (event) => {
-				if (event?.target === veil) drop();
+				if (event?.target === veil && event.animationName === "cinnabar-boot-lift") drop();
 			});
 			// Fallback for a throttled tab that may never deliver animationend.
 			bootTimer = globalThis.setTimeout(drop, BOOT_FALLBACK_MS);
@@ -2246,14 +2167,21 @@ window.__ModuleLoader__.load({
 		 */
 		let fadeTimer = null;
 		let activeTransition = null;
+		let pendingWrite = null;
+		// 先提交上一帧排队的偏好，再比较新值，防止旧回调覆盖第二次选择。
+		function flushPendingWrite() {
+			pendingWrite?.();
+		}
 		let releaseTimer = null;
 		function withThemeFade(run) {
+			flushPendingWrite();
 			const doc = globalThis.document;
 			const reduced = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
 			let invoked = false;
 			const execOnce = () => {
 				if (invoked) return;
 				invoked = true;
+				if (pendingWrite === execOnce) pendingWrite = null;
 				run();
 			};
 			// Never stack overlapping View Transitions: run synchronously so rapid
@@ -2268,37 +2196,29 @@ window.__ModuleLoader__.load({
 				const background = globalThis.getComputedStyle?.(doc.body)?.backgroundColor;
 				if (background) doc.documentElement.style.setProperty(VT_BACKGROUND, background);
 				try {
+					pendingWrite = execOnce;
 					const transition = doc.startViewTransition(() => {
-						// Snap colours to their final values before the new snapshot. A
-						// running colour transition is captured at its START value, and the
-						// element then "changes a beat late" when the live DOM returns.
+						if (pendingWrite !== execOnce) return;
 						doc.body?.setAttribute(FREEZE_ATTRIBUTE, "");
 						execOnce();
 					});
-					const hasFinished = transition && transition.finished && typeof transition.finished.then === "function";
-					if (hasFinished) {
-						activeTransition = transition;
-						if (transition.updateCallbackDone?.catch) {
-							transition.updateCallbackDone.catch(() => execOnce());
-						}
-						const release = () => {
-							if (releaseTimer !== null) { globalThis.clearTimeout(releaseTimer); releaseTimer = null; }
-							if (activeTransition === transition) activeTransition = null;
-							doc.body?.removeAttribute(FREEZE_ATTRIBUTE);
-						};
-						transition.finished.then(release, release);
-						releaseTimer = globalThis.setTimeout(release, FADE_MS + 320);
-					} else {
+					const release = () => {
+						if (activeTransition !== (transition ?? null)) return;
 						activeTransition = null;
-						const release = () => {
-							if (releaseTimer !== null) { globalThis.clearTimeout(releaseTimer); releaseTimer = null; }
-							doc.body?.removeAttribute(FREEZE_ATTRIBUTE);
-						};
-						releaseTimer = globalThis.setTimeout(release, FADE_MS + 320);
-					}
+						if (releaseTimer !== null) globalThis.clearTimeout(releaseTimer);
+						releaseTimer = null;
+						doc.body?.removeAttribute(FREEZE_ATTRIBUTE);
+						doc.documentElement?.style?.removeProperty(VT_BACKGROUND);
+						if (pendingWrite === execOnce) execOnce();
+					};
+					activeTransition = transition ?? null;
+					if (releaseTimer !== null) globalThis.clearTimeout(releaseTimer);
+					releaseTimer = globalThis.setTimeout(release, FADE_MS + 320);
+					transition?.finished?.then(release, release);
 					return;
 				} catch {
-					/* a refused transition must not swallow the switch */
+					doc.documentElement?.style?.removeProperty(VT_BACKGROUND);
+					doc.body?.removeAttribute(FREEZE_ATTRIBUTE);
 					activeTransition = null;
 					execOnce();
 					return;
@@ -2339,6 +2259,7 @@ window.__ModuleLoader__.load({
 			ctx.effect(() => () => {
 				if (fadeTimer !== null) { globalThis.clearTimeout(fadeTimer); fadeTimer = null; }
 				if (releaseTimer !== null) { globalThis.clearTimeout(releaseTimer); releaseTimer = null; }
+				pendingWrite = null;
 				activeTransition = null;
 				globalThis.document?.body?.removeAttribute(FADE_ATTRIBUTE);
 				globalThis.document?.body?.removeAttribute(FREEZE_ATTRIBUTE);

@@ -46,46 +46,38 @@ import { HERO } from './hero.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 
-const { tokens } = JSON.parse(readFileSync(join(HERE, 'tokens.json'), 'utf8'))
+const { tokens, accents, surfaces } = JSON.parse(readFileSync(join(HERE, 'tokens.json'), 'utf8'))
 const report = JSON.parse(readFileSync(join(HERE, 'report.json'), 'utf8'))
 
 // The warm elevation as the page ends up rendering it. A custom property that
 // references `var(--dsw-elevation-stroke)` is substituted at computed-value
 // time, so the live value carries the host's resolved hairline instead of the
 // literal `var(...)`; the theme's own two blur passes are what we compare.
-const paper = derivePaper(tokens)
-const shadowLayers = (mode) => paper[mode].shadows.panel.replace(/^var\(--dsw-elevation-stroke\),\s*/, '')
-
-// ---------------------------------------------------------------------------
-// What the page should look like, taken from the artefacts rather than typed in
-// ---------------------------------------------------------------------------
-
+// 每个基底只合并当前模式的差量。点缀色独立选择，避免把其他预设误判为朱砂失效。
+const bases = {}
+for (const mode of ['light', 'dark']) {
+  bases[mode] = {}
+  for (const [id, entry] of Object.entries(surfaces[mode])) {
+    const merged = Object.fromEntries(Object.entries(tokens).map(([name, pair]) => [
+      name, { ...pair, [mode]: entry.tokens?.[name] ?? pair[mode] },
+    ]))
+    bases[mode][id] = {
+      surface: merged['--dsw-alias-bg-base'][mode],
+      added: merged['--dsw-alias-file-diff-added-bg'][mode],
+      deleted: merged['--dsw-alias-file-diff-deleted-bg'][mode],
+      shadow: derivePaper(merged)[mode].shadows.panel.replace(/^var\(--dsw-elevation-stroke\),\s*/, ''),
+      selection: tocSelectionColor(merged, mode).slice(0, 3).map(Math.round),
+      quoteBg: report.surfaces[mode][id].prose[mode].quoteBg,
+    }
+  }
+}
 const EXPECT = {
-  surface: {
-    light: tokens['--dsw-alias-bg-base'].light,
-    dark: tokens['--dsw-alias-bg-base'].dark,
-  },
-  link: {
-    light: tokens['--dsw-alias-link'].light,
-    dark: tokens['--dsw-alias-link'].dark,
-  },
-  accent: {
-    light: tokens['--dsw-alias-state-business-primary'].light,
-    dark: tokens['--dsw-alias-state-business-primary'].dark,
-  },
-  diffAddedBg: {
-    light: tokens['--dsw-alias-file-diff-added-bg'].light,
-    dark: tokens['--dsw-alias-file-diff-added-bg'].dark,
-  },
-  diffDeletedBg: {
-    light: tokens['--dsw-alias-file-diff-deleted-bg'].light,
-    dark: tokens['--dsw-alias-file-diff-deleted-bg'].dark,
-  },
-  prose: report.prose,
-  paperPanel: {
-    light: shadowLayers('light'),
-    dark: shadowLayers('dark'),
-  },
+  bases,
+  accents: Object.fromEntries(Object.entries(accents).map(([id, entry]) => [id, {
+    link: entry.tokens?.['--dsw-alias-link'] ?? tokens['--dsw-alias-link'],
+    primary: entry.tokens?.['--dsw-alias-state-business-primary'] ?? tokens['--dsw-alias-state-business-primary'],
+    quote: report.accents[id].prose,
+  }])),
   glass: {
     // The recipes as CSS serialises them: what `getComputedStyle().backdropFilter`
     // returns for the composer card.
@@ -104,9 +96,6 @@ const EXPECT = {
   stamp: STAMP,
   codeblock: CODEBLOCK,
   toc: TOC,
-  tocSelection: Object.fromEntries(['light', 'dark'].map((mode) => [
-    mode, tocSelectionColor(tokens, mode).slice(0, 3).map(Math.round),
-  ])),
   hero: HERO,
 }
 
@@ -174,6 +163,17 @@ function probeSource(expect) {
   const body = document.body
   const dark = body.hasAttribute('data-ds-dark-theme')
   const mode = dark ? 'dark' : 'light'
+  const surfaceId = body.getAttribute('data-cinnabar-surface-' + mode) || (dark ? 'warm' : 'xuan')
+  const base = expect.bases[mode][surfaceId]
+  const accentId = body.getAttribute('data-cinnabar-accent') || 'cinnabar'
+  const preset = expect.accents[accentId]
+  if (!base || !preset) return [{name:'主题预设',status:'fail',detail:surfaceId + ' / ' + accentId}]
+  const custom = !!body.style.getPropertyValue('--cinnabar-selection')
+  const primary = getComputedStyle(body).getPropertyValue('--dsw-alias-state-business-primary').trim()
+  const accent = custom ? body.style.getPropertyValue('--cinnabar-prose-quote-rule').trim() : preset.primary[mode]
+  const expectedLink = custom ? accent : preset.link[mode]
+  const reduced = matchMedia('(prefers-reduced-transparency: reduce)').matches
+  const roundOff = body.getAttribute('data-cinnabar-round') === 'off'
   const dpr = window.devicePixelRatio || 1
   pass('正在运行的配色', mode + ' · DPR ' + dpr)
 
@@ -186,25 +186,25 @@ function probeSource(expect) {
 
   // 1. The token layer actually reached the page.
   const surface = getComputedStyle(body).getPropertyValue('--dsw-alias-bg-base').trim()
-  surface.toLowerCase() === expect.surface[mode].toLowerCase()
+  surface.toLowerCase() === base.surface.toLowerCase()
     ? pass('主题 token 层已装入', 'bg-base=' + surface)
-    : fail('主题 token 层已装入', 'bg-base=' + surface + '，期望 ' + expect.surface[mode])
+    : fail('主题 token 层已装入', 'bg-base=' + surface + '，期望 ' + base.surface)
 
   const link = getComputedStyle(body).getPropertyValue('--dsw-alias-link').trim()
-  link.toLowerCase() === expect.link[mode].toLowerCase()
-    ? pass('链接色是朱砂', link)
-    : fail('链接色是朱砂', 'link=' + link + '，期望 ' + expect.link[mode])
+  primary.toLowerCase() === accent.toLowerCase() && link.toLowerCase() === expectedLink.toLowerCase()
+    ? pass('链接与点缀色匹配', link)
+    : fail('链接与点缀色匹配', 'link=' + link + ' / primary=' + primary + '，期望 ' + expectedLink + ' / ' + accent)
 
   const diffAddedBg = getComputedStyle(body).getPropertyValue('--dsw-alias-file-diff-added-bg').trim()
   const diffDeletedBg = getComputedStyle(body).getPropertyValue('--dsw-alias-file-diff-deleted-bg').trim()
   const diffOk =
-    diffAddedBg.toLowerCase() === expect.diffAddedBg[mode].toLowerCase() &&
-    diffDeletedBg.toLowerCase() === expect.diffDeletedBg[mode].toLowerCase()
+    diffAddedBg.toLowerCase() === base.added.toLowerCase() &&
+    diffDeletedBg.toLowerCase() === base.deleted.toLowerCase()
   diffOk
     ? pass('文件 Diff 底色 token 已装入', 'add=' + diffAddedBg + ' del=' + diffDeletedBg)
     : fail(
       '文件 Diff 底色 token 已装入',
-      'add=' + diffAddedBg + '（期望 ' + expect.diffAddedBg[mode] + '），del=' + diffDeletedBg + '（期望 ' + expect.diffDeletedBg[mode] + '）',
+      'add=' + diffAddedBg + '（期望 ' + base.added + '），del=' + diffDeletedBg + '（期望 ' + base.deleted + '）',
     )
 
   // 2. The reading surface painted — only meaningful inside a message row.
@@ -213,29 +213,25 @@ function probeSource(expect) {
     pending('阅读面：引用块', '会话里没有引用块（先发一条带 > 引用的消息）')
   } else {
     const qs = getComputedStyle(quote)
-    const bgOk = qs.backgroundColor === hexToRgb(expect.prose[mode].quoteBg)
-    const ruleOk = qs.borderLeftColor === hexToRgb(expect.prose[mode].quoteRule)
+    const bgOk = qs.backgroundColor === hexToRgb(base.quoteBg)
+    const ruleOk = qs.borderLeftColor === hexToRgb((custom ? accent : preset.quote[mode].quoteRule))
     bgOk && ruleOk
       ? pass('阅读面：引用块', '底色与边线都对')
-      : fail('阅读面：引用块', '底色 ' + qs.backgroundColor + '（期望 ' + hexToRgb(expect.prose[mode].quoteBg) + '），边线 ' + qs.borderLeftColor + '（期望 ' + hexToRgb(expect.prose[mode].quoteRule) + '）')
+      : fail('阅读面：引用块', '底色 ' + qs.backgroundColor + '（期望 ' + hexToRgb(base.quoteBg) + '），边线 ' + qs.borderLeftColor + '（期望 ' + hexToRgb((custom ? accent : preset.quote[mode].quoteRule)) + '）')
   }
 
-  // 3. Glass: accept either standard (润泽) or crystal (晶透) recipe.
+  // 3. 按实际档位核对，透明度降级时不应残留模糊。
   const card = document.querySelector('[data-composer-card]')
   if (card === null) {
     fail('液态玻璃', '找不到 [data-composer-card]')
   } else {
     const filter = getComputedStyle(card, '::before').backdropFilter
-    const recipes = expect.glass[mode]
-    const normFilter = (value) => value.replace(/\s+brightness\(1\)$/, '')
-    const matches = (target) => filter === target || normFilter(filter) === normFilter(target)
-    if (matches(recipes.standard)) {
-      pass('液态玻璃配方', filter + '（润泽）')
-    } else if (matches(recipes.crystal)) {
-      pass('液态玻璃配方', filter + '（晶透）')
-    } else {
-      fail('液态玻璃配方', filter + '，期望 ' + recipes.standard + ' 或 ' + recipes.crystal)
-    }
+    const glass = body.getAttribute('data-cinnabar-glass') || 'standard'
+    const target = reduced || glass === 'off' ? 'none' : expect.glass[mode][glass]
+    const norm = value => value.replace(/ brightness[(]1[)]$/, '')
+    const detail = glass + ' · ' + filter
+    if (target && norm(filter) === norm(target)) pass('液态玻璃配方', detail)
+    else fail('液态玻璃配方', detail + '，期望 ' + target)
   }
 
   // 4. Paper grain (baked seamless PNG tile).
@@ -244,15 +240,20 @@ function probeSource(expect) {
     fail('纸纹', '找不到 [data-conversation-scroll]')
   } else {
     const image = getComputedStyle(scroll).backgroundImage
-    image.startsWith('url("data:image/png;base64,')
-      ? pass('纸纹是内联 PNG', image.slice(0, 48))
-      : fail('纸纹是内联 PNG', image.slice(0, 48) || '(none)')
+    if (reduced || body.getAttribute('data-cinnabar-paper') === 'off') {
+      if (image === 'none') pass('纸纹已关闭', image)
+      else fail('纸纹已关闭', image.slice(0, 48))
+    } else {
+      image.startsWith('url("data:image/png;base64,')
+        ? pass('纸纹是内联 PNG', image.slice(0, 48))
+        : fail('纸纹是内联 PNG', image.slice(0, 48) || '(none)')
+    }
   }
 
   // 5. Warm elevation. The host's hairline resolves to its own colour, so the
   // theme's contribution is the two blur passes at the end of the value.
   const shadow = getComputedStyle(body).getPropertyValue('--cinnabar-shadow-panel').trim()
-  shadow.endsWith(expect.paperPanel[mode])
+  shadow.endsWith(base.shadow)
     ? pass('暖阴影已接管', '两段墨色模糊层与生成器一致')
     : fail('暖阴影已接管', shadow || '(none)')
 
@@ -289,13 +290,13 @@ function probeSource(expect) {
       if (!(Math.abs(usedBorder - expect.round.spinePx) <= 1 / dpr + 1e-6)) {
         problems.push('书脊宽度 ' + ts.borderLeftWidth)
       }
-      if ([ts.borderTopLeftRadius, ts.borderTopRightRadius].some(r => parseFloat(r) !== expect.round.radiusPx)) problems.push('题头圆角 ' + ts.borderRadius)
-      if (marker.content !== '""' || parseFloat(marker.width) !== expect.round.spinePx || parseFloat(marker.height) !== expect.round.markerPx || marker.backgroundColor !== hexToRgb(expect.accent[mode])) {
+      if (!roundOff && [ts.borderTopLeftRadius, ts.borderTopRightRadius].some(r => parseFloat(r) !== expect.round.radiusPx)) problems.push('题头圆角 ' + ts.borderRadius)
+      if (!roundOff && (marker.content !== '""' || parseFloat(marker.width) !== expect.round.spinePx || parseFloat(marker.height) !== expect.round.markerPx || marker.backgroundColor !== hexToRgb(accent))) {
         problems.push('题头朱砂标记 ' + marker.width + ' × ' + marker.height + '，' + marker.backgroundColor)
       }
     }
     problems.length === 0
-      ? pass('消息身份：页边批注', expect.round.radiusPx + 'px 圆角书口、朱砂标记、无署名')
+      ? pass('消息身份：页边批注', roundOff ? '无气泡，版框关闭' : expect.round.radiusPx + 'px 圆角书口、朱砂标记、无署名')
       : fail('消息身份：页边批注', problems.join('；'))
   }
 
@@ -312,7 +313,9 @@ function probeSource(expect) {
     else prev.rows.push(row)
   }
   const complete = frames.filter(({ rows }) => rows[0].querySelector('[data-message-bubble]'))
-  if (!complete.length) {
+  if (roundOff) {
+    pending('回合书口：圆角与接缝', '回合版框已关闭')
+  } else if (!complete.length) {
     pending('回合书口：圆角与接缝', '需要至少一轮带提问的会话')
   } else {
     const problems = []
@@ -332,7 +335,9 @@ function probeSource(expect) {
   // 版框边界：宿主的 ≥4 列宽表会按 100cqw 撑到整个对话区，框内必须把它收回来。
   // 判据只用几何——宽表容器的左右边不得越过所在行的内容盒。
   const wideTables = [...document.querySelectorAll('[data-chat-turn] .md-table-wide')]
-  if (wideTables.length === 0) {
+  if (roundOff) {
+    pending('版框：宽表留在框内', '回合版框已关闭')
+  } else if (wideTables.length === 0) {
     pending('版框：宽表留在框内', '会话里没有 ≥4 列的表格（先发一条带四列表格的消息）')
   } else {
     const problems = []
@@ -363,7 +368,7 @@ function probeSource(expect) {
     for (const row of stamps) {
       const kind = row.getAttribute('data-chat-flow-kind')
       seen.push(kind)
-      const glyph = expect.stamp.glyphs[kind]
+      const glyph = body.getAttribute('data-cinnabar-stamp') === 'latin' ? (kind === 'turn-error' ? 'ERR' : 'CUT') : expect.stamp.glyphs[kind]
       const before = getComputedStyle(row, '::before')
       if (!before.content.includes(glyph)) problems.push(kind + ' 印文 ' + before.content)
       if (before.width !== expect.stamp.sizePx + 'px') problems.push(kind + ' 印宽 ' + before.width)
@@ -387,7 +392,7 @@ function probeSource(expect) {
       fail('代码块：语言印', '[data-code-block-banner] 里找不到语言名')
     } else {
       const ls = getComputedStyle(lang)
-      const sealOk = ls.backgroundColor === hexToRgb(expect.accent[mode])
+      const sealOk = ls.backgroundColor === hexToRgb(accent)
       const sizeOk = ls.fontSize === expect.codeblock.languageFontPx + 'px'
       sealOk && sizeOk
         ? pass('代码块：语言印', ls.backgroundColor + ' / ' + ls.fontSize)
@@ -397,7 +402,7 @@ function probeSource(expect) {
     if (button === null) {
       pending('代码块：操作悬停前隐身', '这个代码块没有复制/换行按钮')
     } else {
-      const focused = banner.matches(':focus-within')
+      const focused = banner.matches(':focus-within, :hover')
       const opacity = getComputedStyle(button).opacity
       const expected = focused ? '1' : String(expect.codeblock.actionsRestOpacity)
       opacity === expected
@@ -433,13 +438,13 @@ function probeSource(expect) {
       canvas.fillStyle = style.backgroundColor
       canvas.fillRect(0, 0, 1, 1)
       const rgba = canvas.getImageData(0, 0, 1, 1).data
-      const fillOk = rgba[3] === 255 && expect.tocSelection[mode].every((channel, i) => Math.abs(channel - rgba[i]) <= 1)
+      const fillOk = rgba[3] === 255 && base.selection.every((channel, i) => Math.abs(channel - rgba[i]) <= 1)
       const layers = style.backgroundImage.split('linear-gradient').length - 1
       const markOk = layers === 2 && style.backgroundSize.startsWith(expect.toc.markPx + 'px ' + expect.toc.markThicknessPx + 'px,')
       const detail = '底色 ' + style.backgroundColor + '，背景尺寸 ' + style.backgroundSize
       fillOk && markOk
         ? pass(selectionProbe, detail)
-        : fail(selectionProbe, detail + '，期望底色 rgb(' + expect.tocSelection[mode].join(', ') + ') 和朱砂短线')
+        : fail(selectionProbe, detail + '，期望底色 rgb(' + base.selection.join(', ') + ') 和朱砂短线')
     }
   }
 
@@ -463,9 +468,9 @@ function probeSource(expect) {
   } else {
     const ms = getComputedStyle(mark)
     const sizeOk = ms.width === expect.hero.sealPx + 'px'
-    const fillOk = ms.backgroundColor === hexToRgb(expect.accent[mode])
+    const fillOk = ms.backgroundColor === hexToRgb(accent)
     sizeOk && fillOk
-      ? pass('欢迎页：鲸鱼落印', expect.hero.sealPx + 'px 朱砂方印')
+      ? pass('欢迎页：鲸鱼落印', expect.hero.sealPx + 'px 鲸鱼方印')
       : fail('欢迎页：鲸鱼落印', '尺寸 ' + ms.width + '，底色 ' + ms.backgroundColor)
   }
 

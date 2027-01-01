@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { contrast, parseColor, toOklch } from '../color.mjs'
 import { WHALE_PATH } from '../whale.mjs'
+import { bootEntranceCss } from '../motion.mjs'
 import { check, data, tokens, report, clientSource } from './context.mjs'
 
 // --------------------------------------------------------------------------
@@ -76,6 +77,19 @@ check(
   bootComesDown && bootRespectsSwitches
     ? 'animationend + timeout removal; motion switch and reduced-motion both skip it'
     : `${bootComesDown ? '' : 'no removal path '}${bootRespectsSwitches ? '' : 'no motion switch / reduced-motion guard'}`.trim(),
+)
+
+const bootCss = bootEntranceCss()
+const bootCompositorOnly = !/\bfilter\s*:/.test(bootCss)
+  && /contain:\s*strict/.test(bootCss)
+  && /doc\.hidden/.test(clientSource)
+  && /pointerdown/.test(clientSource)
+check(
+  'boot curtain uses compositor-only animation',
+  bootCompositorOnly,
+  bootCompositorOnly
+    ? 'no filter blur; contain: strict; visibility gate + keydown/pointerdown skip'
+    : 'boot curtain must avoid filter blur, isolate with contain: strict, and support visibility/input handling',
 )
 
 // Menus and dialogs carry DSH's own translucent material: a 70% fill over

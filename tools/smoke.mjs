@@ -49,9 +49,15 @@ const verify = (name, ok, detail) => {
 // --------------------------------------------------------------------------
 
 const createNode = (tag) => {
+  const styles = new Map()
   const node = {
     tagName: String(tag).toUpperCase(),
     dataset: {},
+    style: {
+      setProperty: (name, value) => styles.set(name, value),
+      removeProperty: (name) => styles.delete(name),
+      getPropertyValue: (name) => styles.get(name) ?? '',
+    },
     textContent: '',
     disabled: false,
     removed: false,
@@ -88,9 +94,10 @@ const createNode = (tag) => {
   return node
 }
 
-const createDocument = (rows = [], flow = null) => {
+const createDocument = (rows = [], flow = null, { hidden = false } = {}) => {
   const head = []
   const bodyStyle = new Map()
+  const listeners = []
   const body = {
     children: [],
     attributes: new Map(),
@@ -118,7 +125,14 @@ const createDocument = (rows = [], flow = null) => {
     },
   }
   return {
-    head: { appendChild: (node) => head.push(node) },
+    hidden,
+    visibilityState: hidden ? 'hidden' : 'visible',
+    listeners,
+    head: { appendChild(node) {
+      // Chromium 插入 style 时才创建并启用样式表。
+      if (node.tagName === 'STYLE') node.disabled = false
+      head.push(node)
+    } },
     body,
     documentElement: { offsetHeight: 0 },
     styles: head,
@@ -132,8 +146,19 @@ const createDocument = (rows = [], flow = null) => {
       }
       return []
     },
-    addEventListener: () => {},
-    removeEventListener: () => {},
+    addEventListener(type, fn, capture = false) {
+      listeners.push({ type, fn, capture: Boolean(capture) })
+    },
+    removeEventListener(type, fn, capture = false) {
+      const cap = Boolean(capture)
+      const idx = listeners.findIndex((entry) => entry.type === type && entry.fn === fn && entry.capture === cap)
+      if (idx !== -1) listeners.splice(idx, 1)
+    },
+    dispatchEvent(event) {
+      for (const entry of [...listeners]) {
+        if (entry.type === event.type) entry.fn(event)
+      }
+    },
   }
 }
 
@@ -146,7 +171,8 @@ const createTheme = () => {
   ]
   let seq = 0
   const emit = () => {
-    for (const fn of [...listeners]) fn()
+    const snapshot = [...layers.values()].at(-1)?.tokens
+    for (const fn of [...listeners]) fn(snapshot)
   }
   const theme = {
     preference: 'system',
@@ -274,8 +300,9 @@ const createContext = (theme, { locale, sessionStatus, sessions, workspaces, sho
   }
 }
 
-const mount = ({ storage = {}, theme = createTheme(), viewTransition, reducedMotion = false, rows = [], flow = null, locale, sessionStatus, sessions, workspaces, shortcuts } = {}) => {
-  const document = createDocument(rows, flow)
+const mount = ({ storage = {}, theme = createTheme(), viewTransition, reducedMotion = false, hidden = false, readyState = 'complete', rows = [], flow = null, locale, sessionStatus, sessions, workspaces, shortcuts } = {}) => {
+  const document = createDocument(rows, flow, { hidden })
+  document.readyState = readyState
   if (viewTransition) document.startViewTransition = viewTransition
   const setThemeBefore = Object.getOwnPropertyDescriptor(theme, 'setTheme')
   const map = new Map(Object.entries(storage))
@@ -288,6 +315,8 @@ const mount = ({ storage = {}, theme = createTheme(), viewTransition, reducedMot
   const sandbox = {
     console,
     document,
+    addEventListener: document.addEventListener,
+    removeEventListener: document.removeEventListener,
     localStorage,
     queueMicrotask,
     setTimeout,
@@ -440,18 +469,21 @@ verify('switch on re-enables the stylesheet', freshStyle.disabled === false, `di
 // 3b. The first-load curtain
 // --------------------------------------------------------------------------
 
-const endVeil = (mounted) => {
+const endVeil = (mounted, animationName = 'cinnabar-boot-lift') => {
   const veil = veils(mounted)[0]
   if (veil === undefined) return
   const listener = veil.listeners.find((entry) => entry.type === 'animationend')
-  if (listener !== undefined) listener.fn({ target: veil })
+  if (listener !== undefined) listener.fn({ target: veil, animationName })
 }
 
 const freshMark = marks(fresh)[0]
+endVeil(fresh, 'cinnabar-boot-bloom')
+endVeil(fresh, 'cinnabar-boot-ripple')
+const survivedBloom = !freshVeil.removed && !freshMark.removed
 endVeil(fresh)
 verify(
   'curtain removes itself on animationend',
-  veils(fresh).length === 0 && marks(fresh).length === 0 && freshVeil.removed === true && freshMark.removed === true,
+  survivedBloom && veils(fresh).length === 0 && marks(fresh).length === 0 && freshVeil.removed === true && freshMark.removed === true,
   `${veils(fresh).length} veil(s), ${marks(fresh).length} mark(s) left`,
 )
 
@@ -472,6 +504,82 @@ verify(
   'reduced motion skips the curtain',
   veils(calm).length === 0 && marks(calm).length === 0,
   `${veils(calm).length} veil(s), ${marks(calm).length} mark(s)`,
+)
+
+const background = mount({ hidden: true })
+const skipped = !veils(background).length && !marks(background).length
+Object.assign(background.document, { hidden: false, visibilityState: 'visible' })
+background.document.dispatchEvent({ type: 'visibilitychange' })
+const interrupted = mount()
+const visibilityCount = mounted => mounted.document.listeners.filter(entry => entry.type === 'visibilitychange').length
+const baselineVisibility = visibilityCount(curtainOff)
+const watching = visibilityCount(interrupted) === baselineVisibility + 1
+interrupted.document.hidden = true
+interrupted.document.dispatchEvent({ type: 'visibilitychange' })
+verify(
+  'background launches never replay and hiding a running curtain dismisses it',
+  skipped && watching && [background, interrupted].every(mounted =>
+    !veils(mounted).length && !marks(mounted).length && visibilityCount(mounted) === baselineVisibility),
+  `visibility listeners: baseline=${baselineVisibility}, after hide=${visibilityCount(interrupted)}`,
+)
+
+const bgBoot = mount({ hidden: true, readyState: 'interactive' })
+const deferred = veils(bgBoot).length === 0 && marks(bgBoot).length === 0
+bgBoot.theme.adopt('dark')
+Object.assign(bgBoot.document, { hidden: false, visibilityState: 'visible' })
+bgBoot.document.dispatchEvent({ type: 'visibilitychange' })
+const waitingForLoad = veils(bgBoot).length === 0
+bgBoot.document.readyState = 'complete'
+bgBoot.document.dispatchEvent({ type: 'load' })
+const resumed = marks(bgBoot)[0]?.hasAttribute('data-run') && veils(bgBoot)[0]?.style.getPropertyValue('--cinnabar-boot-bg') === '#23201c'
+endVeil(bgBoot)
+bgBoot.document.dispatchEvent({ type: 'visibilitychange' })
+verify(
+  'hidden window waits for visibility and plays once with the adopted scheme',
+  deferred && waitingForLoad && resumed && veils(bgBoot).length === 0 && marks(bgBoot).length === 0,
+  `${veils(bgBoot).length} veil(s), ${marks(bgBoot).length} mark(s)`,
+)
+
+const themedBoot = mount({
+  storage: {
+    'dsh-theme-cinnabar:accent': 'indigo',
+    'dsh-theme-cinnabar:surface-light': 'sujian',
+  },
+})
+const themedVeil = veils(themedBoot)[0]
+const themedMark = marks(themedBoot)[0]
+verify(
+  'boot curtain paints inline accent and surface colours from stored preferences',
+  themedVeil?.hasAttribute('data-run')
+    && themedMark?.hasAttribute('data-run')
+    && themedVeil?.style.getPropertyValue('--cinnabar-boot-accent') === '#066cb3'
+    && themedMark?.style.getPropertyValue('--cinnabar-boot-accent') === '#066cb3'
+    && themedVeil?.style.getPropertyValue('--cinnabar-boot-bg') === '#fdfcf9'
+    && themedMark?.style.getPropertyValue('--cinnabar-boot-bg') === '#fdfcf9',
+  `run=${themedVeil?.hasAttribute('data-run')} accent=${themedVeil?.style.getPropertyValue('--cinnabar-boot-accent')} bg=${themedVeil?.style.getPropertyValue('--cinnabar-boot-bg')}`,
+)
+
+const baseInputListeners = bgBoot.document.listeners.filter((e) => e.type === 'keydown' || e.type === 'pointerdown').length
+
+const skipKey = mount()
+const keyListenersBefore = skipKey.document.listeners.filter((e) => e.type === 'keydown' || e.type === 'pointerdown').length
+skipKey.document.dispatchEvent({ type: 'keydown', isComposing: false })
+const keyListenersAfter = skipKey.document.listeners.filter((e) => e.type === 'keydown' || e.type === 'pointerdown').length
+
+const skipPointer = mount()
+skipPointer.document.dispatchEvent({ type: 'pointerdown' })
+const ptrListenersAfter = skipPointer.document.listeners.filter((e) => e.type === 'keydown' || e.type === 'pointerdown').length
+
+verify(
+  'keydown or pointerdown skips the running curtain immediately and cleans up listeners',
+  keyListenersBefore === baseInputListeners + 2
+    && veils(skipKey).length === 0
+    && marks(skipKey).length === 0
+    && keyListenersAfter === baseInputListeners
+    && veils(skipPointer).length === 0
+    && marks(skipPointer).length === 0
+    && ptrListenersAfter === baseInputListeners,
+  `base=${baseInputListeners} before=${keyListenersBefore} keyAfter=${keyListenersAfter} ptrAfter=${ptrListenersAfter}`,
 )
 
 press(curtainOff, (node) => node.props?.['aria-label'] === '启用启动动画')
@@ -607,18 +715,24 @@ verify(
 
 // Per-scheme accent & glass memory
 const psMount = mount()
+let paintedLink
+psMount.theme.listen(tokens => { paintedLink = tokens?.["--dsw-alias-link"]?.[psMount.theme.preference] })
 psMount.theme.adopt('light')
+await Promise.resolve()
 press(psMount, (node) => node.props?.['aria-label'] === '启用浅深独立配色')
 press(psMount, (node) => node.props?.['aria-label'] === '点缀色：朱砂')
 press(psMount, (node) => node.props?.['aria-label'] === '液态玻璃：润泽')
 psMount.theme.adopt('dark')
+await Promise.resolve()
 press(psMount, (node) => node.props?.['aria-label'] === '点缀色：靛青')
 press(psMount, (node) => node.props?.['aria-label'] === '液态玻璃：晶透')
 psMount.theme.adopt('light')
-const psLightRestored = !psMount.document.body.hasAttribute('data-cinnabar-accent')
+await Promise.resolve()
+const psLightRestored = paintedLink === '#c41002' && !psMount.document.body.hasAttribute('data-cinnabar-accent')
   && !psMount.document.body.hasAttribute('data-cinnabar-glass')
 psMount.theme.adopt('dark')
-const psDarkRestored = psMount.document.body.getAttribute('data-cinnabar-accent') === 'indigo'
+await Promise.resolve()
+const psDarkRestored = paintedLink === '#5db1fc' && psMount.document.body.getAttribute('data-cinnabar-accent') === 'indigo'
   && psMount.document.body.getAttribute('data-cinnabar-glass') === 'crystal'
 verify(
   'per-scheme mode remembers accent and glass independently for light and dark',
@@ -710,6 +824,13 @@ const wsMount = mount({
   viewTransition: (cb) => { wsTransitions += 1; cb() },
 })
 press(wsMount, (node) => node.props?.['aria-label'] === '工作区点缀色：竹青')
+const boundTree = wsMount.registration.component(rowProps(wsMount))
+verify(
+  'workspace override keeps the global radio independent',
+  find(boundTree, n => n.props?.['aria-label'] === '点缀色：朱砂')?.props['aria-checked'] === true
+    && find(boundTree, n => n.props?.['aria-label'] === '工作区点缀色：竹青')?.props['aria-checked'] === true,
+  'global cinnabar, workspace pine',
+)
 const wsBoundLayer = [...wsMount.theme.layers.values()][0]
 verify(
   'binding workspace accent updates attr, palette, and storage',
@@ -837,6 +958,23 @@ verify(
 )
 
 // --------------------------------------------------------------------------
+let lateWrite
+const racing = mount({ viewTransition: cb => {
+  lateWrite = cb
+  return { finished: new Promise(() => {}) }
+} })
+const racingProps = rowProps(racing)
+racingProps.setAccent('pine')
+racingProps.setAccent('cinnabar')
+lateWrite()
+verify(
+  'a delayed transition cannot overwrite the latest selection',
+  racing.localStorage.getItem('dsh-theme-cinnabar:accent') === 'cinnabar'
+    && !racing.document.body.hasAttribute('data-dsh-vt-freeze'),
+  'pine then cinnabar before first snapshot',
+)
+for (const cleanup of racing.effects) cleanup?.()
+
 // 5. The old package's keys
 // --------------------------------------------------------------------------
 
@@ -849,6 +987,12 @@ verify(
 )
 verify('legacy dark keeps the layer', legacyDark.theme.layers.size === 1, `${legacyDark.theme.layers.size} layer(s)`)
 
+const disabledBoot = mount({ storage: { 'dsh-theme-cinnabar:enabled': 'false' } })
+verify(
+  'disabled startup leaves no active stylesheet, palette or curtain',
+  disabledBoot.document.styles[0]?.disabled === true && disabledBoot.theme.layers.size === 0 && veils(disabledBoot).length === 0,
+  'stylesheet disabled after attachment',
+)
 const legacyOff = mount({ storage: { 'dsh-theme-inkstone:choice': 'original' } })
 verify(
   'legacy "原主题" stays off',
@@ -1058,9 +1202,11 @@ verify(
 const byoMount = mount()
 const byoProps = rowProps(byoMount)
 const hueFailures = []
+const hueColors = new Set()
 for (let hue = 0; hue < 360; hue += 10) {
   byoProps.setCustomHue(hue)
   const layer = [...byoMount.theme.layers.values()][0]
+  hueColors.add(layer.tokens['--dsw-alias-link'].light)
   for (const mode of ['light', 'dark']) {
     byoMount.theme.adopt(mode)
     if (mode === 'dark') byoMount.document.body.setAttribute('data-ds-dark-theme', '')
@@ -1080,8 +1226,8 @@ for (let hue = 0; hue < 360; hue += 10) {
 }
 verify(
   'BYO OKLCH solver passes contrast floors across all 36 hue angles (0°..350°)',
-  hueFailures.length === 0,
-  hueFailures.length === 0 ? '72/72 light+dark hue checks >= 4.5/7.0' : hueFailures.slice(0, 4).join(', '),
+  hueFailures.length === 0 && hueColors.size === 36,
+  hueColors.size + ' distinct hues, ' + (hueFailures.length === 0 ? '72/72 light+dark hue checks >= 4.5/7.0' : hueFailures.slice(0, 4).join(', ')),
 )
 
 const customVarSet = byoMount.document.body.style.getPropertyValue('--cinnabar-selection').length > 0
@@ -1120,6 +1266,16 @@ verify(
   `ok=${importedOk?.ok}`,
 )
 
+recDstProps.importRecipe(JSON.stringify({ v: 1, perScheme: true, accent: 'pine', layers: { glass: 'off' } }))
+const recipeBefore = recDstProps.exportRecipe()
+const unsupported = recDstProps.importRecipe('{"v":2,"accent":"ink"}')
+const savedScheme = JSON.parse(recDst.localStorage.getItem('dsh-theme-cinnabar:scheme-prefs'))
+verify(
+  'partial v1 import updates active scheme and refuses unknown versions',
+  savedScheme?.light?.accent === 'pine' && savedScheme.light.glass === 'off'
+    && !unsupported.ok && recDstProps.exportRecipe() === recipeBefore,
+  'saved active accent and glass without altering missing fields',
+)
 const badRes = recDstProps.importRecipe('{not valid json')
 verify(
   'importRecipe rejects malformed JSON safely without mutating state',

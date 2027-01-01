@@ -16,21 +16,24 @@ node tools/preview.mjs        # → preview.html
 node tools/render-preview.mjs # → preview.png（Node 自绘 PNG，不经过浏览器）
 node tools/render-harness.mjs # → tmp/harness/{light,dark}.png（宿主真实 CSS + 无头 Chrome）
 node tools/live-check.mjs     # 对着运行中的客户端验证真实 DOM（需要调试端口）
-npm run verify                # 前六步全部（含两次 hygiene）
+npm run verify                # 依次执行卫生检查、调色、构建、预览、产物检查和冒烟
 npm run hygiene               # 只跑卫生检查
 npm run render                # 只跑渲染还原
 ```
 
-市场详情页的两张截图是 `render-harness` 的裁切，路径写在仓库根的 `screenshots.json`，
-图片签在 `assets/screenshots/`（不进 npm 包：`files` 只点名了 `assets/icon-*`）：
+### 更新展示图
 
-```sh
-node tools/render-harness.mjs
-ffmpeg -i tmp/harness/light.png -vf crop=1400:720:0:0 assets/screenshots/light.png
-ffmpeg -i tmp/harness/dark.png  -vf crop=1400:720:0:0 assets/screenshots/dark.png
-```
+在项目根目录执行 `npm run verify`，再执行 `npm run screenshots`。后者用本机 DSH 样式、当前构建产物和独立的无头 Chromium 配置生成图片。找不到浏览器时可设置 `CHROME` 指向 Chrome 或 Edge。截图脚本不读取个人会话或桌面设置。
 
-沙箱里起不了浏览器时它以退出码 2 结束并给出 `tmp/harness/*.html`，在放宽权限的环境里重跑即可。
+| 展示图 | 内容 | 尺寸 |
+|---|---|---|
+| `light.png`、`dark.png` | 同一段示例对话，比较纸纹、引用、代码和输入框 | 1280 × 800 |
+| `settings.png` | 客户端配置卡组件，左侧纯粹阅读，右侧晶透光影 | 1280 × 840 |
+| `accents.png` | 四套点缀色，色值与通过数来自生成产物 | 1280 × 820 |
+| `startup.png` | 浅深两套启动样式，动画暂停在 350 ms | 1280 × 360 |
+| `welcome.png` | 欢迎页鲸鱼印和输入框 | 1280 × 620 |
+
+图片写入 `assets/screenshots/`，展示顺序由根目录的 `screenshots.json` 指定。两者都包含在 npm 包内。交付前核对中英文 README 图片、清单中的相对路径和 `npm pack --dry-run` 输出。展示图使用示例内容，桌面端行为仍由 `live-check` 与实际操作验收。
 
 **没有打包步骤，但客户端不再是"拼字符串"出来的。** 浏览器半侧的真实代码在
 `src/client.js`，文件头有一份说明；`tools/build-client.mjs` 只做一件事：把
@@ -79,8 +82,8 @@ ffmpeg -i tmp/harness/dark.png  -vf crop=1400:720:0:0 assets/screenshots/dark.pn
 
 **数量写在文档里会烂。** 所以 `docs` 不靠人肉同步两个数字，而是各放一个标记，由脚本自己核对：
 
-<!-- check-count: 126 -->
-<!-- smoke-count: 92 -->
+<!-- check-count: 127 -->
+<!-- smoke-count: 100 -->
 
 `check.mjs` 断言 `check-count` 等于本次实际跑了多少项，`smoke.mjs` 断言 `smoke-count`；
 加一条检查却没更新标记，构建就红。
@@ -165,12 +168,9 @@ node tools/live-check.mjs --url ws://127.0.0.1:9222/devtools/page/<id>
 node tools/live-check.mjs --reading            # 只输出当前已渲染回答的字号、行高和对比度
 ```
 
-它通过 CDP 在页面里跑一次求值，核对的事：token 层是否装入、链接色、引用块底色与边线、
-输入框玻璃配方、纸纹是不是内联 SVG、暖阴影变量、入场幕布是否已回收、样式表里是否有阅读面，
-以及后加的五层——页边批注（线宽/线色，并反向断言 `::before` 是空）、状态印章（印文/尺寸）、代码块语言印与操作静止态、
-侧栏目录线、当前会话底色与短线、运行中/待回答竖条的 inset 阴影是否还在，还有欢迎页的
-鲸鱼落印。期望值从 `tokens.json` / `report.json` / 各层生成器读，几何数字由生成器导出，
-不在脚本里写死第二份。
+脚本通过 CDP 读取桌面端实际 DOM，按当前浅深模式、纸墨基底和点缀色核对背景、链接、引用块、文件差异色与暖阴影。玻璃按关闭、润泽、晶透分别验收，关闭或系统要求降低透明度时检查无模糊。纸纹开启时核对内联 PNG，关闭时核对背景图已清空。
+
+其余检查覆盖启动幕布回收、消息批注、回合版框与宽表、汉字或拉丁印章、代码块、侧栏及欢迎页鲸鱼。关闭回合版框时仍检查消息批注，跳过依赖版框的几何测量。期望值取自生成产物和各层生成器。
 
 每一项报三种状态：**通过**、**待准备数据**（页面上没有这个状态，例如空会话、失败回合、引用块）、
 **失败**（状态在、但对不上）。待准备数据只列出、不计入通过，也不算失败——这样"没测到"不会被
@@ -315,7 +315,7 @@ GitHub Actions 的离线检查通过显式参数 `node tools/check.mjs --baselin
 18. 动效全部置于 `prefers-reduced-motion` 守卫内；
 19. 入场动画不保留填充状态（幕布是唯一例外：它淡出后由 `animationend` 移除）；
 20. 菜单/对话框规则里没有 `animation`（浮层材质归宿主，主题一碰就透字）；
-21. 启动幕布只在页面加载时播一次（模块级 `bootPlayed`），且 `animationend` 与 2.6s 兜底两条回收路径都在；
+21. 启动幕布在加载完成时判断可见性，后台跳过且不补播，播放中切到后台立即收幕。前台播一次，揭幕动画结束或 2s 超时自动回收，墨晕和涟漪结束不触发回收；
 22. 幕布同时遵守主题开关、启动动画开关与 reduced-motion；
 23. 样式层可回收。
 
@@ -386,7 +386,7 @@ GitHub Actions 的离线检查通过显式参数 `node tools/check.mjs --baselin
 `node tools/smoke.mjs` 另跑运行时断言（条数见上方 `smoke-count` 标记），`check.mjs` 看不到的那类问题归它：它用 Node 的
 `vm` 加载**真实的** `lib/client.js`，配一份会像 `ThemeRuntime` 一样 `adopt()` 持久化偏好的桩，
 验证 token 层装上、adopt 之后不被撤掉、开关真的能撤层和停样式表、点「深色」写的是内置偏好、
-旧 key 迁移一次，以及卸载后 `<style>` 和层都收回。启动幕布那 9 条也在里面：节点挂上、带官方
+旧 key 迁移一次，以及卸载后 `<style>` 和层都收回。启动幕布也覆盖了后台跳过、加载时序和配色恢复等场景：节点挂上、带官方
 鲸鱼路径、`animationend` 收得掉、关掉开关不挂、减少动效不挂、重新打开当场预览、卸载时一起撤走。
 另有一条盯阅读面、一条盯纸纹、一条盯细节、一条盯系统适配：四块 CSS 和它们的变量必须真在
 同一张样式表里，而不是定义完忘了拼进去。最后一条核对自己头上的 `smoke-count` 标记。

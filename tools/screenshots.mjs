@@ -4,15 +4,18 @@
  *   - `dark.png`    (1280×800): dark warm-ink conversation with the same layout
  *   - `welcome.png` (1280×620): split-screen light/dark welcome hero with the cinnabar whale seal
  *
+ *   - accents.png, settings.png, startup.png: accent grid, plugin cards and a paused entrance frame
+ *
  * Uses the real host CSS from the installed `app.asar` and the shipped theme
  * stylesheet from `lib/client.js`, so screenshots stay faithful to what users get.
  *
  *   node tools/screenshots.mjs
  */
+import { runInNewContext } from 'node:vm'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { findBrowser, renderStyles } from './render-styles.mjs'
 import { motionVariables } from './motion.mjs'
 import { proseVariables } from './prose.mjs'
@@ -468,15 +471,15 @@ ${stageCss}
     <div class="shot-scroll" data-conversation-scroll data-conversation-session>
       <div class="shot-flow" data-slot="conversation.chat.flow">
         <div data-chat-turn="1">
-          <div data-message-bubble>把第三卷里提到茶坊和瓦舍的段落按时间理出来，再写一个按关键词检索的小函数。</div>
+          <div data-message-bubble>帮我给《东京梦华录》的读书笔记做个索引，能按正文和标签查找。</div>
         </div>
         <div data-chat-turn="1" data-chat-group-key="search">
           <details class="shot-details"><summary>已查阅 3 份笔记 · 用时 1.8s</summary></details>
         </div>
         <div data-chat-turn="1">
           <h2>茶坊与瓦舍摘录</h2>
-          <p>按时辰排列后，清晨的茶坊与夜市的瓦舍正好构成两条线索；检索前先做一层轻量的规范化，避免异体字漏掉结果。你可以把返回值直接接到 <code>notes/index.json</code>。</p>
-          <blockquote>汴京相国寺每月五次开放，万姓交易；茶坊多设在街口转角，瓦舍则聚集了百戏与说书。</blockquote>
+          <p>笔记存到 <code>notes/index.json</code>。这条可搜正文「灯火」，也可搜标签「瓦舍」。</p>
+          <blockquote>夜市的灯火亮了，茶坊里还有人在听书。</blockquote>
           <div class="shot-code-card" data-code-wrap="false">
             <div class="shot-code-banner" data-code-block-banner>
               <div class="shot-code-banner-left">
@@ -488,27 +491,22 @@ ${stageCss}
                 <button type="button">换行</button>
               </div>
             </div>
-            <pre><code><span class="shot-tok-m">// 按关键词与卷次检索读书摘录</span>
+            <pre><code><span class="shot-tok-m">// 按正文或标签检索笔记</span>
 <span class="shot-tok-k">export</span> <span class="shot-tok-k">function</span> <span class="shot-tok-f">findEntries</span><span class="shot-tok-x">(</span><span class="shot-tok-p">entries</span><span class="shot-tok-x">:</span> <span class="shot-tok-c">Entry</span><span class="shot-tok-x">[],</span> <span class="shot-tok-p">keyword</span><span class="shot-tok-x">:</span> <span class="shot-tok-c">string</span><span class="shot-tok-x">)</span> <span class="shot-tok-x">{</span>
-  <span class="shot-tok-k">const</span> <span class="shot-tok-p">q</span> <span class="shot-tok-x">=</span> <span class="shot-tok-p">keyword</span><span class="shot-tok-x">.</span><span class="shot-tok-f">trim</span><span class="shot-tok-x">().</span><span class="shot-tok-f">toLowerCase</span><span class="shot-tok-x">()</span>
-  <span class="shot-tok-k">return</span> <span class="shot-tok-p">entries</span><span class="shot-tok-x">.</span><span class="shot-tok-f">filter</span><span class="shot-tok-x">((</span><span class="shot-tok-p">item</span><span class="shot-tok-x">)</span> <span class="shot-tok-k">=&gt;</span> <span class="shot-tok-p">item</span><span class="shot-tok-x">.</span><span class="shot-tok-p">text</span><span class="shot-tok-x">.</span><span class="shot-tok-f">includes</span><span class="shot-tok-x">(</span><span class="shot-tok-p">q</span><span class="shot-tok-x">)</span> <span class="shot-tok-x">||</span> <span class="shot-tok-p">item</span><span class="shot-tok-x">.</span><span class="shot-tok-p">tags</span><span class="shot-tok-x">.</span><span class="shot-tok-f">includes</span><span class="shot-tok-x">(</span><span class="shot-tok-s">'茶坊'</span><span class="shot-tok-x">))</span>
+  <span class="shot-tok-k">const</span> <span class="shot-tok-p">q</span> <span class="shot-tok-x">=</span> <span class="shot-tok-p">keyword</span><span class="shot-tok-x">.</span><span class="shot-tok-f">trim</span><span class="shot-tok-x">()</span>
+  <span class="shot-tok-k">return</span> <span class="shot-tok-p">entries</span><span class="shot-tok-x">.</span><span class="shot-tok-f">filter</span><span class="shot-tok-x">((</span><span class="shot-tok-p">item</span><span class="shot-tok-x">)</span> <span class="shot-tok-k">=&gt;</span> <span class="shot-tok-p">item</span><span class="shot-tok-x">.</span><span class="shot-tok-p">text</span><span class="shot-tok-x">.</span><span class="shot-tok-f">includes</span><span class="shot-tok-x">(</span><span class="shot-tok-p">q</span><span class="shot-tok-x">)</span> <span class="shot-tok-x">||</span> <span class="shot-tok-p">item</span><span class="shot-tok-x">.</span><span class="shot-tok-p">tags</span><span class="shot-tok-x">.</span><span class="shot-tok-f">includes</span><span class="shot-tok-x">(</span><span class="shot-tok-p">q</span><span class="shot-tok-x">))</span>
 <span class="shot-tok-x">}</span></code></pre>
           </div>
         </div>
 
-        <div data-chat-turn="2">
-          <div data-message-bubble>顺便帮我核对一下第五卷里的坊市名称，列出有出入的条目。</div>
-        </div>
-        <div data-chat-turn="2">
-          <p>好的，我把第五卷与《梦粱录》的对应段落做了交叉比对，目前发现两处坊名在后世刻本里出现过简写：</p>
-          <p>一是东华门外旧址，二是御街西侧的酒楼聚集区，具体页码与勘误说明我已整理到表格底部，滚动即可查看完整对照。如果你希望我直接把这组勘误同步进脚注，告诉我采用哪一版底本就行。</p>
-        </div>
+        <div data-chat-turn="2"><div data-message-bubble>搜一下「瓦舍」，按卷次统计条数。</div></div>
+        <div data-chat-turn="2"><p>共 6 条，第三卷 4 条，第五卷 2 条。</p></div>
       </div>
     </div>
 
     <div class="shot-seat" data-composer-seat data-conversation-region="composer">
       <div class="shot-composer" data-composer-card>
-        <div class="shot-composer-input">继续整理第四卷，或输入 / 调用指令…</div>
+        <div class="shot-composer-input">输入消息，或按 / 选择指令…</div>
         <div class="shot-composer-row">
           <div class="shot-composer-tools">
             <span class="shot-chip">＋ 附件</span>
@@ -568,7 +566,7 @@ ${stageCss}
 </html>`
 }
 
-function welcomeSplitPage(lightFile, darkFile) {
+function splitPage(lightFile, darkFile) {
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -595,9 +593,9 @@ iframe {
 </head>
 <body>
 <div class="split">
-  <iframe src="file:///${lightFile.replace(/\\/g, '/')}"></iframe>
+  <iframe src="${pathToFileURL(lightFile).href}"></iframe>
   <div class="divider"></div>
-  <iframe src="file:///${darkFile.replace(/\\/g, '/')}"></iframe>
+  <iframe src="${pathToFileURL(darkFile).href}"></iframe>
 </div>
 </body>
 </html>`
@@ -740,7 +738,7 @@ ${quadCss}
 <div class="quad">
   <div class="quad-head">
     <div class="quad-title"><span class="quad-dot"></span><span>${entry.name} · ${subtitle}</span></div>
-    <span class="quad-meta">${hex} · 58/58 PASS</span>
+    <span class="quad-meta">${hex} · ${reportData.accents[accentId].passCount}/${reportData.accents[accentId].totalPairs} PASS</span>
   </div>
   <div class="quad-body">
     <div class="quad-side">
@@ -760,11 +758,11 @@ ${quadCss}
     <div class="quad-chat" data-conversation-scroll>
       <div class="shot-flow" data-slot="conversation.chat.flow">
         <div data-chat-turn="1">
-          <div data-message-bubble>把这段检索函数整理得更简洁些。</div>
+          <div data-message-bubble>把点缀色和底色写成 TypeScript 常量。</div>
         </div>
         <div data-chat-turn="1">
           <h2>墨韵点缀 · ${entry.name}</h2>
-          <blockquote>宣纸暖白与暖墨黑共用同一中性阶，只换强调色并重过对比度门禁。</blockquote>
+          <blockquote>按钮、链接和代码语言标记共用点缀色。</blockquote>
           <div class="shot-code-card" data-code-wrap="false">
             <div class="shot-code-banner" data-code-block-banner>
               <div class="shot-code-banner-left">
@@ -776,7 +774,7 @@ ${quadCss}
               </div>
             </div>
             <pre><code><span class="shot-tok-k">export const</span> <span class="shot-tok-p">accent</span> <span class="shot-tok-x">=</span> <span class="shot-tok-s">'${hex}'</span>
-<span class="shot-tok-k">const</span> <span class="shot-tok-p">ok</span> <span class="shot-tok-x">=</span> <span class="shot-tok-f">checkContrast</span><span class="shot-tok-x">(</span><span class="shot-tok-p">accent</span><span class="shot-tok-x">,</span> <span class="shot-tok-c">58</span><span class="shot-tok-x">)</span></code></pre>
+<span class="shot-tok-k">export const</span> <span class="shot-tok-p">surface</span> <span class="shot-tok-x">=</span> <span class="shot-tok-s">'${tokensData.tokens['--dsw-alias-bg-base'][mode]}'</span></code></pre>
           </div>
         </div>
       </div>
@@ -808,18 +806,92 @@ iframe { width: 100%; height: 100%; border: 0; display: block; }
 </head>
 <body>
 <div class="grid">
-  <iframe src="file:///${files[0].replace(/\\/g, '/')}"></iframe>
+  <iframe src="${pathToFileURL(files[0]).href}"></iframe>
   <div class="line"></div>
-  <iframe src="file:///${files[1].replace(/\\/g, '/')}"></iframe>
+  <iframe src="${pathToFileURL(files[1]).href}"></iframe>
   <div class="line"></div>
   <div class="line"></div>
   <div class="line"></div>
-  <iframe src="file:///${files[2].replace(/\\/g, '/')}"></iframe>
+  <iframe src="${pathToFileURL(files[2]).href}"></iframe>
   <div class="line"></div>
-  <iframe src="file:///${files[3].replace(/\\/g, '/')}"></iframe>
+  <iframe src="${pathToFileURL(files[3]).href}"></iframe>
 </div>
 </body>
 </html>`
+}
+
+// 用构建后的配置卡渲染示例数据。只序列化静态布局，不访问桌面 profile。
+function settingsCard(mode) {
+  const preferences = mode === 'dark'
+    ? { accent: 'indigo', glass: 'crystal', stamp: 'latin', 'per-scheme': 'true' }
+    : { accent: 'cinnabar', glass: 'false', round: 'false' }
+  let card
+  const react = {
+    useReducer: () => [0, () => {}],
+    useEffect: () => {},
+    createElement(tag, props, ...children) {
+      if (typeof tag === 'function') return tag(props)
+      const style = Object.entries(props?.style ?? {}).map(([name, value]) =>
+        name.replace(/[A-Z]/g, ch => '-' + ch.toLowerCase()) + ':' + value).join(';')
+      return '<' + tag + ' style="' + style + '">' + children.flat().join('') + '</' + tag + '>'
+    },
+  }
+  const ctx = {
+    effect: fn => fn(),
+    theme: { getTheme: () => ({ preference: mode }), overrideTokens: () => () => {} },
+    sessions: { list: { getSnapshot: () => ({ currentId: 'sample', byId: { sample: { id: 'sample', cwd: '/demo/读书与写作' } } }) } },
+    slots: {
+      inject: (_, register) => register(),
+      register(slot, component) {
+        if (slot.name === 'plugins.bundle.config') card = component({})
+      },
+    },
+  }
+  const sandbox = {
+    console,
+    localStorage: { getItem: key => preferences[key.replace(/^dsh-theme-cinnabar:/, '')] ?? null },
+    window: { __ModuleLoader__: { load: entry => entry.factory(() => react).apply(ctx) } },
+  }
+  runInNewContext(readFileSync(join(ROOT, 'lib/client.js'), 'utf8'), sandbox)
+  if (!card?.includes('工作区点缀色') || !card.includes('启动动画')) throw new Error('主题配置卡渲染不完整')
+  return card
+}
+
+function showcaseHalf(mode, kind) {
+  const accent = mode === 'light' ? 'cinnabar' : 'indigo'
+  const content = kind === 'settings' ? settingsCard(mode) : `
+    <div class="cinnabar-boot" data-run></div>
+    <div class="cinnabar-boot-mark" data-run>${fish(46)}</div>
+    <script>
+      // 定格在印章落稳、墨晕尚未散尽的同一帧。
+      for (const animation of document.getAnimations()) {
+        animation.pause()
+        animation.currentTime = 350
+      }
+    </script>`
+  return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><style>
+    ${hostSheets.join('\n')}
+    ${pageCss}
+    ${palette(mode)}
+    ${themeSheet}
+    ${accentOverrideCss(accent, mode)}
+    ${stageCss}
+    body { display: grid; place-items: center; }
+    main { width: calc(100% - 68px); }
+  </style><body ${mode === 'dark' ? 'data-ds-dark-theme' : ''}>
+    <main>${content}</main>
+  </body></html>`
+}
+
+function splitShowcase(kind) {
+  const halves = ['light', 'dark'].map(mode => {
+    const file = join(TMP_DIR, kind + '-' + mode + '.html')
+    writeFileSync(file, showcaseHalf(mode, kind))
+    return file
+  })
+  const file = join(TMP_DIR, kind + '.html')
+  writeFileSync(file, splitPage(...halves))
+  return file
 }
 
 mkdirSync(OUT_DIR, { recursive: true })
@@ -846,7 +918,7 @@ writeFileSync(lightHtml, chatPage('light'))
 writeFileSync(darkHtml, chatPage('dark'))
 writeFileSync(welcomeLightHtml, welcomeHalfPage('light'))
 writeFileSync(welcomeDarkHtml, welcomeHalfPage('dark'))
-writeFileSync(welcomeSplitHtml, welcomeSplitPage(welcomeLightHtml, welcomeDarkHtml))
+writeFileSync(welcomeSplitHtml, splitPage(welcomeLightHtml, welcomeDarkHtml))
 writeFileSync(accentsGridHtml, accentsGridPage(accentQuadFiles))
 
 const browser = findBrowser()
@@ -855,7 +927,10 @@ if (browser === undefined) {
   process.exit(2)
 }
 
+const captureDir = mkdtempSync(join(TMP_DIR, 'capture-'))
 const shots = [
+  { name: 'settings.png', html: splitShowcase('settings'), width: 1280, height: 840 },
+  { name: 'startup.png', html: splitShowcase('startup'), width: 1280, height: 360 },
   { name: 'light.png', html: lightHtml, width: 1280, height: 800 },
   { name: 'dark.png', html: darkHtml, width: 1280, height: 800 },
   { name: 'welcome.png', html: welcomeSplitHtml, width: 1280, height: 620 },
@@ -863,14 +938,16 @@ const shots = [
 ]
 
 for (const shot of shots) {
-  const pngPath = join(OUT_DIR, shot.name)
-  const fileUrl = `file:///${shot.html.replace(/\\/g, '/')}`
+  const pngPath = join(captureDir, shot.name)
+  const fileUrl = `${pathToFileURL(shot.html).href}`
   execFileSync(
     browser,
     [
       '--headless=new',
       '--disable-gpu',
       '--hide-scrollbars',
+      '--force-device-scale-factor=1',
+      '--disable-lcd-text',
       '--no-first-run',
       '--disable-extensions',
       '--disable-background-networking',
@@ -880,11 +957,14 @@ for (const shot of shots) {
       `--screenshot=${pngPath}`,
       fileUrl,
     ],
-    { stdio: 'pipe' },
+    { stdio: 'pipe', windowsHide: true },
   )
   if (!existsSync(pngPath)) {
     console.error(`浏览器没有写出 ${pngPath}`)
     process.exit(1)
   }
-  console.log(`wrote ${pngPath}`)
+  const png = readFileSync(pngPath)
+  if (png.readUInt32BE(16) !== shot.width || png.readUInt32BE(20) !== shot.height) throw new Error('截图尺寸异常 ' + shot.name)
+  copyFileSync(pngPath, join(OUT_DIR, shot.name))
+  console.log(`wrote ${join(OUT_DIR, shot.name)}`)
 }

@@ -19,22 +19,14 @@
 
 ### 启动动效
 
-**不是 token，是两层 DOM。** 首次加载时先铺一层表面色（浅色纸白 / 深色墨色），然后官方鲸鱼标记
-从一层薄雾里浮出来、停在正中，接着雾化变淡、放大，散进纸里；最后纸层揭开，主界面露出来。
-总时长约 1.5s（鲸鱼 1.08s + 揭幕 0.42s），两层都固定居中，不读任何 DSH 的哈希类名，也不改宿主元素。
+页面加载完成时若仍在后台则静默跳过，回到前台不补播。前台启动时，先铺上当前纸墨基底，再让 78px 方印和纸色鲸鱼在中央落定。双层墨晕和涟漪向外扩散，印下展开 36px 短线。约 700ms 后开始揭幕，整个过程约 1.05s。
 
-两个实现上的决定：
-
-- **鲸鱼在纸掀开之前就散尽。** 否则红色模糊会压在半透明的正文上，看起来像一块擦不掉的污渍；
-  现在的顺序是「鲸鱼散进纸里 → 纸再掀开」，交接处正好是空白纸面。
-- **标记是独立的一层。** 挂在遮罩里面的话，它的淡出会被遮罩的淡出再乘一次，两次变暗看起来
-  就不像墨在散，而像 logo 被谁关掉了。
+印章和鲸鱼独立于幕布，避免重复淡出。墨晕与涟漪的结束事件也会落到幕布上，只有揭幕动画结束时才正常回收两层。
 
 **鲸鱼路径来自官方品牌图形**（`tools/whale.mjs`，取自 DSH 自己的 `welcome-brand.svg` 里的
 `FishLogo`，和侧栏那个标记是同一条路径），所以形状与客户端里的一致，不是手绘的近似图形。
 注意这是 DeepSeek 的商标图形：这里只用于在 DeepSeek Harness 客户端里显示它自己的 logo；
-如果把主题改用在自己的产品上或单独分发，请换成自己的标记。颜色走 `--dsw-alias-state-business-primary`，
-所以浅色是朱砂、深色是浅朱砂，和主题一致（想用品牌蓝，改这一个变量即可）。
+如果把主题改用在自己的产品上或单独分发，请换成自己的标记。印底、墨晕和短线使用当前生效的点缀色，鲸鱼使用幕布底色。
 
 它**只在页面加载时播一次**：模块里的 `bootPlayed` 兜住，切深浅、开合开关、设置行重渲染都不会
 重播；只有设置里把「启动动画」重新打开时会当场预览一次。系统设了「减少动效」就不挂载这两个节点。
@@ -196,7 +188,7 @@ span（标题文字）           > span:first-child
 | 选区色 | `::selection` 用朱砂暖调，替换浏览器默认蓝 | 无 |
 | 焦点环 | `:focus-visible` 朱砂描边 + 28% 透明度光晕 | 无 |
 | 消息上浮 | `[data-chat-turn]` 6px 上移淡入，220ms | 靠 DSH 属性，属性没了只是不播 |
-| 进入动画 | 表面色遮罩 → 官方鲸鱼标记浮出 → 雾化散开 → 揭幕，1500ms，`pointer-events: none` | `animationend` 或 2.6s 兜底计时器移除；`prefers-reduced-motion` 时根本不挂载 |
+| 进入动画 | 表面色遮罩 → 官方鲸鱼标记浮出 → 雾化散开 → 揭幕，1500ms，`pointer-events: none` | `animationend` 或 2s 兜底计时器移除；`prefers-reduced-motion` 时根本不挂载 |
 | 面板弹出 | **不播**——菜单/对话框交给 DSH 自己的 40ms enter；主题层一碰它们，浮层的毛玻璃就没了（见约束 6） | — |
 | 光标色 | `caret-color` 跟随强调色 | 无 |
 
@@ -231,7 +223,7 @@ span（标题文字）           > span:first-child
    所以主题层干脆不碰浮层。`check.mjs` 有两条盯着：入场动画不许保留填充状态、菜单/对话框
    规则里不许出现 `animation`。
 7. **入场遮罩必须自己收。** 它盖住的是已经画好的界面，一旦没被收掉就是整页不可见。所以 JS
-   同时挂 `animationend` 和 2.6s 兜底计时器（后台标签页会把动画节流到不触发事件），卸载时也收。
+   同时挂 `animationend` 和 2s 兜底计时器（后台标签页会把动画节流到不触发事件），卸载时也收。
    `check.mjs` 与 `smoke.mjs` 各有一条盯着这件事。
 
 
@@ -551,14 +543,14 @@ DSH 的 Markdown 样式给勾选框 `accent-color: var(--dsw-alias-label-seconda
   - 对 `[data-diff-hunk-header]`、`[data-changed-files]`、`[data-plan-card]`、`[data-subagent-panel]`、`[data-team-task-details]` 做克制的纸墨底色、边线与页边细线对齐（均附 `forced-colors: active` 退路，不改尺寸、边距与阴影）。
 - **文件 Diff 调色（`tools/palette.mjs`）**：将 `--dsw-alias-file-diff-added-{bg,gutter,marker}` 与 `--dsw-alias-file-diff-deleted-{bg,gutter,marker}` 6 个 token 纳入暖纸/暖墨重解（修复深色原生行号槽 `#132016` 低于纸面 `#23201c` 形成的冷暗凹陷，以及浅色薄荷绿底与宣纸冲突），并补齐 4 组对比度门禁（增删行正文 ≥ 7.0:1，增删行号 ≥ 4.5:1）。
 - **集成终端审计（`dsh-client-ui-sidebar-terminal`）**：经检查 `client.terminal.js` 的 `TerminalTheme.update(background, foreground)`，终端画布会自动继承 `--dsw-alias-bg-base` 与 `--dsw-alias-label-primary`；但宿主未向 CSS 暴露 16 色 xterm ANSI 槽位，本主题不侵入式 monkey-patch xterm。
-- **插件专属配置页、双语与快捷键（`src/client.js`）**：注册 `plugins.bundle.config` 槽位（与通用设置页共享同一 store）；接入 `ctx.locale` 实时切换中英文文案；提供 3 套场景预设（文房标准 / 纯粹阅读 / 晶透光影）与可选的浅深独立配色记忆；全部可选层（点缀色 / 纸墨基底 / 纸纹 / 版框 / 液态玻璃）通过 `body` 上的 `data-cinnabar-*` 属性切换，单张 `<style>` 挂载后永不重写，且切换均接入 View Transition；可选注入 `ctx.shortcuts` 注册 4 条无默认热键冲突的命令；并为全部 `999px` 胶囊与圆点补齐 `cornerShape: "round"` 以适配超椭圆圆角。
+- **插件专属配置页、三语与快捷键（`src/client.js`）**：注册 `plugins.bundle.config` 槽位（与通用设置页共享同一 store）；接入 `ctx.locale` 实时切换中文、英文和日文文案；提供 3 套场景预设（文房标准 / 纯粹阅读 / 晶透光影）与可选的浅深独立配色记忆；全部可选层（点缀色 / 纸墨基底 / 纸纹 / 版框 / 液态玻璃）通过 `body` 上的 `data-cinnabar-*` 属性切换，单张 `<style>` 挂载后永不重写，配色变化可交叉淡入，场景预设和装饰层即时切换；可选注入 `ctx.shortcuts` 注册 4 条无默认热键冲突的命令；并为全部 `999px` 胶囊与圆点补齐 `cornerShape: "round"` 以适配超椭圆圆角。
 - **纸墨基底正交轴（`tools/palette.mjs` / `tools/build-client.mjs`）**：独立于 4 套点缀色的第二维基底选择——浅色提供「宣纸 `#faf7f2`（默认）」「素笺 `#fdfcf9`（低彩度高洁暖白，Δ39）」，深色提供「暖墨 `#23201c`（默认）」「玄墨 `#181614`（更深低发光暗墨，Δ57，层级间隔 0.030–0.032 L ≥ 0.025）」。客户端按增量 overlay 合并（不复制 PNG 纸纹瓷砖），全量 **4 × 2 × 2 = 16** 组组合通过 WCAG 2.1、阅读面、动效、高对比与暗阶间隔门禁。
 - **Workspace 感知点缀色（`src/client.js`）**：订阅 `ctx.sessions.list` 与可选的 `ctx.inject(["workspaces"])`，识别主视图当前会话（子代理自动回溯父会话）所属工作区；支持为工作区单独绑定点缀色（持久化至 `dsh-theme-cinnabar:workspace-accents`），切换会话时自动通过 View Transition 过渡，未绑定则跟随全局点缀色。宿主无 `workspaces` 服务时自动按 `session.cwd` 兜底，无活跃会话时静默隐藏该设置行。
 - **国际化深化与无障碍预览（`locale/ja.json` / `tools/stamp.mjs` / `tools/preview.mjs`）**：
   - 支持 **中 / 英 / 日**（`zh` / `en` / `ja`）三语词典与包元数据，门禁强制断言三语键集合完全一致；
   - 状态印章新增可选「缩印（`ERR` / `CUT`）」（`data-cinnabar-stamp="latin"`，`dsh-theme-cinnabar:stamp`），默认保持汉字印（`误` / `断`）；
   - 在线预览 `preview.html` 新增右上角中/英一键切换，以及工作台无障碍模拟栏（SVG 滤镜红/绿/蓝黄色觉障碍模拟、基于 `report.access` 的高对比模拟与印章切换）。
-- **自定义点缀色与配方导入/导出（`src/client.js`）**：高级折叠区默认收起，内含：
+- **自定义点缀色与配方导入/导出（`src/client.js`）**：设置卡已移除高级折叠区。在线调色工坊保留自由调色与 JSON 导出，客户端保留以下兼容逻辑。
   - 精简零依赖 OKLCH 求解器 `solveCustomAccent()`：支持任意色相 `0°–355°`（步进 `5°`），按当前纸墨基底自动二分求解浅/深强调色、选区与高对比链接（全部 36 个采样角度 `0°..350°` 实测 `72/72` 均过 `4.5:1` / `7.0:1` 下限），并在切回预设或卸载时清除全部 6 个内联自定义变量；
   - 配方导出/导入（JSON）：包含点缀色、自定义色相、纸墨基底、装饰层、印章语境、浅深独立与工作区绑定；非法 JSON 安全拒绝且不污染当前状态。
 

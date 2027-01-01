@@ -106,7 +106,7 @@ const accentVariablesCss = accentVariableBlocks.join('\n\n')
 const stripAccentVars = (css) =>
   css
     .split('\n')
-    .filter((line) => !/^\s*--cinnabar-(?:quote-rule|access-link):/.test(line))
+    .filter((line) => !/^\s*--cinnabar-(?:prose-quote-rule|access-link):/.test(line))
     .join('\n')
 
 const basePaperVars = paperVariables(derivePaper(tokens))
@@ -154,7 +154,7 @@ for (const scheme of ['light', 'dark']) {
     if (decls.length > 0) {
       const sel = scheme === 'dark'
         ? `body[data-ds-dark-theme][data-cinnabar-surface-dark="${id}"]`
-        : `body[data-cinnabar-surface-light="${id}"]`
+        : `body:not([data-ds-dark-theme])[data-cinnabar-surface-light="${id}"]`
       surfaceVariableBlocks.push(`${sel} {\n${decls}\n}`)
     }
   }

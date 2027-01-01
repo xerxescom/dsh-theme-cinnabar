@@ -74,16 +74,7 @@ jobs:
       - name: 打包清单
         run: |
           set -euo pipefail
-          npm pack --dry-run > pack.log 2>&1
-          cat pack.log
-          for expected in lib/client.js lib/index.js locale/en.json locale/zh.json README.en.md screenshots.json assets/screenshots/light.png assets/screenshots/dark.png assets/screenshots/accents.png preview.png cordis.patch.yml; do
-            grep -q " $expected$" pack.log || { echo "::error::发布包里缺少 $expected"; exit 1; }
-          done
-          if grep -q ' tmp/' pack.log; then
-            echo "::error::发布包里混进了 tmp/"
-            exit 1
-          fi
-          rm -f pack.log
+          npm pack --dry-run --ignore-scripts --json | node tools/release-check.mjs --allow-unreleased
 
       - name: 门禁不写工作区
         run: |

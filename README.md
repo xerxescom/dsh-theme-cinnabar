@@ -2,7 +2,9 @@
 
 **中文** | [English](README.en.md)
 
-**宣纸暖白与墨黑朱砂**——为 DeepSeek Harness 打造的阅读优先主题。内置 **朱砂 / 靛青 / 竹青 / 松烟** 四套墨韵点缀色 + **OKLCH 任意自定义色相**、正交 **宣纸 / 素笺 / 暖墨 / 玄墨** 四种纸墨基底（**16/16** 正交矩阵 & **82/82** 配对全过 WCAG + APCA 双轨审计）、多表面双色液态玻璃（**关闭 / 润泽 / 晶透**）、构建期烘焙无缝 PNG 纸纹、DSH 0.4 全工作台深度适配、**中 / 英 / 日** 三语与 JSON 配方导入/导出。
+为 DeepSeek Harness 设计的纸墨主题。浅色用宣纸或素笺，深色用暖墨或玄墨。你可以给不同工作区选不同的点缀色，也可以让浅色和深色各自记住喜欢的配色与玻璃效果。
+
+[0.20.0 变更记录](CHANGELOG.md#0200) · 升级后请重启桌面客户端。
 
 [在线调色工坊（Theme Playground & 交互预览）](https://xerxescom.github.io/dsh-theme-cinnabar/) · [快速安装](#快速安装) · [它做了什么](#它做了什么) · [文档](#文档)
 
@@ -10,11 +12,28 @@
 | :---: | :---: |
 | ![浅色 · 宣纸对话界面](assets/screenshots/light.png) | ![深色 · 暖墨对话界面](assets/screenshots/dark.png) |
 
-![欢迎页朱砂落印 · 浅色 / 深色](assets/screenshots/welcome.png)
+### 同一张设置卡，两种用法
 
-![四套墨韵点缀色对比 · 朱砂 / 靛青 / 竹青 / 松烟](assets/screenshots/accents.png)
+左侧用「纯粹阅读」，保留纸纹，关闭玻璃和回合版框。右侧用「晶透光影」，配上深色靛青。两边都可以点「工作区点缀色」为当前项目单独选色。
 
-<sub><i>以上展示图由 <code>node tools/screenshots.mjs</code> 基于已安装的宿主样式表与本主题真实产物渲染。想亲自体验四套点缀色、装饰层开关、浅深切换、原生对比并重播 1.5s 鲸鱼落印启动动画，请打开 <a href="https://xerxescom.github.io/dsh-theme-cinnabar/">在线预览页</a>（或本地打开 <code>preview.html</code>）。</i></sub>
+![浅色朱砂与深色靛青的设置卡，按钮靠右排列](assets/screenshots/settings.png)
+
+### 启动时的鲸鱼落印
+
+印底和墨晕跟随点缀色，鲸鱼沿用纸墨底色。图中定格在第 350 毫秒。要重播动画，关闭再打开「启动动画」即可。
+
+![鲸鱼落印与淡墨涟漪，左为宣纸朱砂，右为暖墨靛青](assets/screenshots/startup.png)
+
+<details>
+<summary>查看四套点缀色和浅深欢迎页</summary>
+
+![朱砂、靛青、竹青和松烟的链接、代码标记与侧栏状态](assets/screenshots/accents.png)
+
+![欢迎页的浅色与深色鲸鱼印章](assets/screenshots/welcome.png)
+
+</details>
+
+展示图由 [截图脚本](tools/screenshots.mjs) 用 DSH 桌面样式、当前主题和示例内容渲染。设置卡取自客户端组件。实际界面会随宿主版本、字体和缩放变化。
 
 ## 快速安装
 
@@ -54,19 +73,19 @@ npm run live                  # 对着运行中的桌面端核对真实 DOM（�
 
 | 层 | 一句话 | 细节 |
 |---|---|---|
-| 配色与基底 | 189 个 token + 8 个非颜色声明，4 套点缀色 × 2 浅（宣纸 / 素笺）× 2 深（暖墨 / 玄墨）= **16/16 正交矩阵全过**，82/82 配对 + APCA-W3 `0.0.98G-4g` 双轨审计 | [design](docs/design.md#它做了什么) |
-| 启动动效 | 铺纸 → 官方鲸鱼标记浮出 → 雾化 → 揭幕，约 1.5s，可关，`reduced-motion` 下不播 | [design](docs/design.md#启动动效) |
+| 配色与基底 | 189 个 token + 8 个非颜色声明，4 套点缀色 × 2 浅（宣纸 / 素笺）× 2 深（暖墨 / 玄墨）= **16/16 正交矩阵全过**，每套点缀色通过 82 组对比度检查，另列 APCA-W3 `0.0.98G-4g` 测量值 | [design](docs/design.md#它做了什么) |
+| 启动动效 | 窗口加载完成并可见后，鲸鱼印章与双层墨晕沿用当前点缀色，幕布沿用当前纸墨基底。约 1.05s，后台静默跳过且不补播，按键或点击可跳过，可关闭，`reduced-motion` 下不播 | [design](docs/design.md#启动动效) |
 | 运行中竖条 | 侧栏正在跑的会话行首一条 2px 朱砂竖条，随状态呼吸；等你回答的会话行尾一条 4px 实心竖条 | [design](docs/design.md#运行中与等你回答) |
 | 侧栏目录 | 会话行之间一条渐隐细线，当前会话用独立暖底和 24px 朱砂短线标记 | [design](docs/design.md#侧栏目录) |
 | 欢迎页落印 | 空会话的鲸鱼变成 56px 实心朱砂印（鲸鱼镂空成纸色），标题换衬线并压一道 48px 朱砂短线 | [design](docs/design.md#欢迎页落印) |
 | 消息身份 | 用户消息改成页边批注：撤掉气泡，左侧一条朱砂线，正文回到整栏（不写「你」这类署名） | [design](docs/design.md#消息身份页边批注) |
-| 回合版框 | 每轮问答合成一页，12px 圆角、左侧墨色书脊；非子树 `MutationObserver` 维护收尾，60 轮流式 `RecalcStyle` 提速 **37.8×**（`+582ms → +15.4ms`） | [design](docs/design.md#回合版框) |
+| 回合版框 | 每轮问答合成一页，12px 圆角、左侧墨色书脊；非子树 `MutationObserver` 维护收尾，60 轮流式基准中，额外样式重算时间从约 582 ms 降至 15.4 ms | [design](docs/design.md#回合版框) |
 | 状态印章 | 失败盖「误」、被截断盖「断」，支持切换缩印「`ERR` / `CUT`」（24px 方印挂在行左缘） | [design](docs/design.md#状态印章) |
 | 代码块语言印 | 头条的语言名变实心朱砂小印，头条改发丝线；复制/换行悬停或聚焦才出现 | [design](docs/design.md#代码块语言印) |
-| 动效与质感 | 全部开关均走 View Transition 交叉淡入与属性切换（单张 `<style>` 永不重写），选区色、焦点环、消息上浮 | [design](docs/design.md#动效与质感) |
-| 液态玻璃 | 润泽 / 晶透双档 × 深浅双色，覆盖输入框、审批/提问/计划评审卡、底部叠栏、会话面板、设置弹窗与浮动窗口；不碰菜单（宿主雾面更准）；输入框页脚另垫整宽纸底 | [design](docs/design.md#液态玻璃双色) |
+| 动效与质感 | 配色切换支持交叉淡入。场景预设、纸纹、版框和玻璃直接切换，无需等待整页动画 | [design](docs/design.md#动效与质感) |
+| 液态玻璃 | 润泽 / 晶透双档 × 深浅双色，覆盖输入框、审批/提问/计划评审卡、底部叠栏、会话面板、设置弹窗与浮动窗口；不碰菜单（宿主雾面更准）；输入框页脚另垫整宽纸底 | [design](docs/design.md#液态玻璃双色--双档) |
 | DSH 0.4 全工作台 | 直连 `ctx.uiSession.sessionStatus`、`ctx.locale`（`zh/en/ja`）、`plugins.bundle.config`、`ctx.shortcuts`（4 条命令）、6 个文件 Diff token、计划卡/子代理/团队任务细节与 Dockkit 书签线 | [design](docs/design.md#dsh-04-工作台工具行与多语言) |
-| 场景与自定义 | 3 套场景预设、浅深独立配色、Workspace 感知点缀色、客户端 OKLCH 自定义色相（36 色相 × 浅深 72/72 达标）与 JSON 配方导入/导出 | [compatibility](docs/compatibility.md) |
+| 场景与预设 | 3 套场景预设、浅深独立配色与 Workspace 感知点缀色（OKLCH 自由调色求解与 `v: 1` 配方 JSON 导出见在线调色工坊） | [compatibility](docs/compatibility.md) |
 | 阅读面排版 | 标题短线、引用纸色、表格账本、短分隔线、链接下划线，作用域 `[data-chat-turn]` | [design](docs/design.md#阅读面排版) |
 | 纸纹与暖阴影 | 构建期烘焙双八度无缝 PNG 纸纹瓷砖（取代 SVG `feTurbulence`），三档投影从黑换成暖墨 | [design](docs/design.md#纸纹与暖阴影) |
 | 滚动条与细节 | 拇指悬停变朱砂、任务勾选框用强调色、`kbd` 有键帽；不重述滚动条几何 | [design](docs/design.md#滚动条与细节) |
