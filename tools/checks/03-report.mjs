@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { parseColor, toOklch } from '../color.mjs'
+import { apcaContrast, parseColor, toOklch } from '../color.mjs'
 import { ACCENTS, JSON_TREE_HOVER, JSON_TREE_ROLES, SEMANTIC_HUES, SHIKI_ROLES, gate, generate, hueDistance } from '../palette.mjs'
 import { check, data, pkg, tokens, report, baseline, baselineMode, clientSource } from './context.mjs'
 
@@ -160,4 +160,29 @@ check(
   hueCollisions.length === 0
     ? `${Object.values(ACCENTS).filter((p) => p.minChroma >= 0.05).length} chromatic accents × ${syntaxRoleSpecs.length} syntax roles ≥ 20°`
     : hueCollisions.slice(0, 6).join(', '),
+)
+
+// APCA-W3 (0.0.98G-4g) observational contrast audit: verify our formula
+// against reference pairs and ensure report.json records `apcaLc` everywhere.
+const apcaRefs = [
+  ['#000000', '#ffffff', 106.04],
+  ['#ffffff', '#000000', -107.88],
+  ['#888888', '#ffffff', 63.06],
+  ['#888888', '#000000', -38.62],
+]
+const apcaRefErrors = apcaRefs
+  .map(([fg, bg, expected]) => ({ fg, bg, expected, got: apcaContrast(parseColor(fg), parseColor(bg)) }))
+  .filter((row) => Math.abs(row.got - row.expected) > 0.15)
+const missingApca = [
+  ...(report.pairs ?? []).filter((row) => !Number.isFinite(row.apcaLc)),
+  ...(report.shiki ?? []).filter((row) => !Number.isFinite(row.apcaLc)),
+]
+check(
+  'APCA-W3 perceptual contrast audit is valid',
+  apcaRefErrors.length === 0 && missingApca.length === 0 && report.apca?.version === '0.0.98G-4g',
+  apcaRefErrors.length > 0
+    ? `ref mismatch: ${apcaRefErrors.map((r) => `${r.fg}@${r.bg}=${r.got}≠${r.expected}`).join(', ')}`
+    : missingApca.length > 0
+      ? `${missingApca.length} report row(s) missing apcaLc — run node tools/palette.mjs`
+      : `0.0.98G-4g · ${report.pairs.length} pairs + ${report.shiki.length} shiki`,
 )

@@ -21,8 +21,8 @@
 
 | 维度 | 现状 |
 |---|---|
-| 配色与门禁 | 183 个 token + 8 个非颜色声明，4 套点缀色（朱砂 / 靛青 / 竹青 / 松烟），74/74 组配对 PASS（含色相排斥与菜单分组标题） |
-| 离线校验 | 门禁 114/114、运行时冒烟 73/73、宿主契约 17/17、完整回归 144 例（浅深 × 680/1280px × 媒体条件 × DPR/缩放） |
+| 配色与门禁 | 183 个 token + 8 个非颜色声明，4 套点缀色（朱砂 / 靛青 / 竹青 / 松烟），74/74 组配对 PASS（含色相排斥与菜单分组标题）+ APCA-W3 `0.0.98G-4g` 双轨审计 |
+| 离线校验 | 门禁 115/115、运行时冒烟 73/73、宿主契约 17/17、核心回归 4/4（含像素差分）、点缀色/玻璃回归 12/12 |
 | 真机验收 | DSH `0.4.0-rc.2` 深色（DPR 1.75）`live-check` 12/12 通过，`--reading` 正文 14px/24px 对比度 14.55:1；详见 [docs/limitations.md](limitations.md#已验证宿主版本) |
 | 上游巡检 | `.github/workflows/host-drift.yml` 每日读取 Windows x64 更新源与 npm `latest/next/alpha` 频道 |
 | 历史遗留观测项 | 含嵌套元素的专用阅读验收会话（`live-check --reading`）与 Windows 高对比/实机缩放复核仍保留为真机验收常备项 |
@@ -131,7 +131,11 @@
   3. **快捷键接入**：调研 DSH 0.4 `ctx.shortcuts`（`dsh-client-shortcuts`）公开注册签名，以可选 `ctx.inject(['shortcuts'], ...)` 接入常用快捷动作（如循环点缀色、循环液态玻璃、开关回合版框）；服务不可用时静默跳过，卸载时精准反注册。
 - **验收标准**：`smoke.mjs` 全覆盖预设、浅深独立存储、快捷键注册与反注册及中英文文案。
 
-### [ ] P1-4 · 长会话渲染性能基准（`tools/bench-perf.mjs`）+ 像素级回归扩充
+### [x] P1-4 · 长会话渲染性能基准（`tools/bench-perf.mjs`）+ 像素级回归扩充
+- **完成记录（2027-01-01）**：
+  - `tools/png.mjs` 新增零依赖 `decodePng` 与 `diffPng`（朱砂红差分热力图）；
+  - `tools/regression.mjs` 新增 `--accents`（12/12 通过：4 点缀色 × 浅深 + 关闭/晶透 × 浅深）与 `--compare` 像素差分（`--core --compare` 4/4，diff 0.00%）；
+  - 新增 `npm run bench`（`tools/bench-perf.mjs`），60 轮深色实测发现重要优化点：滚屏帧耗时 `stock 16.67ms` vs `cinnabar 16.65ms` 基本持平、属性切换 `7.6–8.7ms`，但流式追加 60 帧的 `RecalcStyleDuration` 为 `stock +2.97ms` vs `cinnabar +581.96ms`（~9.7ms/帧，高度怀疑来自 `round.mjs` 的 `:has()`/`:nth-last-child(1 of ...)` 复杂选择器），后续可单列选择器性能优化专项。
 - **价值**：让“流畅不掉帧”和“像素变化可量化”成为工程硬指标。
 - **涉及文件**：新增 `tools/bench-perf.mjs`、扩展 [tools/regression.mjs](../tools/regression.mjs)、[package.json](../package.json)、[docs/development.md](development.md)。
 - **详细设计**：
@@ -139,7 +143,8 @@
   2. `regression.mjs` 扩充：除基础浅/深矩阵外，新增 `--accents`（覆盖 4 点缀色 × 3 玻璃档 × 设置弹窗/接管卡片/悬浮窗样本）选项；在 `--compare` 报告中结合 [tools/png.mjs](../tools/png.mjs) 生成像素差分高亮图与变更像素占比。
 - **验收标准**：`npm run bench` 与 `npm run regression -- --core`、`--accents` 稳定运行并产出可检视报告。
 
-### [ ] P1-5 · APCA（WCAG 3 感知对比度）双轨审计
+### [x] P1-5 · APCA（WCAG 3 感知对比度）双轨审计
+- **完成记录（2027-01-01）**：已在 `tools/color.mjs` 实现 APCA-W3 `0.0.98G-4g` 纯函数 `apcaContrast`，同步写入 `report.json`（74 配对 + 18 Shiki + 12 阅读面着色行）并展示于 `preview.html`；`tools/checks/03-report.mjs` 校验 4 组官方参考色对精度（115/115 通过）。首批观测发现：最弱文本 APCA 为浅色浮卡辅助 `Lc -43.62`（WCAG 4.97:1）、深色链接/业务色 `Lc -45.62`（WCAG 5.70:1），为后续深色强调色微调提供量化依据。
 - **价值**：弥补 WCAG 2.1 在深色模式与暖红/暗墨灰上与人眼感知不一致的短板。
 - **涉及文件**：[tools/color.mjs](../tools/color.mjs)、[tools/palette.mjs](../tools/palette.mjs)、[tools/report.json](../tools/report.json)、[tools/preview.mjs](../tools/preview.mjs)。
 - **详细设计**：

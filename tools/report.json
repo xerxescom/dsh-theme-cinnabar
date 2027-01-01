@@ -167,6 +167,7 @@
 				"fg": "--dsw-alias-label-primary",
 				"on": "quoteBg",
 				"ratio": 15.941413374698843,
+				"apcaLc": 93.93,
 				"floor": 7,
 				"why": "引用块"
 			},
@@ -175,6 +176,7 @@
 				"fg": "--dsw-alias-label-secondary",
 				"on": "quoteBg",
 				"ratio": 4.910460574550185,
+				"apcaLc": 67.69,
 				"floor": 4.5,
 				"why": "引用块"
 			},
@@ -183,6 +185,7 @@
 				"fg": "--dsw-alias-link",
 				"on": "quoteBg",
 				"ratio": 5.1811602181479115,
+				"apcaLc": 66.81,
 				"floor": 4.5,
 				"why": "引用块"
 			},
@@ -191,6 +194,7 @@
 				"fg": "--dsw-alias-label-primary",
 				"on": "zebra",
 				"ratio": 16.758934324111753,
+				"apcaLc": 97.2,
 				"floor": 7,
 				"why": "表格斑马行"
 			},
@@ -199,6 +203,7 @@
 				"fg": "--dsw-alias-label-secondary",
 				"on": "zebra",
 				"ratio": 5.16228293788795,
+				"apcaLc": 70.96,
 				"floor": 4.5,
 				"why": "表格斑马行"
 			},
@@ -207,6 +212,7 @@
 				"fg": "--dsw-alias-label-primary",
 				"on": "zebraHover",
 				"ratio": 16.169136384852877,
+				"apcaLc": 94.85,
 				"floor": 7,
 				"why": "表格悬停行"
 			},
@@ -215,6 +221,7 @@
 				"fg": "--dsw-alias-label-primary",
 				"on": "quoteBg",
 				"ratio": 16.392188683868326,
+				"apcaLc": -102.77,
 				"floor": 7,
 				"why": "引用块"
 			},
@@ -223,6 +230,7 @@
 				"fg": "--dsw-alias-label-secondary",
 				"on": "quoteBg",
 				"ratio": 11.70634867830122,
+				"apcaLc": -79.61,
 				"floor": 4.5,
 				"why": "引用块"
 			},
@@ -231,6 +239,7 @@
 				"fg": "--dsw-alias-link",
 				"on": "quoteBg",
 				"ratio": 6.03484968738222,
+				"apcaLc": -46.32,
 				"floor": 4.5,
 				"why": "引用块"
 			},
@@ -239,6 +248,7 @@
 				"fg": "--dsw-alias-label-primary",
 				"on": "zebra",
 				"ratio": 13.436888018739042,
+				"apcaLc": -100.14,
 				"floor": 7,
 				"why": "表格斑马行"
 			},
@@ -247,6 +257,7 @@
 				"fg": "--dsw-alias-label-secondary",
 				"on": "zebra",
 				"ratio": 9.595844663101294,
+				"apcaLc": -76.98,
 				"floor": 4.5,
 				"why": "表格斑马行"
 			},
@@ -255,11 +266,119 @@
 				"fg": "--dsw-alias-label-primary",
 				"on": "zebraHover",
 				"ratio": 12.342434576354467,
+				"apcaLc": -98.8,
 				"floor": 7,
 				"why": "表格悬停行"
 			}
 		],
 		"failures": []
+	},
+	"apca": {
+		"version": "0.0.98G-4g",
+		"weakestBody": [
+			{
+				"mode": "light",
+				"why": "文档选区",
+				"fg": "--dsw-alias-label-primary",
+				"bg": "--dsw-alias-bg-document-selection",
+				"apcaLc": 74.78,
+				"ratio": 11.524455965091153
+			},
+			{
+				"mode": "dark",
+				"why": "文档选区",
+				"fg": "--dsw-alias-label-primary",
+				"bg": "--dsw-alias-bg-document-selection",
+				"apcaLc": -91.49,
+				"ratio": 8.676980137583847
+			},
+			{
+				"mode": "dark",
+				"why": "侧栏选中项",
+				"fg": "--dsw-alias-label-primary",
+				"bg": "--dsw-specific-sidebar-nav-item-active",
+				"apcaLc": -92.08,
+				"ratio": 8.833370857426369
+			}
+		],
+		"weakestText": [
+			{
+				"mode": "light",
+				"why": "浮卡辅助",
+				"fg": "--dsw-alias-hovercard-label-tertiary",
+				"bg": "--dsw-alias-hovercard-bg",
+				"apcaLc": -43.62,
+				"ratio": 4.974025442369246
+			},
+			{
+				"mode": "dark",
+				"why": "链接",
+				"fg": "--dsw-alias-link",
+				"bg": "--dsw-alias-bg-base",
+				"apcaLc": -45.62,
+				"ratio": 5.696329719598586
+			},
+			{
+				"mode": "dark",
+				"why": "业务色（链接/按钮）",
+				"fg": "--dsw-alias-state-business-primary",
+				"bg": "--dsw-alias-bg-base",
+				"apcaLc": -45.62,
+				"ratio": 5.696329719598586
+			}
+		],
+		"weakestDark": [
+			{
+				"mode": "dark",
+				"why": "禁用输入框文字",
+				"fg": "--dsw-alias-label-caption",
+				"bg": "--dsw-specific-input-major",
+				"apcaLc": -29.98,
+				"ratio": 3.2062843144327213
+			},
+			{
+				"mode": "dark",
+				"why": "禁用控件文字",
+				"fg": "--dsw-alias-label-caption",
+				"bg": "--dsw-alias-bg-layer-1",
+				"apcaLc": -32.05,
+				"ratio": 3.594870684739668
+			},
+			{
+				"mode": "dark",
+				"why": "说明文字",
+				"fg": "--dsw-alias-label-caption",
+				"bg": "--dsw-alias-bg-base",
+				"apcaLc": -34.85,
+				"ratio": 4.378550283571807
+			}
+		],
+		"weakestShiki": [
+			{
+				"mode": "dark",
+				"why": "--shiki-token-constant",
+				"fg": "--shiki-token-constant",
+				"bg": "--dsw-alias-markdown-code-block",
+				"apcaLc": -49.94,
+				"ratio": 5.918529587676895
+			},
+			{
+				"mode": "dark",
+				"why": "--shiki-token-function",
+				"fg": "--shiki-token-function",
+				"bg": "--dsw-alias-markdown-code-block",
+				"apcaLc": -51.5,
+				"ratio": 6.149075043937582
+			},
+			{
+				"mode": "dark",
+				"why": "--shiki-token-comment",
+				"fg": "--shiki-token-comment",
+				"bg": "--dsw-alias-markdown-code-block",
+				"apcaLc": -57.93,
+				"ratio": 7.0448403338565475
+			}
+		]
 	},
 	"pairs": [
 		{
@@ -269,6 +388,7 @@
 			"why": "正文",
 			"mode": "light",
 			"ratio": 17.668181592035783,
+			"apcaLc": 100.75,
 			"status": "PASS"
 		},
 		{
@@ -278,6 +398,7 @@
 			"why": "正文",
 			"mode": "dark",
 			"ratio": 15.472682238369195,
+			"apcaLc": -102.07,
 			"status": "PASS"
 		},
 		{
@@ -287,6 +408,7 @@
 			"why": "次要文字",
 			"mode": "light",
 			"ratio": 5.442359914547039,
+			"apcaLc": 74.51,
 			"status": "PASS"
 		},
 		{
@@ -296,6 +418,7 @@
 			"why": "次要文字",
 			"mode": "dark",
 			"ratio": 11.049690603498117,
+			"apcaLc": -78.92,
 			"status": "PASS"
 		},
 		{
@@ -305,6 +428,7 @@
 			"why": "辅助文字",
 			"mode": "light",
 			"ratio": 5.424485142130122,
+			"apcaLc": 74.42,
 			"status": "PASS"
 		},
 		{
@@ -314,6 +438,7 @@
 			"why": "辅助文字",
 			"mode": "dark",
 			"ratio": 7.587998706514316,
+			"apcaLc": -58.08,
 			"status": "PASS"
 		},
 		{
@@ -324,6 +449,7 @@
 			"inherited": true,
 			"mode": "light",
 			"ratio": 3.200213031498476,
+			"apcaLc": 57.12,
 			"status": "PASS"
 		},
 		{
@@ -334,6 +460,7 @@
 			"inherited": true,
 			"mode": "dark",
 			"ratio": 4.378550283571807,
+			"apcaLc": -34.85,
 			"status": "PASS"
 		},
 		{
@@ -343,6 +470,7 @@
 			"why": "链接",
 			"mode": "light",
 			"ratio": 5.742381647097735,
+			"apcaLc": 73.62,
 			"status": "PASS"
 		},
 		{
@@ -352,6 +480,7 @@
 			"why": "链接",
 			"mode": "dark",
 			"ratio": 5.696329719598586,
+			"apcaLc": -45.62,
 			"status": "PASS"
 		},
 		{
@@ -361,6 +490,7 @@
 			"why": "用户气泡",
 			"mode": "light",
 			"ratio": 16.21861056814451,
+			"apcaLc": 95.06,
 			"status": "PASS"
 		},
 		{
@@ -370,6 +500,7 @@
 			"why": "用户气泡",
 			"mode": "dark",
 			"ratio": 11.33019267797826,
+			"apcaLc": -97.21,
 			"status": "PASS"
 		},
 		{
@@ -379,6 +510,7 @@
 			"why": "引用块",
 			"mode": "light",
 			"ratio": 16.100220514649468,
+			"apcaLc": 94.57,
 			"status": "PASS"
 		},
 		{
@@ -388,6 +520,7 @@
 			"why": "引用块",
 			"mode": "dark",
 			"ratio": 9.998556825036601,
+			"apcaLc": -94.7,
 			"status": "PASS"
 		},
 		{
@@ -397,6 +530,7 @@
 			"why": "代码块",
 			"mode": "light",
 			"ratio": 18.012844634575554,
+			"apcaLc": 102.08,
 			"status": "PASS"
 		},
 		{
@@ -406,6 +540,7 @@
 			"why": "代码块",
 			"mode": "dark",
 			"ratio": 14.035347258164636,
+			"apcaLc": -100.77,
 			"status": "PASS"
 		},
 		{
@@ -415,6 +550,7 @@
 			"why": "行内代码",
 			"mode": "light",
 			"ratio": 18.012844634575554,
+			"apcaLc": 102.08,
 			"status": "PASS"
 		},
 		{
@@ -424,6 +560,7 @@
 			"why": "行内代码",
 			"mode": "dark",
 			"ratio": 8.842811914778528,
+			"apcaLc": -92.1,
 			"status": "PASS"
 		},
 		{
@@ -433,6 +570,7 @@
 			"why": "代码块标题条",
 			"mode": "light",
 			"ratio": 18.012844634575554,
+			"apcaLc": 102.08,
 			"status": "PASS"
 		},
 		{
@@ -442,6 +580,7 @@
 			"why": "代码块标题条",
 			"mode": "dark",
 			"ratio": 11.33019267797826,
+			"apcaLc": -97.21,
 			"status": "PASS"
 		},
 		{
@@ -451,6 +590,7 @@
 			"why": "输入框",
 			"mode": "light",
 			"ratio": 17.713480984652797,
+			"apcaLc": 100.93,
 			"status": "PASS"
 		},
 		{
@@ -460,6 +600,7 @@
 			"why": "输入框",
 			"mode": "dark",
 			"ratio": 11.33019267797826,
+			"apcaLc": -97.21,
 			"status": "PASS"
 		},
 		{
@@ -469,6 +610,7 @@
 			"why": "输入框占位",
 			"mode": "light",
 			"ratio": 5.456313563214727,
+			"apcaLc": 74.69,
 			"status": "PASS"
 		},
 		{
@@ -478,6 +620,7 @@
 			"why": "输入框占位",
 			"mode": "dark",
 			"ratio": 8.091365261752767,
+			"apcaLc": -74.05,
 			"status": "PASS"
 		},
 		{
@@ -487,6 +630,7 @@
 			"why": "侧栏",
 			"mode": "light",
 			"ratio": 18.012844634575554,
+			"apcaLc": 102.08,
 			"status": "PASS"
 		},
 		{
@@ -496,6 +640,7 @@
 			"why": "侧栏",
 			"mode": "dark",
 			"ratio": 14.035347258164636,
+			"apcaLc": -100.77,
 			"status": "PASS"
 		},
 		{
@@ -505,6 +650,7 @@
 			"why": "侧栏次级",
 			"mode": "light",
 			"ratio": 5.548527055572453,
+			"apcaLc": 75.84,
 			"status": "PASS"
 		},
 		{
@@ -514,6 +660,7 @@
 			"why": "侧栏次级",
 			"mode": "dark",
 			"ratio": 10.02322947800166,
+			"apcaLc": -77.62,
 			"status": "PASS"
 		},
 		{
@@ -523,6 +670,7 @@
 			"why": "侧栏选中项",
 			"mode": "light",
 			"ratio": 16.100220514649468,
+			"apcaLc": 94.57,
 			"status": "PASS"
 		},
 		{
@@ -532,6 +680,7 @@
 			"why": "侧栏选中项",
 			"mode": "dark",
 			"ratio": 8.833370857426369,
+			"apcaLc": -92.08,
 			"status": "PASS"
 		},
 		{
@@ -541,6 +690,7 @@
 			"why": "菜单分组标题",
 			"mode": "light",
 			"ratio": 17.907032860420536,
+			"apcaLc": 101.67,
 			"status": "PASS"
 		},
 		{
@@ -550,6 +700,7 @@
 			"why": "菜单分组标题",
 			"mode": "dark",
 			"ratio": 12.549054016877982,
+			"apcaLc": -99.08,
 			"status": "PASS"
 		},
 		{
@@ -559,6 +710,7 @@
 			"why": "Toast 文字",
 			"mode": "light",
 			"ratio": 11.283952413142456,
+			"apcaLc": -96.18,
 			"status": "PASS"
 		},
 		{
@@ -568,6 +720,7 @@
 			"why": "Toast 文字",
 			"mode": "dark",
 			"ratio": 9.259015026936241,
+			"apcaLc": -95.71,
 			"status": "PASS"
 		},
 		{
@@ -577,6 +730,7 @@
 			"why": "Toast 动作",
 			"mode": "light",
 			"ratio": 4.994315176949496,
+			"apcaLc": -48.26,
 			"status": "PASS"
 		},
 		{
@@ -586,6 +740,7 @@
 			"why": "Toast 动作",
 			"mode": "dark",
 			"ratio": 5.006910138310415,
+			"apcaLc": -55.76,
 			"status": "PASS"
 		},
 		{
@@ -595,6 +750,7 @@
 			"why": "提示框文字",
 			"mode": "light",
 			"ratio": 13.07271632027037,
+			"apcaLc": -98.71,
 			"status": "PASS"
 		},
 		{
@@ -604,6 +760,7 @@
 			"why": "提示框文字",
 			"mode": "dark",
 			"ratio": 9.259015026936241,
+			"apcaLc": -95.71,
 			"status": "PASS"
 		},
 		{
@@ -613,6 +770,7 @@
 			"why": "浮卡正文",
 			"mode": "light",
 			"ratio": 13.07271632027037,
+			"apcaLc": -98.71,
 			"status": "PASS"
 		},
 		{
@@ -622,6 +780,7 @@
 			"why": "浮卡正文",
 			"mode": "dark",
 			"ratio": 11.876148523220563,
+			"apcaLc": -100.84,
 			"status": "PASS"
 		},
 		{
@@ -631,6 +790,7 @@
 			"why": "浮卡次级",
 			"mode": "light",
 			"ratio": 8.873349713829494,
+			"apcaLc": -72.72,
 			"status": "PASS"
 		},
 		{
@@ -640,6 +800,7 @@
 			"why": "浮卡次级",
 			"mode": "dark",
 			"ratio": 8.091365261752767,
+			"apcaLc": -74.05,
 			"status": "PASS"
 		},
 		{
@@ -649,6 +810,7 @@
 			"why": "浮卡辅助",
 			"mode": "light",
 			"ratio": 4.974025442369246,
+			"apcaLc": -43.62,
 			"status": "PASS"
 		},
 		{
@@ -658,6 +820,7 @@
 			"why": "浮卡辅助",
 			"mode": "dark",
 			"ratio": 5.556469528719446,
+			"apcaLc": -53.21,
 			"status": "PASS"
 		},
 		{
@@ -667,6 +830,7 @@
 			"why": "主按钮文字",
 			"mode": "light",
 			"ratio": 18.88081026386287,
+			"apcaLc": -107.38,
 			"status": "PASS"
 		},
 		{
@@ -676,6 +840,7 @@
 			"why": "主按钮文字",
 			"mode": "dark",
 			"ratio": 18.003833680161165,
+			"apcaLc": 102.07,
 			"status": "PASS"
 		},
 		{
@@ -685,6 +850,7 @@
 			"why": "业务色（链接/按钮）",
 			"mode": "light",
 			"ratio": 5.742381647097735,
+			"apcaLc": 73.62,
 			"status": "PASS"
 		},
 		{
@@ -694,6 +860,7 @@
 			"why": "业务色（链接/按钮）",
 			"mode": "dark",
 			"ratio": 5.696329719598586,
+			"apcaLc": -45.62,
 			"status": "PASS"
 		},
 		{
@@ -704,6 +871,7 @@
 			"inherited": true,
 			"mode": "light",
 			"ratio": 3.0519681121526907,
+			"apcaLc": 55.33,
 			"status": "PASS"
 		},
 		{
@@ -714,6 +882,7 @@
 			"inherited": true,
 			"mode": "dark",
 			"ratio": 5.999646260271429,
+			"apcaLc": -47.24,
 			"status": "PASS"
 		},
 		{
@@ -724,6 +893,7 @@
 			"inherited": true,
 			"mode": "light",
 			"ratio": 5.815887979130495,
+			"apcaLc": -84.36,
 			"status": "PASS"
 		},
 		{
@@ -734,6 +904,7 @@
 			"inherited": true,
 			"mode": "dark",
 			"ratio": 18.003833680161165,
+			"apcaLc": 102.07,
 			"status": "PASS"
 		},
 		{
@@ -743,6 +914,7 @@
 			"why": "禁用控件文字",
 			"mode": "light",
 			"ratio": 3.2084180471542627,
+			"apcaLc": 57.29,
 			"status": "PASS"
 		},
 		{
@@ -752,6 +924,7 @@
 			"why": "禁用控件文字",
 			"mode": "dark",
 			"ratio": 3.594870684739668,
+			"apcaLc": -32.05,
 			"status": "PASS"
 		},
 		{
@@ -761,6 +934,7 @@
 			"why": "禁用输入框文字",
 			"mode": "light",
 			"ratio": 3.2084180471542627,
+			"apcaLc": 57.29,
 			"status": "PASS"
 		},
 		{
@@ -770,6 +944,7 @@
 			"why": "禁用输入框文字",
 			"mode": "dark",
 			"ratio": 3.2062843144327213,
+			"apcaLc": -29.98,
 			"status": "PASS"
 		},
 		{
@@ -780,6 +955,7 @@
 			"indicator": true,
 			"mode": "light",
 			"ratio": 5.742381647097735,
+			"apcaLc": 73.62,
 			"status": "PASS"
 		},
 		{
@@ -790,6 +966,7 @@
 			"indicator": true,
 			"mode": "dark",
 			"ratio": 5.696329719598586,
+			"apcaLc": -45.62,
 			"status": "PASS"
 		},
 		{
@@ -800,6 +977,7 @@
 			"indicator": true,
 			"mode": "light",
 			"ratio": 5.757104520497785,
+			"apcaLc": 73.8,
 			"status": "PASS"
 		},
 		{
@@ -810,6 +988,7 @@
 			"indicator": true,
 			"mode": "dark",
 			"ratio": 4.171255654711123,
+			"apcaLc": -40.76,
 			"status": "PASS"
 		},
 		{
@@ -819,6 +998,7 @@
 			"why": "文档选区",
 			"mode": "light",
 			"ratio": 11.524455965091153,
+			"apcaLc": 74.78,
 			"status": "PASS"
 		},
 		{
@@ -828,6 +1008,7 @@
 			"why": "文档选区",
 			"mode": "dark",
 			"ratio": 8.676980137583847,
+			"apcaLc": -91.49,
 			"status": "PASS"
 		},
 		{
@@ -838,6 +1019,7 @@
 			"indicator": true,
 			"mode": "light",
 			"ratio": 5.703707925371313,
+			"apcaLc": 75.96,
 			"status": "PASS"
 		},
 		{
@@ -848,6 +1030,7 @@
 			"indicator": true,
 			"mode": "dark",
 			"ratio": 5.039579756391018,
+			"apcaLc": -45.43,
 			"status": "PASS"
 		},
 		{
@@ -857,6 +1040,7 @@
 			"why": "JSON 树标点",
 			"mode": "light",
 			"ratio": 15.080688797723534,
+			"apcaLc": 98.61,
 			"status": "PASS"
 		},
 		{
@@ -866,6 +1050,7 @@
 			"why": "JSON 树标点",
 			"mode": "dark",
 			"ratio": 11.060885390084907,
+			"apcaLc": -89.17,
 			"status": "PASS"
 		},
 		{
@@ -875,6 +1060,7 @@
 			"why": "JSON 树键名",
 			"mode": "light",
 			"ratio": 7.473625212413444,
+			"apcaLc": 82.53,
 			"status": "PASS"
 		},
 		{
@@ -884,6 +1070,7 @@
 			"why": "JSON 树键名",
 			"mode": "dark",
 			"ratio": 5.275910702468105,
+			"apcaLc": -47.51,
 			"status": "PASS"
 		},
 		{
@@ -893,6 +1080,7 @@
 			"why": "JSON 树关键字",
 			"mode": "light",
 			"ratio": 8.923832477730873,
+			"apcaLc": 86.96,
 			"status": "PASS"
 		},
 		{
@@ -902,6 +1090,7 @@
 			"why": "JSON 树关键字",
 			"mode": "dark",
 			"ratio": 7.6612301889872985,
+			"apcaLc": -66.26,
 			"status": "PASS"
 		},
 		{
@@ -911,6 +1100,7 @@
 			"why": "JSON 树数值",
 			"mode": "light",
 			"ratio": 9.173171170840982,
+			"apcaLc": 87.77,
 			"status": "PASS"
 		},
 		{
@@ -920,6 +1110,7 @@
 			"why": "JSON 树数值",
 			"mode": "dark",
 			"ratio": 7.459235628246884,
+			"apcaLc": -64.79,
 			"status": "PASS"
 		},
 		{
@@ -929,6 +1120,7 @@
 			"why": "JSON 树字符串",
 			"mode": "light",
 			"ratio": 4.7384787848533385,
+			"apcaLc": 69.87,
 			"status": "PASS"
 		},
 		{
@@ -938,6 +1130,7 @@
 			"why": "JSON 树字符串",
 			"mode": "dark",
 			"ratio": 6.1686269904571756,
+			"apcaLc": -54.95,
 			"status": "PASS"
 		}
 	],
@@ -946,108 +1139,126 @@
 			"token": "--shiki-token-constant",
 			"mode": "light",
 			"ratio": 4.506503696495634,
+			"apcaLc": 68.91,
 			"status": "PASS"
 		},
 		{
 			"token": "--shiki-token-constant",
 			"mode": "dark",
 			"ratio": 5.918529587676895,
+			"apcaLc": -49.94,
 			"status": "PASS"
 		},
 		{
 			"token": "--shiki-token-string",
 			"mode": "light",
 			"ratio": 4.519710349394157,
+			"apcaLc": 69.01,
 			"status": "PASS"
 		},
 		{
 			"token": "--shiki-token-string",
 			"mode": "dark",
 			"ratio": 8.371189731109348,
+			"apcaLc": -67.31,
 			"status": "PASS"
 		},
 		{
 			"token": "--shiki-token-string-expression",
 			"mode": "light",
 			"ratio": 4.998874813434309,
+			"apcaLc": 72.32,
 			"status": "PASS"
 		},
 		{
 			"token": "--shiki-token-string-expression",
 			"mode": "dark",
 			"ratio": 9.909414411592481,
+			"apcaLc": -77.07,
 			"status": "PASS"
 		},
 		{
 			"token": "--shiki-token-comment",
 			"mode": "light",
 			"ratio": 4.998756590080075,
+			"apcaLc": 72.75,
 			"status": "PASS"
 		},
 		{
 			"token": "--shiki-token-comment",
 			"mode": "dark",
 			"ratio": 7.0448403338565475,
+			"apcaLc": -57.93,
 			"status": "PASS"
 		},
 		{
 			"token": "--shiki-token-keyword",
 			"mode": "light",
 			"ratio": 4.500750209682563,
+			"apcaLc": 68.5,
 			"status": "PASS"
 		},
 		{
 			"token": "--shiki-token-keyword",
 			"mode": "dark",
 			"ratio": 7.725054213639897,
+			"apcaLc": -62.83,
 			"status": "PASS"
 		},
 		{
 			"token": "--shiki-token-parameter",
 			"mode": "light",
 			"ratio": 4.986068189246371,
+			"apcaLc": 72.09,
 			"status": "PASS"
 		},
 		{
 			"token": "--shiki-token-parameter",
 			"mode": "dark",
 			"ratio": 7.701987745186349,
+			"apcaLc": -62.78,
 			"status": "PASS"
 		},
 		{
 			"token": "--shiki-token-function",
 			"mode": "light",
 			"ratio": 5.944297836659304,
+			"apcaLc": 77.16,
 			"status": "PASS"
 		},
 		{
 			"token": "--shiki-token-function",
 			"mode": "dark",
 			"ratio": 6.149075043937582,
+			"apcaLc": -51.5,
 			"status": "PASS"
 		},
 		{
 			"token": "--shiki-token-punctuation",
 			"mode": "light",
 			"ratio": 7.787631837363505,
+			"apcaLc": 84.98,
 			"status": "PASS"
 		},
 		{
 			"token": "--shiki-token-punctuation",
 			"mode": "dark",
 			"ratio": 9.827334975611391,
+			"apcaLc": -76.4,
 			"status": "PASS"
 		},
 		{
 			"token": "--shiki-token-link",
 			"mode": "light",
 			"ratio": 5.331319183679045,
+			"apcaLc": 72.5,
 			"status": "PASS"
 		},
 		{
 			"token": "--shiki-token-link",
 			"mode": "dark",
 			"ratio": 7.070804917832685,
+			"apcaLc": -58.44,
 			"status": "PASS"
 		}
 	],
@@ -1340,6 +1551,7 @@
 						"fg": "--dsw-alias-label-primary",
 						"on": "quoteBg",
 						"ratio": 15.941413374698843,
+						"apcaLc": 93.93,
 						"floor": 7,
 						"why": "引用块"
 					},
@@ -1348,6 +1560,7 @@
 						"fg": "--dsw-alias-label-secondary",
 						"on": "quoteBg",
 						"ratio": 4.910460574550185,
+						"apcaLc": 67.69,
 						"floor": 4.5,
 						"why": "引用块"
 					},
@@ -1356,6 +1569,7 @@
 						"fg": "--dsw-alias-link",
 						"on": "quoteBg",
 						"ratio": 5.1811602181479115,
+						"apcaLc": 66.81,
 						"floor": 4.5,
 						"why": "引用块"
 					},
@@ -1364,6 +1578,7 @@
 						"fg": "--dsw-alias-label-primary",
 						"on": "zebra",
 						"ratio": 16.758934324111753,
+						"apcaLc": 97.2,
 						"floor": 7,
 						"why": "表格斑马行"
 					},
@@ -1372,6 +1587,7 @@
 						"fg": "--dsw-alias-label-secondary",
 						"on": "zebra",
 						"ratio": 5.16228293788795,
+						"apcaLc": 70.96,
 						"floor": 4.5,
 						"why": "表格斑马行"
 					},
@@ -1380,6 +1596,7 @@
 						"fg": "--dsw-alias-label-primary",
 						"on": "zebraHover",
 						"ratio": 16.169136384852877,
+						"apcaLc": 94.85,
 						"floor": 7,
 						"why": "表格悬停行"
 					},
@@ -1388,6 +1605,7 @@
 						"fg": "--dsw-alias-label-primary",
 						"on": "quoteBg",
 						"ratio": 16.392188683868326,
+						"apcaLc": -102.77,
 						"floor": 7,
 						"why": "引用块"
 					},
@@ -1396,6 +1614,7 @@
 						"fg": "--dsw-alias-label-secondary",
 						"on": "quoteBg",
 						"ratio": 11.70634867830122,
+						"apcaLc": -79.61,
 						"floor": 4.5,
 						"why": "引用块"
 					},
@@ -1404,6 +1623,7 @@
 						"fg": "--dsw-alias-link",
 						"on": "quoteBg",
 						"ratio": 6.03484968738222,
+						"apcaLc": -46.32,
 						"floor": 4.5,
 						"why": "引用块"
 					},
@@ -1412,6 +1632,7 @@
 						"fg": "--dsw-alias-label-primary",
 						"on": "zebra",
 						"ratio": 13.436888018739042,
+						"apcaLc": -100.14,
 						"floor": 7,
 						"why": "表格斑马行"
 					},
@@ -1420,6 +1641,7 @@
 						"fg": "--dsw-alias-label-secondary",
 						"on": "zebra",
 						"ratio": 9.595844663101294,
+						"apcaLc": -76.98,
 						"floor": 4.5,
 						"why": "表格斑马行"
 					},
@@ -1428,6 +1650,7 @@
 						"fg": "--dsw-alias-label-primary",
 						"on": "zebraHover",
 						"ratio": 12.342434576354467,
+						"apcaLc": -98.8,
 						"floor": 7,
 						"why": "表格悬停行"
 					}
@@ -1602,6 +1825,7 @@
 						"fg": "--dsw-alias-label-primary",
 						"on": "quoteBg",
 						"ratio": 16.28572706862435,
+						"apcaLc": 95.31,
 						"floor": 7,
 						"why": "引用块"
 					},
@@ -1610,6 +1834,7 @@
 						"fg": "--dsw-alias-label-secondary",
 						"on": "quoteBg",
 						"ratio": 5.016520105129975,
+						"apcaLc": 69.08,
 						"floor": 4.5,
 						"why": "引用块"
 					},
@@ -1618,6 +1843,7 @@
 						"fg": "--dsw-alias-link",
 						"on": "quoteBg",
 						"ratio": 4.762107667739718,
+						"apcaLc": 66.91,
 						"floor": 4.5,
 						"why": "引用块"
 					},
@@ -1626,6 +1852,7 @@
 						"fg": "--dsw-alias-label-primary",
 						"on": "zebra",
 						"ratio": 16.758934324111753,
+						"apcaLc": 97.2,
 						"floor": 7,
 						"why": "表格斑马行"
 					},
@@ -1634,6 +1861,7 @@
 						"fg": "--dsw-alias-label-secondary",
 						"on": "zebra",
 						"ratio": 5.16228293788795,
+						"apcaLc": 70.96,
 						"floor": 4.5,
 						"why": "表格斑马行"
 					},
@@ -1642,6 +1870,7 @@
 						"fg": "--dsw-alias-label-primary",
 						"on": "zebraHover",
 						"ratio": 16.169136384852877,
+						"apcaLc": 94.85,
 						"floor": 7,
 						"why": "表格悬停行"
 					},
@@ -1650,6 +1879,7 @@
 						"fg": "--dsw-alias-label-primary",
 						"on": "quoteBg",
 						"ratio": 16.392188683868326,
+						"apcaLc": -102.77,
 						"floor": 7,
 						"why": "引用块"
 					},
@@ -1658,6 +1888,7 @@
 						"fg": "--dsw-alias-label-secondary",
 						"on": "quoteBg",
 						"ratio": 11.70634867830122,
+						"apcaLc": -79.61,
 						"floor": 4.5,
 						"why": "引用块"
 					},
@@ -1666,6 +1897,7 @@
 						"fg": "--dsw-alias-link",
 						"on": "quoteBg",
 						"ratio": 7.4946044675464245,
+						"apcaLc": -55.66,
 						"floor": 4.5,
 						"why": "引用块"
 					},
@@ -1674,6 +1906,7 @@
 						"fg": "--dsw-alias-label-primary",
 						"on": "zebra",
 						"ratio": 13.436888018739042,
+						"apcaLc": -100.14,
 						"floor": 7,
 						"why": "表格斑马行"
 					},
@@ -1682,6 +1915,7 @@
 						"fg": "--dsw-alias-label-secondary",
 						"on": "zebra",
 						"ratio": 9.595844663101294,
+						"apcaLc": -76.98,
 						"floor": 4.5,
 						"why": "表格斑马行"
 					},
@@ -1690,6 +1924,7 @@
 						"fg": "--dsw-alias-label-primary",
 						"on": "zebraHover",
 						"ratio": 12.342434576354467,
+						"apcaLc": -98.8,
 						"floor": 7,
 						"why": "表格悬停行"
 					}
@@ -1864,6 +2099,7 @@
 						"fg": "--dsw-alias-label-primary",
 						"on": "quoteBg",
 						"ratio": 16.223357219511218,
+						"apcaLc": 95.07,
 						"floor": 7,
 						"why": "引用块"
 					},
@@ -1872,6 +2108,7 @@
 						"fg": "--dsw-alias-label-secondary",
 						"on": "quoteBg",
 						"ratio": 4.997308214821882,
+						"apcaLc": 68.83,
 						"floor": 4.5,
 						"why": "引用块"
 					},
@@ -1880,6 +2117,7 @@
 						"fg": "--dsw-alias-link",
 						"on": "quoteBg",
 						"ratio": 4.888122205559466,
+						"apcaLc": 67.59,
 						"floor": 4.5,
 						"why": "引用块"
 					},
@@ -1888,6 +2126,7 @@
 						"fg": "--dsw-alias-label-primary",
 						"on": "zebra",
 						"ratio": 16.758934324111753,
+						"apcaLc": 97.2,
 						"floor": 7,
 						"why": "表格斑马行"
 					},
@@ -1896,6 +2135,7 @@
 						"fg": "--dsw-alias-label-secondary",
 						"on": "zebra",
 						"ratio": 5.16228293788795,
+						"apcaLc": 70.96,
 						"floor": 4.5,
 						"why": "表格斑马行"
 					},
@@ -1904,6 +2144,7 @@
 						"fg": "--dsw-alias-label-primary",
 						"on": "zebraHover",
 						"ratio": 16.169136384852877,
+						"apcaLc": 94.85,
 						"floor": 7,
 						"why": "表格悬停行"
 					},
@@ -1912,6 +2153,7 @@
 						"fg": "--dsw-alias-label-primary",
 						"on": "quoteBg",
 						"ratio": 16.392188683868326,
+						"apcaLc": -102.77,
 						"floor": 7,
 						"why": "引用块"
 					},
@@ -1920,6 +2162,7 @@
 						"fg": "--dsw-alias-label-secondary",
 						"on": "quoteBg",
 						"ratio": 11.70634867830122,
+						"apcaLc": -79.61,
 						"floor": 4.5,
 						"why": "引用块"
 					},
@@ -1928,6 +2171,7 @@
 						"fg": "--dsw-alias-link",
 						"on": "quoteBg",
 						"ratio": 7.904188327003322,
+						"apcaLc": -58.35,
 						"floor": 4.5,
 						"why": "引用块"
 					},
@@ -1936,6 +2180,7 @@
 						"fg": "--dsw-alias-label-primary",
 						"on": "zebra",
 						"ratio": 13.436888018739042,
+						"apcaLc": -100.14,
 						"floor": 7,
 						"why": "表格斑马行"
 					},
@@ -1944,6 +2189,7 @@
 						"fg": "--dsw-alias-label-secondary",
 						"on": "zebra",
 						"ratio": 9.595844663101294,
+						"apcaLc": -76.98,
 						"floor": 4.5,
 						"why": "表格斑马行"
 					},
@@ -1952,6 +2198,7 @@
 						"fg": "--dsw-alias-label-primary",
 						"on": "zebraHover",
 						"ratio": 12.342434576354467,
+						"apcaLc": -98.8,
 						"floor": 7,
 						"why": "表格悬停行"
 					}
@@ -2126,6 +2373,7 @@
 						"fg": "--dsw-alias-label-primary",
 						"on": "quoteBg",
 						"ratio": 16.294924206603532,
+						"apcaLc": 95.35,
 						"floor": 7,
 						"why": "引用块"
 					},
@@ -2134,6 +2382,7 @@
 						"fg": "--dsw-alias-label-secondary",
 						"on": "quoteBg",
 						"ratio": 5.019353115126263,
+						"apcaLc": 69.11,
 						"floor": 4.5,
 						"why": "引用块"
 					},
@@ -2142,6 +2391,7 @@
 						"fg": "--dsw-alias-link",
 						"on": "quoteBg",
 						"ratio": 5.671460337647781,
+						"apcaLc": 72.51,
 						"floor": 4.5,
 						"why": "引用块"
 					},
@@ -2150,6 +2400,7 @@
 						"fg": "--dsw-alias-label-primary",
 						"on": "zebra",
 						"ratio": 16.758934324111753,
+						"apcaLc": 97.2,
 						"floor": 7,
 						"why": "表格斑马行"
 					},
@@ -2158,6 +2409,7 @@
 						"fg": "--dsw-alias-label-secondary",
 						"on": "zebra",
 						"ratio": 5.16228293788795,
+						"apcaLc": 70.96,
 						"floor": 4.5,
 						"why": "表格斑马行"
 					},
@@ -2166,6 +2418,7 @@
 						"fg": "--dsw-alias-label-primary",
 						"on": "zebraHover",
 						"ratio": 16.169136384852877,
+						"apcaLc": 94.85,
 						"floor": 7,
 						"why": "表格悬停行"
 					},
@@ -2174,6 +2427,7 @@
 						"fg": "--dsw-alias-label-primary",
 						"on": "quoteBg",
 						"ratio": 16.392188683868326,
+						"apcaLc": -102.77,
 						"floor": 7,
 						"why": "引用块"
 					},
@@ -2182,6 +2436,7 @@
 						"fg": "--dsw-alias-label-secondary",
 						"on": "quoteBg",
 						"ratio": 11.70634867830122,
+						"apcaLc": -79.61,
 						"floor": 4.5,
 						"why": "引用块"
 					},
@@ -2190,6 +2445,7 @@
 						"fg": "--dsw-alias-link",
 						"on": "quoteBg",
 						"ratio": 7.4337128219375534,
+						"apcaLc": -55.01,
 						"floor": 4.5,
 						"why": "引用块"
 					},
@@ -2198,6 +2454,7 @@
 						"fg": "--dsw-alias-label-primary",
 						"on": "zebra",
 						"ratio": 13.436888018739042,
+						"apcaLc": -100.14,
 						"floor": 7,
 						"why": "表格斑马行"
 					},
@@ -2206,6 +2463,7 @@
 						"fg": "--dsw-alias-label-secondary",
 						"on": "zebra",
 						"ratio": 9.595844663101294,
+						"apcaLc": -76.98,
 						"floor": 4.5,
 						"why": "表格斑马行"
 					},
@@ -2214,6 +2472,7 @@
 						"fg": "--dsw-alias-label-primary",
 						"on": "zebraHover",
 						"ratio": 12.342434576354467,
+						"apcaLc": -98.8,
 						"floor": 7,
 						"why": "表格悬停行"
 					}

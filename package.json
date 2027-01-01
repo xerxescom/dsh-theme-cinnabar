@@ -77,6 +77,7 @@
     "smoke": "node tools/smoke.mjs",
     "live": "node tools/live-check.mjs",
     "regression": "node tools/regression.mjs",
+    "bench": "node tools/bench-perf.mjs",
     "host:drift": "node tools/host-drift.mjs",
     "verify": "node tools/syntax.mjs && node tools/palette.mjs && node tools/icon.mjs && node tools/build-client.mjs && node tools/syntax.mjs && node tools/preview.mjs && node tools/render-preview.mjs && node tools/check.mjs && node tools/smoke.mjs",
     "hygiene": "node tools/syntax.mjs",

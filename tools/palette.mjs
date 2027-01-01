@@ -21,6 +21,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readBaseline, resolveToken, resolveWithSource } from './baseline.mjs'
 import {
+  apcaContrast,
   composite,
   contrast,
   isColor,
@@ -998,19 +999,25 @@ export function gate(tokens) {
     const fgD = colourOf(pair.fg, 'dark')
     const bgD = colourOf(pair.bg, 'dark')
     if (fgL !== null && bgL !== null) {
+      const bdL = parseColor(surface.light)
+      const ratioL = contrast(fgL, bgL, bdL)
       pairs.push({
         ...pair,
         mode: 'light',
-        ratio: contrast(fgL, bgL, parseColor(surface.light)),
-        status: status(contrast(fgL, bgL, parseColor(surface.light)), pair.floor, pair.inherited ?? false),
+        ratio: ratioL,
+        apcaLc: apcaContrast(fgL, bgL, bdL),
+        status: status(ratioL, pair.floor, pair.inherited ?? false),
       })
     }
     if (fgD !== null && bgD !== null) {
+      const bdD = parseColor(surface.dark)
+      const ratioD = contrast(fgD, bgD, bdD)
       pairs.push({
         ...pair,
         mode: 'dark',
-        ratio: contrast(fgD, bgD, parseColor(surface.dark)),
-        status: status(contrast(fgD, bgD, parseColor(surface.dark)), pair.floor, pair.inherited ?? false),
+        ratio: ratioD,
+        apcaLc: apcaContrast(fgD, bgD, bdD),
+        status: status(ratioD, pair.floor, pair.inherited ?? false),
       })
     }
   }
@@ -1021,8 +1028,9 @@ export function gate(tokens) {
       const fg = colourOf(name, mode)
       const bg = colourOf('--dsw-alias-markdown-code-block', mode)
       if (fg === null || bg === null) continue
-      const ratio = contrast(fg, bg, parseColor(surface[mode]))
-      shiki.push({ token: name, mode, ratio, status: status(ratio, SHIKI_FLOOR, false) })
+      const bd = parseColor(surface[mode])
+      const ratio = contrast(fg, bg, bd)
+      shiki.push({ token: name, mode, ratio, apcaLc: apcaContrast(fg, bg, bd), status: status(ratio, SHIKI_FLOOR, false) })
     }
   }
 
@@ -1268,6 +1276,20 @@ if (isMain) {
 
   writeFileSync(join(HERE, 'tokens.json'), JSON.stringify({ tokens: sorted, typography, radius, accents: accentTokens }, null, '\t') + '\n')
 
+  const apcaPick = (items) =>
+    items
+      .filter((p) => Number.isFinite(p.apcaLc))
+      .sort((a, b) => Math.abs(a.apcaLc) - Math.abs(b.apcaLc))
+      .slice(0, 3)
+      .map((p) => ({ mode: p.mode, why: p.why ?? p.token, fg: p.fg ?? p.token, bg: p.bg ?? '--dsw-alias-markdown-code-block', apcaLc: p.apcaLc, ratio: p.ratio }))
+  const apcaSummary = {
+    version: '0.0.98G-4g',
+    weakestBody: apcaPick(result.pairs.filter((p) => p.floor >= 7.0)),
+    weakestText: apcaPick(result.pairs.filter((p) => p.floor >= 4.5 && !p.indicator)),
+    weakestDark: apcaPick(result.pairs.filter((p) => p.mode === 'dark' && !p.indicator)),
+    weakestShiki: apcaPick(result.shiki),
+  }
+
   const report = {
     generatedFrom: `@deepseek-ai/dsh-client-ui-theme@${baseline.pkg.version}`,
     baselineSource: baseline.pkg.source,
@@ -1281,6 +1303,7 @@ if (isMain) {
     motion,
     access,
     prose,
+    apca: apcaSummary,
     pairs: result.pairs,
     shiki: result.shiki,
     failures: result.failures,
@@ -1313,7 +1336,9 @@ if (isMain) {
   }
   const worst = result.pairs.filter((p) => Number.isFinite(p.ratio)).sort((a, b) => a.ratio - b.ratio).slice(0, 5)
   console.log('lowest ratios:')
-  for (const p of worst) console.log(`  ${p.ratio.toFixed(2)}  ${p.mode} ${p.why}`)
+  for (const p of worst) console.log(`  ${p.ratio.toFixed(2)}  ${p.mode} ${p.why} (Lc ${p.apcaLc})`)
+  console.log('lowest APCA text (observational):')
+  for (const p of apcaSummary.weakestText) console.log(`  Lc ${p.apcaLc}  ${p.mode} ${p.why} (${p.ratio.toFixed(2)}:1)`)
   console.log(`max luminance drift (ramps): light ${drift.light[0]?.drift.toFixed(4)} / dark ${drift.dark[0]?.drift.toFixed(4)}`)
   if (result.failures.length > 0 || prose.failures.length > 0 || access.failures.length > 0 || accentFailed) process.exitCode = 1
 }

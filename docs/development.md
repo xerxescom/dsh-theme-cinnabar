@@ -79,7 +79,7 @@ ffmpeg -i tmp/harness/dark.png  -vf crop=1400:720:0:0 assets/screenshots/dark.pn
 
 **数量写在文档里会烂。** 所以 `docs` 不靠人肉同步两个数字，而是各放一个标记，由脚本自己核对：
 
-<!-- check-count: 114 -->
+<!-- check-count: 115 -->
 <!-- smoke-count: 73 -->
 
 `check.mjs` 断言 `check-count` 等于本次实际跑了多少项，`smoke.mjs` 断言 `smoke-count`；
@@ -133,14 +133,18 @@ node tools/render-harness.mjs --mode dark --width 1440 --height 900
 
 ```sh
 npm run regression -- --core
+npm run regression -- --accents
 npm run regression
 npm run regression -- --compare tmp/regression-<基准目录>/report.json
+npm run bench -- --turns 60
 ```
 
 命令读取桌面安装包中的 CSS 和生成好的主题 bundle，使用独立的无头 Chromium 运行固定会话样本。需要 Node 22+，可用 `CHROME` 指定浏览器路径。若终端无法定位桌面归档，可将 `DSH_INSTALL_DIR` 设为 `<app.asar>/dsh/node_modules/@deepseek-ai/dsh`。
 
-- 基础矩阵包含浅色、深色和 680px、1280px。完整矩阵把常规、高对比、减少透明度、强制颜色及高对比叠加减少透明度分别与 DPR 1/1.25/1.75/2、100%/125%/175%/200% 缩放组合。DPR 和缩放分别变化，另测强制颜色与 DPR 1.75、200% 缩放叠加的情况。桌面缩放以 CSS 视口和有效 DPR 模拟。
-- 每次保存在独立的 `tmp/regression-*/`。打开 `index.html` 看截图、对比度、字号、行高和检查结果。指定 `--compare` 后，相同条件的截图并排，数值标出变化量。失败仍会输出报告，退出码为 1，运行出错为 2。
+- 基础矩阵包含浅色、深色和 680px、1280px；`--accents` 另覆盖 4 套点缀色 × 浅深及关闭/润泽/晶透三档玻璃（12 例）。完整矩阵把常规、高对比、减少透明度、强制颜色及高对比叠加减少透明度分别与 DPR 1/1.25/1.75/2、100%/125%/175%/200% 缩放组合。
+- 每次保存在独立的 `tmp/regression-*/`。指定 `--compare` 后，相同条件的截图三栏并排（当前 / 基准 / 朱砂红像素差分热力图与变更占比），数值标出变化量。
+- `npm run bench` 构造长会话样本（默认 100 轮），对照原生 DSH、朱砂润泽与朱砂晶透的滚屏/流式帧耗时（Avg & P95）、`RecalcStyleDuration` 与属性切换延迟。
+- `tools/report.json` 同步记录 **WCAG 2.1 + APCA-W3（`0.0.98G-4g`）** 双轨对比度指标（APCA 当前为观测审计，展示于 `preview.html`）。
 - 报告探针检查玻璃与纸纹、侧栏选中与双状态、版框几何、宽表边界、链接下划线和文本对比度。真实窗口的键盘交互、系统配色与宿主渲染状态仍用桌面端复核。
 
 ### 真实 DOM 验证

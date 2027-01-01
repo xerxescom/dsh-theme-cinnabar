@@ -154,17 +154,19 @@ const workbenchCinnabarCss = scopeToWorkbench(
 const proseVarsCss = proseVariables(prose)
 const paperVarsCss = paperVariables(paper)
 
+const formatLc = (val) => (Number.isFinite(val) ? (val > 0 ? `+${val.toFixed(1)}` : val.toFixed(1)) : '—')
+
 const ratioRows = report.pairs
   .map(
     (p) =>
-      `<tr><td>${p.mode === 'light' ? '浅色' : '深色'}</td><td>${p.why}</td><td class="num">${p.ratio.toFixed(2)}</td><td class="num">${p.floor.toFixed(1)}</td><td class="${p.status === 'PASS' ? 'pass' : p.status === 'INHERITED' ? 'inherit' : 'fail'}">${p.status}</td></tr>`,
+      `<tr><td>${p.mode === 'light' ? '浅色' : '深色'}</td><td>${p.why}</td><td class="num">${p.ratio.toFixed(2)}</td><td class="num">${formatLc(p.apcaLc)}</td><td class="num">${p.floor.toFixed(1)}</td><td class="${p.status === 'PASS' ? 'pass' : p.status === 'INHERITED' ? 'inherit' : 'fail'}">${p.status}</td></tr>`,
   )
   .join('\n          ')
 
 const shikiRows = report.shiki
   .map(
     (s) =>
-      `<tr><td>${s.mode === 'light' ? '浅色' : '深色'}</td><td><code>${s.token.replace('--shiki-token-', '')}</code></td><td class="num">${s.ratio.toFixed(2)}</td><td class="${s.status === 'PASS' ? 'pass' : 'fail'}">${s.status}</td></tr>`,
+      `<tr><td>${s.mode === 'light' ? '浅色' : '深色'}</td><td><code>${s.token.replace('--shiki-token-', '')}</code></td><td class="num">${s.ratio.toFixed(2)}</td><td class="num">${formatLc(s.apcaLc)}</td><td class="${s.status === 'PASS' ? 'pass' : 'fail'}">${s.status}</td></tr>`,
   )
   .join('\n          ')
 
@@ -1823,7 +1825,7 @@ ${bootEntranceCss()}
       <summary>全部 ${pairCount} 组可读性配对实测数据（门禁结果）</summary>
       <div class="proof-body">
         <table>
-          <thead><tr><th>模式</th><th>场景</th><th class="num">实测</th><th class="num">下限</th><th>结果</th></tr></thead>
+          <thead><tr><th>模式</th><th>场景</th><th class="num">WCAG</th><th class="num">APCA Lc</th><th class="num">下限</th><th>结果</th></tr></thead>
           <tbody>
           ${ratioRows}
           </tbody>
@@ -1835,7 +1837,7 @@ ${bootEntranceCss()}
       <summary>代码块高亮校验（${shikiCount} 个 Shiki token）与完整中性色阶</summary>
       <div class="proof-body">
         <table>
-          <thead><tr><th>模式</th><th>角色</th><th class="num">实测</th><th>结果</th></tr></thead>
+          <thead><tr><th>模式</th><th>角色</th><th class="num">WCAG</th><th class="num">APCA Lc</th><th>结果</th></tr></thead>
           <tbody>
           ${shikiRows}
           </tbody>

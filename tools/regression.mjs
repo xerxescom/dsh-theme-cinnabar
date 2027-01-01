@@ -5,7 +5,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
 import { once } from 'node:events'
 import { Cdp } from './cdp.mjs'
-import { GLASS, GLASS_LIGHT } from './glass.mjs'
+import { GLASS, GLASS_CRYSTAL, GLASS_CRYSTAL_LIGHT, GLASS_LIGHT } from './glass.mjs'
+import { decodePng, diffPng } from './png.mjs'
 import { ROUND } from './round.mjs'
 import { readingExpression, readingFixture, summarizeReading } from './reading-audit.mjs'
 import { findBrowser, renderStyles } from './render-styles.mjs'
@@ -28,7 +29,12 @@ const axes = [
   ]),
   { profile: 'forced', dpr: 1.75, zoom: 2 },
 ]
-const matrix = [680, 1280].flatMap(width => ['light', 'dark'].flatMap(mode => axes.map(settings => ({ width, mode, ...settings }))))
+const matrix = [680, 1280].flatMap(width => ['light', 'dark'].flatMap(mode => axes.map(settings => ({ width, mode, ...settings, accent: 'cinnabar', glassMode: 'standard' }))))
+const accentNames = ['cinnabar', 'indigo', 'pine', 'ink']
+const accentMatrix = [
+  ...accentNames.flatMap(accent => ['light', 'dark'].map(mode => ({ width: 1280, mode, profile: 'default', dpr: 1, zoom: 1, accent, glassMode: 'standard' }))),
+  ...['off', 'crystal'].flatMap(glassMode => ['light', 'dark'].map(mode => ({ width: 1280, mode, profile: 'default', dpr: 1, zoom: 1, accent: 'cinnabar', glassMode }))),
+]
 
 function measurePage(mode) {
   const select = selector => document.querySelector(selector)
@@ -85,8 +91,13 @@ function measurePage(mode) {
 
 function checkCase(config, page, reading, palette) {
   const is = feature => mediaProfiles[config.profile][feature] !== undefined
-  const glass = config.mode === 'dark' ? GLASS : GLASS_LIGHT
-  const expectedFilter = `blur(${glass.blurPx}px) saturate(${glass.saturate / 100}) brightness(${glass.brightness})`
+  const glassMode = config.glassMode ?? 'standard'
+  const glass = config.mode === 'dark'
+    ? (glassMode === 'crystal' ? GLASS_CRYSTAL : GLASS)
+    : (glassMode === 'crystal' ? GLASS_CRYSTAL_LIGHT : GLASS_LIGHT)
+  const expectedFilter = glassMode === 'off'
+    ? 'none'
+    : `blur(${glass.blurPx}px) saturate(${glass.saturate / 100}) brightness(${glass.brightness})`
   const checks = {
     '尺寸、DPR 与配色': page.width === Math.round(config.width / config.zoom) &&
       Math.abs(page.dpr - config.dpr * config.zoom) < 0.001 && page.mode === config.mode && page.preferredDark,
@@ -126,7 +137,10 @@ async function connectToBrowser(profile, child, launchError) {
   throw new Error('无法连接独立 Chromium 的本地调试端口')
 }
 
-const slug = ({ width, mode, profile, dpr, zoom }) => `${mode}-${width}-${profile}-dpr${dpr}-zoom${zoom}`
+const slug = ({ width, mode, profile, dpr, zoom, accent = 'cinnabar', glassMode = 'standard' }) => {
+  const base = `${mode}-${width}-${profile}-dpr${dpr}-zoom${zoom}`
+  return accent === 'cinnabar' && glassMode === 'standard' ? base : `${base}-accent-${accent}-glass-${glassMode}`
+}
 const html = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
 const link = path => path.split(/[\\/]/).map(part => encodeURIComponent(part)).join('/')
 const roles = { paragraph: '正文', heading: '标题', list: '列表', nestedList: '嵌套列表', code: '行内代码', link: '链接', quote: '引用', nestedQuote: '嵌套引用' }
@@ -143,10 +157,12 @@ function writeReport(dir, report, previous) {
     const delta = old == null ? 0 : value - old
     return value.toFixed(2) + (Math.abs(delta) >= 0.01 ? ` (${delta > 0 ? '+' : ''}${delta.toFixed(2)})` : '')
   }
-  const card = ({ config, page, reading, failures, image }) => {
+  const card = ({ config, page, reading, failures, image, pixelDiff }) => {
     const old = before.get(slug(config))
     const past = old ? link(relative(dir, join(previous.dir, old.image))) : null
     const actual = link(image)
+    const diffImg = pixelDiff?.image ? link(pixelDiff.image) : null
+    const diffText = pixelDiff ? ` · 像素变化 ${(pixelDiff.diffRatio * 100).toFixed(2)}%` : ''
     const pageRows = Object.entries(pageMetrics).map(([key, label]) => {
       const value = page[key]
       const prior = old?.page[key]
@@ -154,8 +170,8 @@ function writeReport(dir, report, previous) {
         [value, prior].filter((item, index) => index === 0 || item != null && item !== value).join(' ← ')
       return `<tr><th>${label}</th><td>${html(display)}</td></tr>`
     }).join('')
-    return `<section><h2>${html(slug(config))}</h2><p>${html(failures.join('、') || '通过')} · 内容栏 ${metric(page.contentWidth, old?.page.contentWidth)}px · 页面溢出 ${page.overflow}px</p>
-    <div class="shots"><a href="${actual}"><img loading="lazy" src="${actual}" alt="当前截图"></a>${past ? `<a href="${past}"><img loading="lazy" src="${past}" alt="基准截图"></a>` : ''}</div>
+    return `<section><h2>${html(slug(config))}</h2><p>${html(failures.join('、') || '通过')} · 内容栏 ${metric(page.contentWidth, old?.page.contentWidth)}px · 页面溢出 ${page.overflow}px${html(diffText)}</p>
+    <div class="shots"><a href="${actual}"><img loading="lazy" src="${actual}" alt="当前截图"></a>${past ? `<a href="${past}"><img loading="lazy" src="${past}" alt="基准截图"></a>` : ''}${diffImg ? `<a href="${diffImg}"><img loading="lazy" src="${diffImg}" alt="像素差分"></a>` : ''}</div>
     <table><thead><tr><th>元素</th><th>字号 px</th><th>行高 px</th><th>行高 / 字号</th><th>最低对比度</th></tr></thead><tbody>
     ${Object.entries(reading).map(([name, row]) => {
       const prior = old?.reading[name]
@@ -167,7 +183,7 @@ function writeReport(dir, report, previous) {
   writeFileSync(join(dir, 'index.html'), `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>朱砂 · 回归</title>
     <style>body{font:15px/1.55 system-ui,sans-serif;margin:24px;background:#faf7f2;color:#23201c}.grid,.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px}.shots{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}section{padding:16px;border:1px solid #9f9386;border-radius:10px}img{width:100%;display:block}table{border-collapse:collapse;width:100%;margin-top:12px}th,td{text-align:left;padding:4px;border-bottom:1px solid #ded6ca}h2{font-size:17px;overflow-wrap:anywhere}</style>
     <h1>朱砂桌面样式回归</h1><p>宿主 CSS ${html(report.host.version)} · ${html(report.host.source)} · ${html(report.browser)} · ${report.cases.length - failed}/${report.cases.length} 通过</p>
-    <p>截图来自桌面 CSS 和固定会话样本。字号、行高与对比度为各类元素最小值。${previous ? '截图依次为当前、基准。括号记录相对基准的变化。' : ''}</p>
+    <p>截图来自桌面 CSS 和固定会话样本。字号、行高与对比度为各类元素最小值。${previous ? '截图依次为当前、基准、像素差分（朱砂红标出变化）。括号记录相对基准的变化。' : ''}</p>
     <p><a href="report.json">原始测量</a></p><div class="grid">${report.cases.map(card).join('')}</div></html>`)
   return failed
 }
@@ -175,13 +191,15 @@ function writeReport(dir, report, previous) {
 async function run() {
   const args = process.argv.slice(2)
   if (args.includes('--help')) {
-    console.log('用法：npm run regression -- [--core] [--compare <先前的 report.json>]')
+    console.log('用法：npm run regression -- [--core] [--accents] [--compare <先前的 report.json>]')
     return
   }
   let core = false
+  let accents = false
   let previous
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--core') core = true
+    else if (args[i] === '--accents') accents = true
     else if (args[i] === '--compare' && args[i + 1] && !args[i + 1].startsWith('--')) {
       const file = resolve(args[++i])
       const data = JSON.parse(readFileSync(file, 'utf8'))
@@ -192,9 +210,23 @@ async function run() {
   if (typeof WebSocket === 'undefined') throw new Error('回归命令需要 Node 22+')
   const browser = findBrowser()
   if (!browser) throw new Error('找不到 Chromium 系浏览器，可用 CHROME 指定程序路径')
-  const { baseline, hostSheets, pageCss, palette, themeSheet } = renderStyles({ workspace: true })
-  const tokens = JSON.parse(readFileSync(join(root, 'tools/tokens.json'), 'utf8')).tokens
+  const { baseline, hostSheets, pageCss, themeSheet } = renderStyles({ workspace: true })
+  const tokensData = JSON.parse(readFileSync(join(root, 'tools/tokens.json'), 'utf8'))
+  const tokens = tokensData.tokens
+  const tokensFor = (accent) => ({ ...tokens, ...(tokensData.accents?.[accent]?.tokens ?? {}) })
+  const paletteCssFor = (mode, accent) => {
+    const map = tokensFor(accent)
+    return `body${mode === 'dark' ? '[data-ds-dark-theme]' : ''}{` +
+      Object.entries(map)
+        .filter(([name]) => /^--(dsw|shiki)/.test(name))
+        .map(([name, pair]) => `${name}:${pair[mode]}`)
+        .join(';') +
+      '}'
+  }
   const reading = readingFixture([...hostSheets, pageCss].join('\n'))
+  const cases = accents
+    ? accentMatrix
+    : matrix.filter(row => !core || row.profile === 'default' && row.dpr === 1 && row.zoom === 1)
   const parent = join(root, 'tmp')
   mkdirSync(parent, { recursive: true })
   const dir = mkdtempSync(join(parent, 'regression-'))
@@ -212,13 +244,19 @@ async function run() {
     cdp = await connectToBrowser(profile, child, () => error)
     const { product } = await cdp.send('Browser.getVersion')
     const report = { schema: 1, host: { version: baseline.pkg.version, source: baseline.pkg.source }, browser: product, cases: [] }
-    for (const mode of ['light', 'dark']) {
-      const source = [...hostSheets, pageCss, palette(mode), themeSheet].join('\n')
-      writeFileSync(join(dir, `${mode}.html`), workspacePreview('chat', mode, source, { reading, candidates: false }))
-    }
-    for (const config of matrix.filter(row => !core || row.profile === 'default' && row.dpr === 1 && row.zoom === 1)) {
-      if (report.cases.at(-1)?.config.mode !== config.mode) {
-        const url = pathToFileURL(join(dir, `${config.mode}.html`)).href
+    const writtenPages = new Set()
+    const previousBySlug = new Map(previous?.data.cases.map(row => [slug(row.config), row]))
+    for (const config of cases) {
+      const pageKey = `${config.mode}-${config.accent}`
+      const pageFile = `${pageKey}.html`
+      if (!writtenPages.has(pageKey)) {
+        const source = [...hostSheets, pageCss, paletteCssFor(config.mode, config.accent), themeSheet].join('\n')
+        writeFileSync(join(dir, pageFile), workspacePreview('chat', config.mode, source, { reading, candidates: false }))
+        writtenPages.add(pageKey)
+      }
+      const prevConfig = report.cases.at(-1)?.config
+      if (!prevConfig || `${prevConfig.mode}-${prevConfig.accent}` !== pageKey) {
+        const url = pathToFileURL(join(dir, pageFile)).href
         const nav = await cdp.send('Page.navigate', { url })
         if (nav.errorText) throw new Error(nav.errorText)
         for (let retry = 0; retry < 50; retry++) {
@@ -227,6 +265,15 @@ async function run() {
           await delay(100)
         }
       }
+      await cdp.evaluate(`(() => {
+        const b = document.body;
+        const accent = ${JSON.stringify(config.accent)};
+        const glass = ${JSON.stringify(config.glassMode)};
+        if (accent !== 'cinnabar') b.setAttribute('data-cinnabar-accent', accent);
+        else b.removeAttribute('data-cinnabar-accent');
+        if (glass !== 'standard') b.setAttribute('data-cinnabar-glass', glass);
+        else b.removeAttribute('data-cinnabar-glass');
+      })()`)
       await cdp.send('Emulation.setDeviceMetricsOverride', {
         width: Math.round(config.width / config.zoom), height: Math.round(820 / config.zoom),
         deviceScaleFactor: config.dpr * config.zoom, mobile: false,
@@ -237,12 +284,33 @@ async function run() {
       await cdp.evaluate(`document.fonts.ready.then(() => document.querySelector('#reading-audit').scrollIntoView())`)
       const page = await cdp.evaluate(`(${measurePage.toString()})(${JSON.stringify(config.mode)})`)
       const prose = summarizeReading(await cdp.evaluate(readingExpression('#reading-audit')))
-      const failures = checkCase(config, page, prose, tokens)
+      const failures = checkCase(config, page, prose, tokensFor(config.accent))
       const image = `${slug(config)}.png`
       const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true })
-      writeFileSync(join(dir, image), Buffer.from(data, 'base64'))
-      report.cases.push({ config, page, reading: prose, failures, image })
-      console.log(`${failures.length ? 'FAIL' : '  ok'} ${slug(config)} ${failures.join('、')}`)
+      const currentPng = Buffer.from(data, 'base64')
+      writeFileSync(join(dir, image), currentPng)
+      let pixelDiff = null
+      const prior = previousBySlug.get(slug(config))
+      if (prior?.image) {
+        try {
+          const basePng = readFileSync(join(previous.dir, prior.image))
+          const result = diffPng(decodePng(currentPng), decodePng(basePng))
+          const diffFile = `diff-${slug(config)}.png`
+          if (result.diffPngBuffer) writeFileSync(join(dir, diffFile), result.diffPngBuffer)
+          pixelDiff = {
+            changedPixels: result.changedPixels,
+            totalPixels: result.totalPixels,
+            diffRatio: Number(result.diffRatio.toFixed(6)),
+            sizeMismatch: result.sizeMismatch,
+            image: result.diffPngBuffer ? diffFile : null,
+          }
+        } catch (err) {
+          console.warn(`像素差分跳过（${slug(config)}）：${err.message}`)
+        }
+      }
+      report.cases.push({ config, page, reading: prose, failures, image, ...(pixelDiff ? { pixelDiff } : {}) })
+      const diffLabel = pixelDiff ? ` (diff ${(pixelDiff.diffRatio * 100).toFixed(2)}%)` : ''
+      console.log(`${failures.length ? 'FAIL' : '  ok'} ${slug(config)}${diffLabel} ${failures.join('、')}`)
     }
     process.exitCode = writeReport(dir, report, previous) ? 1 : 0
     console.log(join(dir, 'index.html'))

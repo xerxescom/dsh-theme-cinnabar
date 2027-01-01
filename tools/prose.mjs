@@ -30,7 +30,7 @@
  * fallback, CJK metrics, existing font-size settings. This layer only draws.
  * `tools/check.mjs` fails if it ever restates one of those variables.
  */
-import { composite, contrast, parseColor, toHex } from './color.mjs'
+import { apcaContrast, composite, contrast, parseColor, toHex } from './color.mjs'
 
 /** The token the quote rule and the heading rule are mixed from. */
 const ACCENT = '--dsw-alias-state-business-primary'
@@ -163,8 +163,11 @@ export function deriveProse(tokens) {
       for (const [fgToken, floor] of spec.floors) {
         const fg = tokens[fgToken]?.[mode]
         if (fg === undefined) continue
-        const ratio = contrast(parseColor(fg), parseColor(palette[surfaceKey]))
-        rows.push({ mode, fg: fgToken, on: surfaceKey, ratio, floor, why: spec.why })
+        const fgRgba = parseColor(fg)
+        const bgRgba = parseColor(palette[surfaceKey])
+        const ratio = contrast(fgRgba, bgRgba)
+        const apcaLc = apcaContrast(fgRgba, bgRgba)
+        rows.push({ mode, fg: fgToken, on: surfaceKey, ratio, apcaLc, floor, why: spec.why })
       }
     }
   }

@@ -89,6 +89,8 @@ export function renderStyles({ workspace = false } = {}) {
     'ROUND_CSS',
     'TOOLROW_CSS',
     'WORKBENCH_CSS',
+    'GLASS_CRYSTAL_CSS',
+    'ACCENT_VARIABLES_CSS',
   ].map(literal).join('\n')
 
   /** The palette as the runtime publishes it: one rule per scheme. */

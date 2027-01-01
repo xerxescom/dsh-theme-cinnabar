@@ -295,6 +295,39 @@ export function contrast(fg, bg, backdrop = null) {
 }
 
 /**
+ * APCA-W3 (0.0.98G-4g) perceptual lightness contrast (`Lc`).
+ * Positive values denote dark text on a light background; negative values
+ * denote light text on a dark background. Rounded to 2 decimals so cross-Node
+ * float tails never churn `report.json`.
+ *
+ * @param {[number, number, number, number]} fg
+ * @param {[number, number, number, number]} bg
+ * @param {[number, number, number, number] | null} [backdrop]
+ * @returns {number}
+ */
+export function apcaContrast(fg, bg, backdrop = null) {
+  const back = backdrop === null ? bg : composite(bg, backdrop)
+  const fop = composite(fg, back)
+  const yOf = (rgba) =>
+    0.2126729 * (rgba[0] / 255) ** 2.4 +
+    0.7151522 * (rgba[1] / 255) ** 2.4 +
+    0.072175 * (rgba[2] / 255) ** 2.4
+  const clampY = (y) => (y > 0.022 ? y : y + (0.022 - y) ** 1.414)
+  const yTxt = clampY(yOf(fop))
+  const yBg = clampY(yOf(back))
+  if (Math.abs(yBg - yTxt) < 0.0005) return 0
+  let lc = 0
+  if (yBg > yTxt) {
+    const sapc = (yBg ** 0.56 - yTxt ** 0.57) * 1.14
+    lc = sapc < 0.1 ? 0 : (sapc - 0.027) * 100
+  } else {
+    const sapc = (yBg ** 0.65 - yTxt ** 0.62) * 1.14
+    lc = sapc > -0.1 ? 0 : (sapc + 0.027) * 100
+  }
+  return Number(lc.toFixed(2))
+}
+
+/**
  * Apply a hue shift and chroma multiplier in OKLCH while preserving lightness,
  * which is the core operation of this theme: colours move, readability does not.
  *
