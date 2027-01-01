@@ -1059,15 +1059,6 @@ window.__ModuleLoader__.load({
 			const nextHue = customHue !== undefined ? normalizeHue(customHue) : currentCustomHue;
 			if (on) {
 				if (paletteLayer !== null && currentAccent === nextAccent && currentSurfaceLight === nextLight && currentSurfaceDark === nextDark && (nextAccent !== "custom" || currentCustomHue === nextHue)) return;
-				if (paletteLayer !== null) {
-					const oldDispose = paletteLayer;
-					paletteLayer = null;
-					try {
-						oldDispose();
-					} catch (error) {
-						console.warn("[cinnabar] could not retract the previous palette layer:", error);
-					}
-				}
 				if (typeof ctx.theme?.overrideTokens !== "function") {
 					console.warn("[cinnabar] theme service has no overrideTokens() — palette not applied (needs dsh-client-ui-theme >= 0.2)");
 					return;
@@ -1076,6 +1067,8 @@ window.__ModuleLoader__.load({
 				currentSurfaceLight = nextLight;
 				currentSurfaceDark = nextDark;
 				currentCustomHue = nextHue;
+				// Replace in place by SOURCE key so DSH emits one publish() with no
+				// intermediate unthemed flash or re-entrant theme/change race.
 				paletteLayer = ctx.theme.overrideTokens(SOURCE, buildPalette(nextAccent, nextLight, nextDark, nextHue));
 				return;
 			}
@@ -1531,9 +1524,11 @@ window.__ModuleLoader__.load({
 						if (enabled) applyPalette(ctx, true, nextEffective, surfaces.light, surfaces.dark);
 						else currentAccent = nextEffective;
 						syncBodyAttrs(enabled, nextEffective, layers, surfaces);
+						notify();
 					};
 					if (withTransition) withThemeFade(commit);
 					else commit();
+					return;
 				}
 				notify();
 			};
@@ -1625,8 +1620,8 @@ window.__ModuleLoader__.load({
 					applyPalette(ctx, next, effective, surfaces.light, surfaces.dark);
 					setStyleEnabled(next);
 					syncBodyAttrs(next, effective, layers, surfaces);
+					notify();
 				});
-				notify();
 			};
 
 			const setScheme = (id) => chooseScheme(ctx, id);
@@ -1642,8 +1637,8 @@ window.__ModuleLoader__.load({
 					else if (mode === "dark") currentSurfaceDark = id;
 					else currentSurfaceLight = id;
 					syncBodyAttrs(enabled, effective, layers, surfaces);
+					notify();
 				});
-				notify();
 			};
 
 			const setAccent = (next) => {
@@ -1664,33 +1659,31 @@ window.__ModuleLoader__.load({
 					if (enabled) applyPalette(ctx, true, effective, surfaces.light, surfaces.dark, customHue);
 					else currentAccent = effective;
 					syncBodyAttrs(enabled, effective, layers, surfaces);
+					notify();
 				});
-				notify();
 			};
 
 			const setCustomHue = (nextHue) => {
 				const hue = normalizeHue(nextHue);
 				if (hue === customHue && globalAccent === "custom") return;
-				withThemeFade(() => {
-					customHue = hue;
-					currentCustomHue = hue;
-					writeCustomHue(hue);
-					globalAccent = "custom";
-					writeAccent("custom");
-					if (perScheme) {
-						const key = resolveActiveScheme(ctx);
-						schemePrefs = Object.assign({}, schemePrefs || {
-							light: { accent: "custom", glass: layers.glass },
-							dark: { accent: "custom", glass: layers.glass },
-						});
-						schemePrefs[key] = { accent: "custom", glass: layers.glass };
-						writeSchemePrefs(schemePrefs);
-					}
-					const effective = resolveEffective();
-					if (enabled) applyPalette(ctx, true, effective, surfaces.light, surfaces.dark, hue);
-					else currentAccent = effective;
-					syncBodyAttrs(enabled, effective, layers, surfaces);
-				});
+				customHue = hue;
+				currentCustomHue = hue;
+				writeCustomHue(hue);
+				globalAccent = "custom";
+				writeAccent("custom");
+				if (perScheme) {
+					const key = resolveActiveScheme(ctx);
+					schemePrefs = Object.assign({}, schemePrefs || {
+						light: { accent: "custom", glass: layers.glass },
+						dark: { accent: "custom", glass: layers.glass },
+					});
+					schemePrefs[key] = { accent: "custom", glass: layers.glass };
+					writeSchemePrefs(schemePrefs);
+				}
+				const effective = resolveEffective();
+				if (enabled) applyPalette(ctx, true, effective, surfaces.light, surfaces.dark, hue);
+				else currentAccent = effective;
+				syncBodyAttrs(enabled, effective, layers, surfaces);
 				notify();
 			};
 
@@ -1763,8 +1756,8 @@ window.__ModuleLoader__.load({
 					if (enabled) applyPalette(ctx, true, effective, nextLight, nextDark, nextHue);
 					else currentAccent = effective;
 					syncBodyAttrs(enabled, effective, layers, surfaces);
+					notify();
 				});
-				notify();
 				return { ok: true };
 			}
 
@@ -1784,47 +1777,46 @@ window.__ModuleLoader__.load({
 					if (enabled) applyPalette(ctx, true, effective, surfaces.light, surfaces.dark);
 					else currentAccent = effective;
 					syncBodyAttrs(enabled, effective, layers, surfaces);
+					notify();
 				});
-				notify();
 			};
 
+			// Local layer toggles (glass / paper / round / stamp) mutate body attributes
+			// only — skipping full-window View Transitions keeps toggles instant (~7ms)
+			// even over multiple backdrop-filter glass surfaces.
 			const setLayer = (key, next) => {
 				const value = key === "glass"
 					? (next === "off" || next === "crystal" ? next : "standard")
 					: Boolean(next);
 				if (layers[key] === value) return;
 				const effective = resolveEffective();
-				withThemeFade(() => {
-					layers = Object.assign({}, layers, { [key]: value });
-					currentLayers = Object.assign({}, layers);
-					if (key === "paper") writeFlag(PAPER_KEY, value);
-					else if (key === "round") writeFlag(ROUND_KEY, value);
-					else if (key === "glass") {
-						writeGlassMode(value);
-						if (perScheme) {
-							const schemeKey = resolveActiveScheme(ctx);
-							schemePrefs = Object.assign({}, schemePrefs || {
-								light: { accent: globalAccent, glass: value },
-								dark: { accent: globalAccent, glass: value },
-							});
-							schemePrefs[schemeKey] = { accent: globalAccent, glass: value };
-							writeSchemePrefs(schemePrefs);
-						}
+				layers = Object.assign({}, layers, { [key]: value });
+				currentLayers = Object.assign({}, layers);
+				if (key === "paper") writeFlag(PAPER_KEY, value);
+				else if (key === "round") writeFlag(ROUND_KEY, value);
+				else if (key === "glass") {
+					writeGlassMode(value);
+					if (perScheme) {
+						const schemeKey = resolveActiveScheme(ctx);
+						schemePrefs = Object.assign({}, schemePrefs || {
+							light: { accent: globalAccent, glass: value },
+							dark: { accent: globalAccent, glass: value },
+						});
+						schemePrefs[schemeKey] = { accent: globalAccent, glass: value };
+						writeSchemePrefs(schemePrefs);
 					}
-					syncBodyAttrs(enabled, effective, layers, surfaces);
-				});
+				}
+				syncBodyAttrs(enabled, effective, layers, surfaces);
 				notify();
 			};
 
 			const setStamp = (next) => {
 				const value = next === "latin" ? "latin" : "hanzi";
 				if (stamp === value) return;
-				withThemeFade(() => {
-					stamp = value;
-					currentStamp = value;
-					writeStampStyle(value);
-					syncBodyAttrs(enabled, resolveEffective(), layers, surfaces);
-				});
+				stamp = value;
+				currentStamp = value;
+				writeStampStyle(value);
+				syncBodyAttrs(enabled, resolveEffective(), layers, surfaces);
 				notify();
 			};
 
@@ -1833,27 +1825,25 @@ window.__ModuleLoader__.load({
 				if (!preset) return;
 				if (layers.glass === preset.glass && layers.paper === preset.paper && layers.round === preset.round) return;
 				const effective = resolveEffective();
-				withThemeFade(() => {
-					layers = Object.assign({}, layers, {
-						glass: preset.glass,
-						paper: preset.paper,
-						round: preset.round,
-					});
-					currentLayers = Object.assign({}, layers);
-					writeGlassMode(preset.glass);
-					writeFlag(PAPER_KEY, preset.paper);
-					writeFlag(ROUND_KEY, preset.round);
-					if (perScheme) {
-						const schemeKey = resolveActiveScheme(ctx);
-						schemePrefs = Object.assign({}, schemePrefs || {
-							light: { accent: globalAccent, glass: preset.glass },
-							dark: { accent: globalAccent, glass: preset.glass },
-						});
-						schemePrefs[schemeKey] = { accent: globalAccent, glass: preset.glass };
-						writeSchemePrefs(schemePrefs);
-					}
-					syncBodyAttrs(enabled, effective, layers, surfaces);
+				layers = Object.assign({}, layers, {
+					glass: preset.glass,
+					paper: preset.paper,
+					round: preset.round,
 				});
+				currentLayers = Object.assign({}, layers);
+				writeGlassMode(preset.glass);
+				writeFlag(PAPER_KEY, preset.paper);
+				writeFlag(ROUND_KEY, preset.round);
+				if (perScheme) {
+					const schemeKey = resolveActiveScheme(ctx);
+					schemePrefs = Object.assign({}, schemePrefs || {
+						light: { accent: globalAccent, glass: preset.glass },
+						dark: { accent: globalAccent, glass: preset.glass },
+					});
+					schemePrefs[schemeKey] = { accent: globalAccent, glass: preset.glass };
+					writeSchemePrefs(schemePrefs);
+				}
+				syncBodyAttrs(enabled, effective, layers, surfaces);
 				notify();
 			};
 
@@ -2255,12 +2245,21 @@ window.__ModuleLoader__.load({
 		 * @param run - the preference write.
 		 */
 		let fadeTimer = null;
+		let activeTransition = null;
+		let releaseTimer = null;
 		function withThemeFade(run) {
 			const doc = globalThis.document;
 			const reduced = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
-			if (!doc || reduced) { run(); return; }
+			let invoked = false;
+			const execOnce = () => {
+				if (invoked) return;
+				invoked = true;
+				run();
+			};
+			// Never stack overlapping View Transitions: run synchronously so rapid
+			// clicks or back-to-back scheme writes cannot abort each other.
+			if (!doc || reduced || activeTransition !== null) { execOnce(); return; }
 			if (typeof doc.startViewTransition === "function") {
-				let invoked = false;
 				// The UA crossfade is translucent at its midpoint, so the overlay needs an
 				// opaque surface behind it. Use the CURRENT (outgoing) surface and set it
 				// before the transition exists: if the overlay paints ahead of the
@@ -2270,28 +2269,47 @@ window.__ModuleLoader__.load({
 				if (background) doc.documentElement.style.setProperty(VT_BACKGROUND, background);
 				try {
 					const transition = doc.startViewTransition(() => {
-						invoked = true;
 						// Snap colours to their final values before the new snapshot. A
 						// running colour transition is captured at its START value, and the
 						// element then "changes a beat late" when the live DOM returns.
 						doc.body?.setAttribute(FREEZE_ATTRIBUTE, "");
-						run();
+						execOnce();
 					});
-					const release = () => doc.body?.removeAttribute(FREEZE_ATTRIBUTE);
-					if (transition?.finished?.then) transition.finished.then(release, release);
-					globalThis.setTimeout(release, FADE_MS + 320);
+					const hasFinished = transition && transition.finished && typeof transition.finished.then === "function";
+					if (hasFinished) {
+						activeTransition = transition;
+						if (transition.updateCallbackDone?.catch) {
+							transition.updateCallbackDone.catch(() => execOnce());
+						}
+						const release = () => {
+							if (releaseTimer !== null) { globalThis.clearTimeout(releaseTimer); releaseTimer = null; }
+							if (activeTransition === transition) activeTransition = null;
+							doc.body?.removeAttribute(FREEZE_ATTRIBUTE);
+						};
+						transition.finished.then(release, release);
+						releaseTimer = globalThis.setTimeout(release, FADE_MS + 320);
+					} else {
+						activeTransition = null;
+						const release = () => {
+							if (releaseTimer !== null) { globalThis.clearTimeout(releaseTimer); releaseTimer = null; }
+							doc.body?.removeAttribute(FREEZE_ATTRIBUTE);
+						};
+						releaseTimer = globalThis.setTimeout(release, FADE_MS + 320);
+					}
 					return;
 				} catch {
 					/* a refused transition must not swallow the switch */
-					if (invoked) return;
+					activeTransition = null;
+					execOnce();
+					return;
 				}
 			}
-			if (!doc.body || !doc.documentElement) { run(); return; }
+			if (!doc.body || !doc.documentElement) { execOnce(); return; }
 			const body = doc.body;
 			body.setAttribute(FADE_ATTRIBUTE, "");
 			void doc.documentElement.offsetHeight;
 			try {
-				run();
+				execOnce();
 			} finally {
 				if (fadeTimer !== null) globalThis.clearTimeout(fadeTimer);
 				fadeTimer = globalThis.setTimeout(() => {
@@ -2320,6 +2338,8 @@ window.__ModuleLoader__.load({
 			}
 			ctx.effect(() => () => {
 				if (fadeTimer !== null) { globalThis.clearTimeout(fadeTimer); fadeTimer = null; }
+				if (releaseTimer !== null) { globalThis.clearTimeout(releaseTimer); releaseTimer = null; }
+				activeTransition = null;
 				globalThis.document?.body?.removeAttribute(FADE_ATTRIBUTE);
 				globalThis.document?.body?.removeAttribute(FREEZE_ATTRIBUTE);
 				globalThis.document?.documentElement?.style?.removeProperty(VT_BACKGROUND);

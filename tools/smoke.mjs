@@ -788,11 +788,52 @@ verify(
   'data-dsh-vt-freeze',
 )
 press(smooth, (node) => node.props?.['aria-label'] === '点缀色：靛青')
-press(smooth, (node) => node.props?.['aria-label'] === '液态玻璃：晶透')
+press(smooth, (node) => node.props?.['aria-label'] === '底色基底：玄墨')
 verify(
-  'accent and glass toggles reuse view transitions',
+  'accent and surface toggles reuse view transitions',
   transitions === 3,
   `transitions=${transitions}`,
+)
+
+let instantTransitions = 0
+const instant = mount({ viewTransition: (callback) => { instantTransitions += 1; callback(); return { finished: Promise.resolve() } } })
+press(instant, (node) => node.props?.['aria-label'] === '场景预设：纯粹阅读')
+press(instant, (node) => node.props?.['aria-label'] === '液态玻璃：晶透')
+press(instant, (node) => node.props?.['aria-label'] === '状态印章：缩印（ERR/CUT）')
+verify(
+  'preset and layer toggles apply synchronously without stalling on view transitions',
+  instantTransitions === 0
+    && instant.document.body.getAttribute('data-cinnabar-glass') === 'crystal'
+    && instant.document.body.getAttribute('data-cinnabar-round') === 'off'
+    && instant.document.body.getAttribute('data-cinnabar-stamp') === 'latin',
+  `transitions=${instantTransitions}`,
+)
+
+let pendingVtCb = null
+let resolveVt = null
+const asyncVt = mount({
+  viewTransition: (callback) => {
+    pendingVtCb = callback
+    return {
+      finished: new Promise((res) => { resolveVt = res }),
+      updateCallbackDone: Promise.resolve(),
+    }
+  },
+})
+asyncVt.theme.adopt('light')
+const asyncProps = rowProps(asyncVt)
+asyncProps.setAccent('pine')
+// Before the deferred VT callback fires, overlap with setScheme('dark'): it must
+// run immediately without being swallowed or dropped.
+asyncProps.setScheme('dark')
+const darkRanImmediately = asyncVt.theme.preference === 'dark'
+if (pendingVtCb) pendingVtCb()
+const pineAfterCallback = asyncVt.localStorage.getItem('dsh-theme-cinnabar:accent') === 'pine'
+if (resolveVt) resolveVt()
+verify(
+  'async view transition never drops overlapping scheme or accent writes',
+  darkRanImmediately && pineAfterCallback,
+  `darkImmediate=${darkRanImmediately} pineApplied=${pineAfterCallback}`,
 )
 
 // --------------------------------------------------------------------------
