@@ -1,27 +1,52 @@
 # dsh-theme-cinnabar 朱砂
 
-DeepSeek Harness Web 客户端的主题插件。配色方向是**暖墨加一点朱砂**：纸白的暖中性阶，
-一个朱砂红承担全部强调色。
+**宣纸暖白与墨黑朱砂**——为 DeepSeek Harness 打造的阅读优先主题。高对比度护眼排版（58 组配对全过对比度门禁）、双色液态玻璃输入框、细腻纸纹与侧栏运行状态提示，不改动原有深浅偏好，设置里一键开关。
 
-首要目标是**会话可读性**：正文、气泡、代码块、输入框、侧栏的每一对前景/背景都有对比度下限，
-生成器不达标就不产出。58 组配对，全部 PASS。
+[在线试看（交互预览 & 重播启动动画）](https://xerxescom.github.io/dsh-theme-cinnabar/) · [快速安装](#快速安装) · [它做了什么](#它做了什么) · [文档](#文档)
 
+| 浅色 · 宣纸 (`#faf7f2`) | 深色 · 暖墨 (`#23201c`) |
+| :---: | :---: |
+| ![浅色 · 宣纸对话界面](assets/screenshots/light.png) | ![深色 · 暖墨对话界面](assets/screenshots/dark.png) |
+
+![欢迎页朱砂落印 · 浅色 / 深色](assets/screenshots/welcome.png)
+
+<sub><i>以上三图由 <code>node tools/screenshots.mjs</code> 基于已安装的宿主样式表与本主题真实产物渲染。想亲自体验深浅切换、选中色、焦点环并重播 1.5s 鲸鱼落印启动动画，请打开 <a href="https://xerxescom.github.io/dsh-theme-cinnabar/">在线预览页</a>（或本地打开 <code>preview.html</code>）。</i></sub>
+
+## 快速安装
+
+### 桌面端一键安装（推荐）
+
+1. 打开 DeepSeek Harness 桌面端，进入 **插件 → 发现**
+2. 搜索 **`朱砂`** 或 **`dsh-theme-cinnabar`**
+3. 点击安装，然后**重启客户端**生效
+
+装上**默认开启**。想临时切回原生外观，或单独开关启动动画，前往 **设置 → 通用 → 朱砂 · 主题**。主题沿用 DeepSeek Harness 自带的「浅色 / 深色 / 跟随系统」偏好，**选过一次深色，重启还是深色**。
+
+### CLI 安装（其他 profile）
+
+```sh
+dsh plugin --profile <profile> add dsh-theme-cinnabar
 ```
-纸白  #faf7f2        暖中性阶：OKLCH 80°，彩度 0.006–0.016
-墨黑  #23201c        深色表面，同样暖偏
-朱砂  #c41002        浅色强调（对比度 5.74:1）
-      #f07461        深色强调（对比度 5.70:1）
+
+重启对应进程后生效。桌面端的 `desktop` profile 由 Electron 独占，CLI 会拒绝，请直接走上方「插件 → 发现」安装（本地开发用软链方式见 [docs/install.md](docs/install.md#用本地检出改代码时)）。
+
+<details>
+<summary><b>开发者命令</b>（本地检出与调试）</summary>
+
+```sh
+npm run verify                # 卫生检查 → 调色 → 构建 → 预览 → 产物检查 → 冒烟
+npm run screenshots           # 重新生成 assets/screenshots/ 下的展示图
+npm run render                # 出浅/深两张渲染图，不启动客户端也能看观感
+npm run regression -- --core  # 截图并测量浅深 × 680/1280px
+npm run host:drift            # 核对已安装宿主的 DOM 钩子
+npm run live                  # 对着运行中的桌面端核对真实 DOM（需调试端口）
 ```
 
-![palette](preview.png)
-
-<sub><i>深浅两套调的对比，由 <code>tools/render-preview.mjs</code> 从真实 token 值绘制；
-<code>check.mjs</code> 会用哈希确认它没过期。想看交互效果请打开 <code>preview.html</code>：
-正文、气泡、代码块、菜单、状态色，以及一个可以重播的「进入动画」按钮。</i></sub>
+</details>
 
 ## 它做了什么
 
-一层 token 覆盖，外加九层不新增 token 的装饰与适配：
+一层 token 覆盖，外加不新增 token 的阅读排版与材质装饰：
 
 | 层 | 一句话 | 细节 |
 |---|---|---|
@@ -41,41 +66,27 @@ DeepSeek Harness Web 客户端的主题插件。配色方向是**暖墨加一点
 | 滚动条与细节 | 拇指悬停变朱砂、任务勾选框用强调色、`kbd` 有键帽；不重述滚动条几何 | [design](docs/design.md#滚动条与细节) |
 | 系统适配 | `prefers-contrast: more` 抬下限，`forced-colors` 撤纸纹 | [design](docs/design.md#系统适配) |
 
-它**不注册第三方主题**，而是把全部 token 作为**一层覆盖**叠在 DSH 自带的浅色/深色上，
-再加一个设置行。不碰布局、不改动 DSH 自带的外观设置；装上默认开启，深浅沿用「外观」里的
-浅色/深色/跟随系统——**选过一次深色，重启还是深色**。
+它**不注册第三方主题**，而是把全部 token 作为**一层覆盖**叠在 DSH 自带的浅色/深色上，再加一个设置行。不碰布局、不改动 DSH 自带的外观设置。为什么不用第三方主题 id、为什么玻璃不碰菜单、为什么深色引用块是"收墨"而不是"洗色"，都在 [docs/design.md](docs/design.md) 里逐条写了理由和实测数字。
 
-为什么不用第三方主题 id、为什么玻璃不碰菜单、为什么深色引用块是"收墨"而不是"洗色"，
-都在 [docs/design.md](docs/design.md) 里逐条写了理由和实测数字。
+<details>
+<summary><b>色板与对比度色卡</b>（点击展开）</summary>
+
+```
+纸白  #faf7f2        暖中性阶：OKLCH 80°，彩度 0.006–0.016
+墨黑  #23201c        深色表面，同样暖偏
+朱砂  #c41002        浅色强调（对比度 5.74:1）
+      #f07461        深色强调（对比度 5.70:1）
+```
+
+![palette](preview.png)
+
+<sub><i>深浅两套调的对比，由 <code>tools/render-preview.mjs</code> 从真实 token 值绘制；<code>check.mjs</code> 会用哈希确认它没过期。</i></sub>
+
+</details>
 
 ## 目标平台
 
-**验收范围只有桌面端（Electron）的 `desktop` profile。** 主题本身是 web 客户端的一层样式，
-别的 profile 装进去大概率也生效，但本项目**只在桌面端量过对比度、跑过探针**，所以不宣称支持
-`web` profile——那边装错也判断不出是代码问题还是 profile 问题。
-桌面端启动时才读 bundle，所以改完要重启客户端。
-详见 [docs/install.md](docs/install.md#验收目标desktop-profile)。
-
-## 快速开始
-
-```sh
-# 从 npm 装（推荐）：装进对应 profile，重启后生效
-dsh plugin --profile <profile> add dsh-theme-cinnabar
-```
-
-包已发布到 npm（包名 `dsh-theme-cinnabar`）。桌面端的 `desktop` profile 被 Electron 独占，
-CLI 会拒绝，装法见 [docs/install.md](docs/install.md#安装)。
-
-```sh
-# 在本地检出的开发流程
-npm run verify                # 卫生检查 → 调色 → 构建 → 预览 → 产物检查 → 冒烟
-npm run render                # 出浅/深两张渲染图，不启动客户端也能看观感
-npm run regression -- --core # 截图并测量浅深 × 680/1280px
-npm run host:drift            # 核对已安装宿主的 DOM 钩子
-npm run live                  # 对着运行中的桌面端核对真实 DOM（需调试端口）
-```
-
-装好之后确认生效，以及怎么切深浅：见 [docs/install.md](docs/install.md)。
+**验收范围只有桌面端（Electron）的 `desktop` profile。** 主题本身是 web 客户端的一层样式，别的 profile 装进去大概率也生效，但本项目**只在桌面端量过对比度、跑过探针**，所以不宣称支持 `web` profile——那边装错也判断不出是代码问题还是 profile 问题。桌面端启动时才读 bundle，所以改完要重启客户端。详见 [docs/install.md](docs/install.md#验收目标desktop-profile)。
 
 ## 文档
 
@@ -92,7 +103,4 @@ npm run live                  # 对着运行中的桌面端核对真实 DOM（�
 
 ## 许可与品牌
 
-MIT。启动动效里的鲸鱼标记取自 DSH 自己的 `welcome-brand.svg`，是 DeepSeek 的商标图形：
-这里只用于在 DeepSeek Harness 客户端里显示它自己的 logo；如果把主题改用在自己的产品上或
-单独分发，请换成自己的标记（改 `--dsw-alias-state-business-primary` 只能换颜色，换形状要换
-`tools/whale.mjs` 里的路径）。
+MIT。启动动效里的鲸鱼标记取自 DSH 自己的 `welcome-brand.svg`，是 DeepSeek 的商标图形：这里只用于在 DeepSeek Harness 客户端里显示它自己的 logo；如果把主题改用在自己的产品上或单独分发，请换成自己的标记（改 `--dsw-alias-state-business-primary` 只能换颜色，换形状要换 `tools/whale.mjs` 里的路径）。
