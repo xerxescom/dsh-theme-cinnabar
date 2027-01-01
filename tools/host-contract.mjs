@@ -26,7 +26,13 @@ const contracts = [
   ['sidebar contents', { [workspace]: ['data-row-key', 'session:', 'aria-selected'] }],
   ['hero seal', { [conversation]: ['conversation.hero.brand.mark'] }],
   ['wide-table break-out', { [chat]: ['md-table-wide'] }],
-  ['live-session', { [workspace]: ['data-row-key', 'session:'] }],
+  ['live-session', {
+    [workspace]: ['data-row-key', 'session:'],
+    'dsh-client-ui-session-status': ['uiSession:sessionStatus', 'completionUnread', 'completionFailed', 'pendingInteraction'],
+  }],
+  ['plugin config', { 'dsh-client-ui-plugin-manager': ['plugins.bundle.config'] }],
+  ['quiet scrollbar', { [workspace]: ['data-sidebar-scrollbar-quiet'] }],
+  ['workbench tabs', { 'dsh-client-ui-dockkit': ['data-dockkit-host', 'data-dockkit-pane-active', 'data-dockkit-tab', 'data-dockkit-tab-quiet', 'aria-selected'] }],
   // 工序行（工具调用、思考块）：外壳属性在 ui-tool / ui-chat，展开结构在共享
   // 组件包；0.4 的「程序调用行」外壳换成了 data-program-call，同样带 data-state。
   ['tool rows', {

@@ -3,8 +3,10 @@
  *
  * DSH's sidebar row renders no state of its own. Its classes are CSS Module
  * hashes, and the one stable hook it carries is `data-row-key="session:<id>"`.
- * The client half therefore copies `ctx.sessions.list`'s running flag onto that
- * row as `data-cinnabar-live="running"`, and this sheet keys off nothing else.
+ * The client half reads `ctx.uiSession.sessionStatus` (falling back to
+ * `ctx.sessions.list` for `running`) and stamps `data-cinnabar-live`,
+ * `data-cinnabar-pending`, and `data-cinnabar-completion` onto that row; this
+ * sheet keys off nothing else.
  *
  * Kept in its own module for the same reason as glass: the whole effect can be
  * found, read and removed in one place, and tools/check.mjs can diff it against
@@ -87,6 +89,19 @@ body [data-row-key][data-cinnabar-pending][data-cinnabar-live="running"] {
         inset -4px 0 0 var(--dsw-alias-state-business-primary);
     }
   }
+}
+
+/* ---- completion reminders ----------------------------------------------
+   Quiet trailing-edge cues when a row is neither running nor waiting for an
+   interaction: unread completion uses a softer accent bar; an observed failed
+   completion uses the error colour. Mutually exclusive with running/pending
+   in JS so the inset shadows never collide. */
+body [data-row-key][data-cinnabar-completion="unread"] {
+  box-shadow: inset -2px 0 0 color-mix(in srgb, var(--dsw-alias-state-business-primary) 55%, transparent);
+}
+
+body [data-row-key][data-cinnabar-completion="failed"] {
+  box-shadow: inset -3px 0 0 var(--dsw-alias-state-error-primary);
 }
 `;
 }

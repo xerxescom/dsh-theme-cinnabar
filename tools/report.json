@@ -2,7 +2,7 @@
 	"generatedFrom": "@deepseek-ai/dsh-client-ui-theme@0.4.0-rc.2",
 	"baselineSource": "desktop app.asar",
 	"counts": {
-		"tokens": 168,
+		"tokens": 181,
 		"ramps": 82,
 		"semantic": 149,
 		"shiki": 9
@@ -793,6 +793,134 @@
 			"mode": "dark",
 			"ratio": 4.171255654711123,
 			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-label-primary",
+			"bg": "--dsw-alias-bg-document-selection",
+			"floor": 7,
+			"why": "文档选区",
+			"mode": "light",
+			"ratio": 11.524455965091153,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-label-primary",
+			"bg": "--dsw-alias-bg-document-selection",
+			"floor": 7,
+			"why": "文档选区",
+			"mode": "dark",
+			"ratio": 8.676980137583847,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-json-tree-icon",
+			"bg": "--dsw-alias-bg-layer-1",
+			"floor": 3,
+			"why": "JSON 树图标",
+			"indicator": true,
+			"mode": "light",
+			"ratio": 5.703707925371313,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-json-tree-icon",
+			"bg": "--dsw-alias-bg-layer-1",
+			"floor": 3,
+			"why": "JSON 树图标",
+			"indicator": true,
+			"mode": "dark",
+			"ratio": 5.039579756391018,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-json-tree-punctuation",
+			"bg": "--dsw-alias-bg-layer-1",
+			"floor": 4.5,
+			"why": "JSON 树标点",
+			"mode": "light",
+			"ratio": 15.080688797723534,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-json-tree-punctuation",
+			"bg": "--dsw-alias-bg-layer-1",
+			"floor": 4.5,
+			"why": "JSON 树标点",
+			"mode": "dark",
+			"ratio": 11.060885390084907,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-json-tree-property",
+			"bg": "--dsw-alias-bg-layer-1",
+			"floor": 4.5,
+			"why": "JSON 树键名",
+			"mode": "light",
+			"ratio": 7.473625212413444,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-json-tree-property",
+			"bg": "--dsw-alias-bg-layer-1",
+			"floor": 4.5,
+			"why": "JSON 树键名",
+			"mode": "dark",
+			"ratio": 5.275910702468105,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-json-tree-keyword",
+			"bg": "--dsw-alias-bg-layer-1",
+			"floor": 4.5,
+			"why": "JSON 树关键字",
+			"mode": "light",
+			"ratio": 8.923832477730873,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-json-tree-keyword",
+			"bg": "--dsw-alias-bg-layer-1",
+			"floor": 4.5,
+			"why": "JSON 树关键字",
+			"mode": "dark",
+			"ratio": 7.6612301889872985,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-json-tree-number",
+			"bg": "--dsw-alias-bg-layer-1",
+			"floor": 4.5,
+			"why": "JSON 树数值",
+			"mode": "light",
+			"ratio": 9.173171170840982,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-json-tree-number",
+			"bg": "--dsw-alias-bg-layer-1",
+			"floor": 4.5,
+			"why": "JSON 树数值",
+			"mode": "dark",
+			"ratio": 7.459235628246884,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-json-tree-string",
+			"bg": "--dsw-alias-bg-layer-1",
+			"floor": 4.5,
+			"why": "JSON 树字符串",
+			"mode": "light",
+			"ratio": 4.7384787848533385,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-json-tree-string",
+			"bg": "--dsw-alias-bg-layer-1",
+			"floor": 4.5,
+			"why": "JSON 树字符串",
+			"mode": "dark",
+			"ratio": 6.1686269904571756,
+			"status": "PASS"
 		}
 	],
 	"shiki": [
@@ -1105,6 +1233,11 @@
 		"--dsw-specific-sidebar-nav-item-active": "semantic:alias",
 		"--dsw-specific-sidebar-nav-item-active-accent": "semantic:alias",
 		"--dsw-specific-tip": "semantic:alias",
+		"--dsw-alias-interactive-bg-hover": "semantic:hue",
+		"--dsw-alias-interactive-bg-active": "semantic:hue",
+		"--dsw-alias-interactive-bg-hover-accent": "semantic:hue",
+		"--dsw-alias-button-tool-bar-fill": "semantic:hue",
+		"--dsw-alias-button-tool-bar-hover": "semantic:hue",
 		"--dsw-alias-border-inverted": "semantic:literal-remapped",
 		"--dsw-alias-border-inverted2": "semantic:literal-remapped",
 		"--dsw-alias-brand-primary-new-colorprimary-new-color": "semantic:literal-remapped",
@@ -1118,7 +1251,15 @@
 		"--shiki-token-parameter": "shiki:contrast",
 		"--shiki-token-function": "shiki:contrast",
 		"--shiki-token-punctuation": "shiki:contrast",
-		"--shiki-token-link": "shiki:contrast"
+		"--shiki-token-link": "shiki:contrast",
+		"--dsw-alias-bg-document-selection": "accent:selection",
+		"--dsw-alias-json-tree-hover": "json-tree:hue",
+		"--dsw-alias-json-tree-icon": "json-tree:contrast",
+		"--dsw-alias-json-tree-punctuation": "json-tree:contrast",
+		"--dsw-alias-json-tree-property": "json-tree:contrast",
+		"--dsw-alias-json-tree-keyword": "json-tree:contrast",
+		"--dsw-alias-json-tree-number": "json-tree:contrast",
+		"--dsw-alias-json-tree-string": "json-tree:contrast"
 	},
 	"accents": {
 		"cinnabar": {
@@ -1379,8 +1520,8 @@
 				"failures": []
 			},
 			"failures": [],
-			"passCount": 58,
-			"totalPairs": 58,
+			"passCount": 72,
+			"totalPairs": 72,
 			"shikiCount": 18
 		},
 		"indigo": {
@@ -1641,8 +1782,8 @@
 				"failures": []
 			},
 			"failures": [],
-			"passCount": 58,
-			"totalPairs": 58,
+			"passCount": 72,
+			"totalPairs": 72,
 			"shikiCount": 18
 		},
 		"pine": {
@@ -1903,8 +2044,8 @@
 				"failures": []
 			},
 			"failures": [],
-			"passCount": 58,
-			"totalPairs": 58,
+			"passCount": 72,
+			"totalPairs": 72,
 			"shikiCount": 18
 		},
 		"ink": {
@@ -2165,8 +2306,8 @@
 				"failures": []
 			},
 			"failures": [],
-			"passCount": 58,
-			"totalPairs": 58,
+			"passCount": 72,
+			"totalPairs": 72,
 			"shikiCount": 18
 		}
 	}

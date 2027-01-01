@@ -43,6 +43,16 @@ check(
     : `geometry restated in: ${restatedGeometry.map((rule) => rule.selector).join(' | ')}`,
 )
 
+const quietScrollbarOptOut = detailsSource.includes(':not([data-sidebar-scrollbar-quiet])::-webkit-scrollbar-thumb:hover')
+  && detailsSource.includes(':not([data-sidebar-scrollbar-quiet])::-webkit-scrollbar-thumb:active')
+check(
+  'scrollbar hover respects quiet sidebar',
+  quietScrollbarOptOut,
+  quietScrollbarOptOut
+    ? 'skips [data-sidebar-scrollbar-quiet] so sidebar fade animation works'
+    : 'missing :not([data-sidebar-scrollbar-quiet]) guard on scrollbar hover/active rules',
+)
+
 const detailsContentRules = [...detailsSource.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)]
   .map((match) => match[1].trim())
   .filter((selector) => selector.length > 0 && !selector.startsWith('@') && !selector.includes('scrollbar'))

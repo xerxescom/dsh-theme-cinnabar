@@ -102,9 +102,9 @@ const ACCENT_TILT = { light: -0.012, dark: 0.008 }
  * Semantic tokens that keep the baseline role but move to a themed hue.
  * Hover washes follow the neutral tint instead of staying blue.
  */
-const SEMANTIC_HUES = {
-  '--dsw-alias-interactive-bg-hover': { hue: 80, chroma: 1.5 },
-  '--dsw-alias-interactive-bg-active': { hue: 80, chroma: 1.5 },
+export const SEMANTIC_HUES = {
+  '--dsw-alias-interactive-bg-hover': { hue: 80, chroma: 0.7 },
+  '--dsw-alias-interactive-bg-active': { hue: 80, chroma: 0.7 },
   '--dsw-alias-interactive-bg-hover-accent': { hue: 30, chroma: 1.4 },
   '--dsw-alias-button-tool-bar-fill': { hue: 80, chroma: 0.6 },
   '--dsw-alias-button-tool-bar-hover': { hue: 80, chroma: 0.6 },
@@ -136,6 +136,21 @@ const SHIKI_ROLES = {
 }
 
 /**
+ * JSON tree viewer roles (DSH 0.4 `JsonTree.module.css` renders over
+ * `--dsw-alias-bg-layer-1`). Hues mirror `SHIKI_ROLES` so tool-result JSON
+ * reads as part of the same warm paper-and-ink syntax family.
+ */
+export const JSON_TREE_HOVER = { token: '--dsw-alias-json-tree-hover', hue: 80, chroma: 0.7 }
+export const JSON_TREE_ROLES = {
+  '--dsw-alias-json-tree-icon': { hue: 80, chroma: 0.6, floor: 3.0, indicator: true, why: 'JSON 树图标' },
+  '--dsw-alias-json-tree-punctuation': { hue: 80, chroma: 0.35, floor: 4.5, why: 'JSON 树标点' },
+  '--dsw-alias-json-tree-property': { hue: 285, chroma: 0.95, floor: 4.5, why: 'JSON 树键名' },
+  '--dsw-alias-json-tree-keyword': { hue: 250, chroma: 1.0, floor: 4.5, why: 'JSON 树关键字' },
+  '--dsw-alias-json-tree-number': { hue: 55, chroma: 0.9, floor: 4.5, why: 'JSON 树数值' },
+  '--dsw-alias-json-tree-string': { hue: 150, chroma: 0.9, floor: 4.5, why: 'JSON 树字符串' },
+}
+
+/**
  * The reading surface.
  *
  * Dark is `#23201c` at OKLCH L 0.245: warm ink rather than black. Below about
@@ -152,8 +167,9 @@ export const SURFACE = { light: '#faf7f2', dark: '#23201c' }
 const TYPOGRAPHY = {
   '--dsh-font-family-text-default':
     '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif',
+  // Omit trailing bare `monospace` to match DSH 0.4 base.css (Windows CJK falls back to SimSun otherwise).
   '--dsh-font-family-code-default':
-    '"SF Mono", "JetBrains Mono", "Fira Code", Consolas, "Liberation Mono", Menlo, Courier, "PingFang SC", "Microsoft YaHei", monospace',
+    '"SF Mono", "JetBrains Mono", "Fira Code", Consolas, "Liberation Mono", Menlo, Courier, "PingFang SC", "Microsoft YaHei"',
 }
 
 const RADIUS = {
@@ -225,6 +241,15 @@ const PAIRS = [
   // re-solves against the page and a ring can land on the composer instead.
   { fg: '--dsw-alias-state-business-primary', bg: '--dsw-alias-bg-base', floor: 3.0, why: '焦点环 · 页面', indicator: true },
   { fg: '--dsw-alias-state-business-primary', bg: '--dsw-specific-input-major', floor: 3.0, why: '焦点环 · 输入框', indicator: true },
+  // 0.4 CodeMirror 6 document selection and JSON tree viewer.
+  { fg: '--dsw-alias-label-primary', bg: '--dsw-alias-bg-document-selection', floor: 7.0, why: '文档选区' },
+  ...Object.entries(JSON_TREE_ROLES).map(([fg, spec]) => ({
+    fg,
+    bg: '--dsw-alias-bg-layer-1',
+    floor: spec.floor,
+    why: spec.why,
+    ...(spec.indicator ? { indicator: true } : {}),
+  })),
 ]
 
 /** Code-highlight pairs: same gate, measured against the code block. */
@@ -740,6 +765,18 @@ export function generate(accent = ACCENTS.cinnabar) {
     }
   }
 
+  // 2b. Literal-colour semantic hue overrides (DSH 0.4 declares interactive
+  //     hover/active washes and toolbar buttons as literal colours rather than
+  //     var(--dsw-static-*) aliases, so Step 2 skips them).
+  for (const [name, spec] of Object.entries(semanticHues)) {
+    if (tokens[name] !== undefined) continue
+    const lRaw = resolveToken(name, modes.light)
+    const dRaw = resolveToken(name, modes.dark)
+    if (lRaw === null || dRaw === null || !isColor(lRaw) || !isColor(dRaw)) continue
+    tokens[name] = { light: remap(lRaw, spec), dark: remap(dRaw, spec) }
+    provenance[name] = 'semantic:hue'
+  }
+
   // 3. Literal-hex semantic tokens that should follow a ramp instead.
   for (const [name, source] of Object.entries(LITERAL_ALIASES)) {
     const seed = tokens[source]
@@ -857,6 +894,47 @@ export function generate(accent = ACCENTS.cinnabar) {
       }
     }
     if (changed) provenance[fix.token] = 'pair:contrast'
+  }
+
+  // 8c. DSH 0.4 workbench tokens: document selection follows the active accent
+  //     (translucent wash over `--dsw-alias-bg-base`), and JSON tree colours
+  //     are re-solved against `--dsw-alias-bg-layer-1` in the same warm family
+  //     as Shiki.
+  const accentPrimary = tokens['--dsw-alias-state-business-primary']
+  if (baseline.semantic.includes('--dsw-alias-bg-document-selection') && accentPrimary !== undefined) {
+    const lRgb = parseColor(accentPrimary.light)
+    const dRgb = parseColor(accentPrimary.dark)
+    if (lRgb !== null && dRgb !== null) {
+      tokens['--dsw-alias-bg-document-selection'] = {
+        light: toHex([lRgb[0], lRgb[1], lRgb[2], 0.24]),
+        dark: toHex([dRgb[0], dRgb[1], dRgb[2], 0.34]),
+      }
+      provenance['--dsw-alias-bg-document-selection'] = 'accent:selection'
+    }
+  }
+
+  const jsonHoverL = resolveToken(JSON_TREE_HOVER.token, modes.light)
+  const jsonHoverD = resolveToken(JSON_TREE_HOVER.token, modes.dark)
+  if (jsonHoverL !== null && jsonHoverD !== null && isColor(jsonHoverL) && isColor(jsonHoverD)) {
+    tokens[JSON_TREE_HOVER.token] = {
+      light: remap(jsonHoverL, { hue: JSON_TREE_HOVER.hue, chroma: JSON_TREE_HOVER.chroma }),
+      dark: remap(jsonHoverD, { hue: JSON_TREE_HOVER.hue, chroma: JSON_TREE_HOVER.chroma }),
+    }
+    provenance[JSON_TREE_HOVER.token] = 'json-tree:hue'
+  }
+
+  if (tokens['--dsw-alias-bg-layer-1'] !== undefined) {
+    for (const [name, spec] of Object.entries(JSON_TREE_ROLES)) {
+      const lRaw = resolveToken(name, modes.light)
+      const dRaw = resolveToken(name, modes.dark)
+      if (lRaw === null || dRaw === null || !isColor(lRaw) || !isColor(dRaw)) continue
+      const lFixed = recolourPair(lRaw, { hue: spec.hue, chroma: spec.chroma, floor: spec.floor, bgToken: '--dsw-alias-bg-layer-1' }, tokens, 'light')
+      const dFixed = recolourPair(dRaw, { hue: spec.hue, chroma: spec.chroma, floor: spec.floor, bgToken: '--dsw-alias-bg-layer-1' }, tokens, 'dark')
+      if (lFixed !== null && dFixed !== null) {
+        tokens[name] = { light: lFixed, dark: dFixed }
+        provenance[name] = 'json-tree:contrast'
+      }
+    }
   }
 
   // 9. Typography and shape (not colours; kept in a separate map so the colour

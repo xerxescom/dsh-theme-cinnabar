@@ -52,7 +52,14 @@ const wiring = [
   ['crossfades theme switches', /function withThemeFade/.test(clientSource) && /startViewTransition/.test(clientSource) && /data-dsh-vt-freeze/.test(clientSource) && /cinnabar-vt-bg/.test(clientSource) && /body\[data-dsh-theme-fade\]/.test(clientSource)],
   ['plays the curtain after styling', /step\("boot entrance", \(\) => playBoot\(ctx\)\)/.test(clientSource)],
   ['remembers the curtain switch', /function writeMotion\(on\)/.test(clientSource) && /writeMotion\(next\)/.test(clientSource)],
-  ['marks rows waiting on you', /PENDING_ATTRIBUTE/.test(clientSource) && /useSessionStatus/.test(clientSource) && /sidebar\.footer\.action/.test(clientSource)],
+  ['reads session status service directly', /PENDING_ATTRIBUTE/.test(clientSource) && /COMPLETION_ATTRIBUTE/.test(clientSource) && /uiSession:sessionStatus/.test(clientSource) && !/sidebar\.footer\.action/.test(clientSource)],
+  ['registers locale dictionary', /locale\.register\(LOCALE_NS, MESSAGES\)/.test(clientSource) && /locale\/change/.test(clientSource)],
+  ['registers plugin bundle config page', /plugins\.bundle\.config/.test(clientSource) && /key:\s*SOURCE/.test(clientSource)],
+  ['caps round pills against superellipse', (() => {
+    const pills = [...clientSource.matchAll(/borderRadius:\s*"999px"/g)].length
+    const round = [...clientSource.matchAll(/cornerShape:\s*"round"/g)].length
+    return pills > 0 && pills === round
+  })()],
 ]
 const wiringFailures = wiring.filter(([, ok]) => !ok).map(([name]) => name)
 check('client half wiring', wiringFailures.length === 0, wiringFailures.join('; ') || wiring.length + ' checks')

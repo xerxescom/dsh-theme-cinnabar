@@ -88,6 +88,7 @@ export function renderStyles({ workspace = false } = {}) {
     'HERO_CSS',
     'ROUND_CSS',
     'TOOLROW_CSS',
+    'WORKBENCH_CSS',
   ].map(literal).join('\n')
 
   /** The palette as the runtime publishes it: one rule per scheme. */

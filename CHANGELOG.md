@@ -3,6 +3,16 @@
 版本号以 `package.json` 为准；每一版只写"使用者能感觉到的东西"和"升级时会踩的坑"。
 设计推理不在这里，见 [docs/design.md](docs/design.md)。
 
+## 0.19.0
+
+深度适配 DSH 0.4 工作台、状态服务、多语言与插件配置页，并新增四套墨韵点缀色与装饰层独立开关。
+
+- **四套墨韵点缀色与装饰层独立开关**：支持朱砂 / 靛青 / 竹青 / 松烟四套 WCAG 门禁点缀色，以及纸纹、回合版框、液态玻璃的独立开关，同步更新中英文 README 与在线交互预览页。
+- **DSH 0.4 细节与字体修复**：修复 `SEMANTIC_HUES` 跳过字面量 `rgba()` 导致悬停/激活与工具条仍偏冷蓝灰的问题；去掉 `--dsh-font-family-code-default` 末尾裸 `monospace` 以对齐 0.4 基线（避免 Windows 中文回退宋体），`kbd` 改为跟随 `--ds-font-family-code`；为设置页 5 处圆形/胶囊控件补齐 `corner-shape: round` 以适配 Electron 44 全局超椭圆圆角。
+- **0.4 新架构与交互升级**：侧栏状态提示直连 `ctx.uiSession.sessionStatus`（移除隐藏 `sidebar.footer.action` 桥接），新增完成未读与失败提醒竖条；接入 `ctx.locale` 支持中英文实时切换；注册 `plugins.bundle.config` 专属插件配置页（与通用设置实时同步）；滚动条悬停规则跳过 `[data-sidebar-scrollbar-quiet]` 以保留侧栏静默淡出。
+- **0.4 工作台延伸与回归覆盖**：CodeMirror 6 文档选区（`--dsw-alias-bg-document-selection`）跟随当前点缀色并通过 7:1 对比度门禁；JSON 树 7 个 token 重解至与 Shiki 同源的暖色语法色系；新增右侧 Dockkit 活跃页签书签细线层（`tools/workbench.mjs`）；扩展 0.4 离线回归样本并修复 `live-check.mjs` 对轮内 `steering` 插话分段书口的误报。
+- **验收记录**：DSH 0.4.0-rc.2 桌面端实测通过——门禁 107/107、运行时冒烟 62/62、契约 15/15、核心回归 4/4、深色真机 `live-check` 12/12（DPR 1.75，`--reading` 正文 14px/24px 对比度 14.55:1）。
+
 ## 0.18.0
 
 适配宿主 0.4.0-rc.2：放开版本范围，补上工序行样式，工具链跟着新包布局走。

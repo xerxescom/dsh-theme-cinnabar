@@ -52,14 +52,14 @@ export function detailsCss() {
    cinnabar. Mixing with the host's own hover token keeps a trace of the grey
    so the bar still reads as a scrollbar and not as an accent stripe. */
 @media (hover: hover) {
-  body ::-webkit-scrollbar-thumb:hover {
+  body :not([data-sidebar-scrollbar-quiet])::-webkit-scrollbar-thumb:hover {
     background-color: color-mix(in srgb,
       var(--dsw-alias-state-business-primary) 65%,
       var(--dsw-alias-scrollbar-hover-l2, var(--dsw-alias-scrollbar-bg-l2)));
   }
 }
 
-body ::-webkit-scrollbar-thumb:active {
+body :not([data-sidebar-scrollbar-quiet])::-webkit-scrollbar-thumb:active {
   background-color: color-mix(in srgb,
     var(--dsw-alias-state-business-primary) 75%,
     var(--dsw-alias-scrollbar-hover-l2, var(--dsw-alias-scrollbar-bg-l2)));
@@ -87,7 +87,7 @@ body [data-chat-turn] kbd {
   border: 0.5px solid var(--dsw-alias-border-l1);
   border-radius: var(--dsw-radius-xs, 4px);
   background: var(--dsw-alias-markdown-inline-code);
-  font-family: var(--dsh-font-family-code-default, ui-monospace, monospace);
+  font-family: var(--ds-font-family-code, var(--dsh-font-family-code-default));
   font-size: 0.875em;
   line-height: 1.6;
   box-shadow: inset 0 -1px 0 var(--cinnabar-prose-code-edge);

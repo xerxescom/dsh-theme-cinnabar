@@ -31,6 +31,7 @@ import './checks/15-finish.mjs'
 import './checks/16-access.mjs'
 import './checks/17-wiring.mjs'
 import './checks/18-contracts.mjs'
+import './checks/21-workbench.mjs'
 import './checks/19-preview.mjs'
 
 let failed = 0

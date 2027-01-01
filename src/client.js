@@ -87,6 +87,7 @@ window.__ModuleLoader__.load({
 		 */
 		const ROUND_CSS = __ROUND_CSS__;
 		const TOOLROW_CSS = __TOOLROW_CSS__;
+		const WORKBENCH_CSS = __WORKBENCH_CSS__;
 
 		/**
 		 * Exceptional states — a failed turn, a truncated one — get a seal.
@@ -165,12 +166,117 @@ window.__ModuleLoader__.load({
 			return Object.assign({}, PALETTE, preset.tokens);
 		}
 
+		/** Optional locale dictionary registered with ctx.locale when available. */
+		const LOCALE_NS = "cinnabar";
+		const MESSAGES = {
+			zh: {
+				"accent.cinnabar": "朱砂",
+				"accent.indigo": "靛青",
+				"accent.pine": "竹青",
+				"accent.ink": "松烟",
+				"accent.label": "点缀色",
+				"accent.groupAria": "选择点缀色",
+				"accent.aria": "点缀色：{name}",
+				"scheme.light": "浅色",
+				"scheme.dark": "深色",
+				"scheme.pair": "{accent} · {scheme}",
+				"title": "{accent} · 主题",
+				"switch.aria": "启用朱砂主题",
+				"hint.system": "已启用「{accent}」· 深浅跟随系统",
+				"hint.scheme": "已启用「{label}」",
+				"hint.off": "已关闭，使用 DSH 自带外观",
+				"motion.title": "启动动画",
+				"motion.aria": "启用启动动画",
+				"motion.on": "每次打开客户端，水墨晕开一次",
+				"motion.off": "已关闭，打开直接进入界面",
+				"layers.label": "装饰层",
+				"layer.paper": "纸纹",
+				"layer.paper.aria": "启用纸纹",
+				"layer.round": "回合版框",
+				"layer.round.aria": "启用回合版框",
+				"layer.glass": "液态玻璃",
+				"layer.glass.aria": "启用液态玻璃",
+				"summary": "宣纸暖白与暖墨主题：四套墨韵点缀色、液态玻璃、纸纹与回合版框均可独立开关。",
+			},
+			en: {
+				"accent.cinnabar": "Cinnabar",
+				"accent.indigo": "Indigo",
+				"accent.pine": "Bamboo Green",
+				"accent.ink": "Pine Soot",
+				"accent.label": "Accent",
+				"accent.groupAria": "Choose accent color",
+				"accent.aria": "Accent: {name}",
+				"scheme.light": "Light",
+				"scheme.dark": "Dark",
+				"scheme.pair": "{accent} · {scheme}",
+				"title": "{accent} · Theme",
+				"switch.aria": "Enable Cinnabar theme",
+				"hint.system": "{accent} enabled · Following system appearance",
+				"hint.scheme": "{label} enabled",
+				"hint.off": "Disabled, using default DSH appearance",
+				"motion.title": "Launch animation",
+				"motion.aria": "Enable launch animation",
+				"motion.on": "Ink blooms once when opening the client",
+				"motion.off": "Disabled, open directly into the interface",
+				"layers.label": "Layers",
+				"layer.paper": "Paper Grain",
+				"layer.paper.aria": "Enable paper grain",
+				"layer.round": "Round Frames",
+				"layer.round.aria": "Enable round frames",
+				"layer.glass": "Liquid Glass",
+				"layer.glass.aria": "Enable liquid glass",
+				"summary": "Warm paper-and-ink theme with 4 stationery accents, liquid glass, paper grain, and round frames.",
+			},
+		};
+
+		let translate = null;
+
+		function formatMessage(template, params) {
+			if (!params) return template;
+			return String(template).replace(/\{(\w+)\}/g, (match, key) => (Object.prototype.hasOwnProperty.call(params, key) ? String(params[key]) : match));
+		}
+
+		function t(key, params) {
+			if (typeof translate === "function") return translate(key, params);
+			const fallback = Object.prototype.hasOwnProperty.call(MESSAGES.zh, key) ? MESSAGES.zh[key] : key;
+			return formatMessage(fallback, params);
+		}
+
+		function installLocale(ctx, onLocaleChange) {
+			const attach = (scope, locale) => {
+				const disposeDict = scope.effect(() => locale.register(LOCALE_NS, MESSAGES), SOURCE + ": locale");
+				const bound = locale.bind(LOCALE_NS);
+				translate = bound;
+				const stopChange = typeof scope.on === "function"
+					? scope.effect(() => scope.on("locale/change", onLocaleChange), SOURCE + ": locale subscription")
+					: null;
+				scope.effect(() => () => {
+					if (translate === bound) translate = null;
+					void disposeDict;
+					void stopChange;
+					onLocaleChange();
+				}, SOURCE + ": locale reset");
+				onLocaleChange();
+			};
+			if (typeof ctx.inject === "function") {
+				ctx.inject(["locale"], (scope) => {
+					if (scope.locale && typeof scope.locale.register === "function") attach(scope, scope.locale);
+				});
+			} else if (ctx.locale && typeof ctx.locale.register === "function") {
+				attach(ctx, ctx.locale);
+			}
+		}
+
 		function accentName(accentId) {
-			return ACCENT_PRESETS[accentId]?.name || "朱砂";
+			const id = ACCENT_PRESETS[accentId] ? accentId : "cinnabar";
+			return t("accent." + id);
 		}
 
 		function schemeLabel(accentId, schemeId) {
-			return accentName(accentId) + " · " + (schemeId === "dark" ? "深色" : "浅色");
+			return t("scheme.pair", {
+				accent: accentName(accentId),
+				scheme: t(schemeId === "dark" ? "scheme.dark" : "scheme.light"),
+			});
 		}
 
 		const FADE_ATTRIBUTE = "data-dsh-theme-fade";
@@ -189,6 +295,8 @@ window.__ModuleLoader__.load({
 		const LIVE_ATTRIBUTE = "data-cinnabar-live";
 		/** The waiting-on-you mark. Values are the pending interaction kind. */
 		const PENDING_ATTRIBUTE = "data-cinnabar-pending";
+		/** The unread/failed completion reminder mark when neither running nor pending. */
+		const COMPLETION_ATTRIBUTE = "data-cinnabar-completion";
 		const PENDING_KINDS = ["approval", "plan-review", "question"];
 		const inject = ["theme", "slots", "sessions"];
 
@@ -391,10 +499,10 @@ window.__ModuleLoader__.load({
 				return h("div", { style: ROW_STYLE },
 					h("div", { style: HEAD_STYLE },
 						h("div", null,
-							h("div", { style: TITLE_STYLE }, h("span", { "aria-hidden": true, style: SEAL_STYLE }), label + " · 主题"),
+							h("div", { style: TITLE_STYLE }, h("span", { "aria-hidden": true, style: SEAL_STYLE }), t("title", { accent: label })),
 							h("div", { style: HINT_STYLE }, on
-								? scheme === "system" ? "已启用「" + label + "」· 深浅跟随系统" : "已启用「" + schemeLabel(accent, scheme) + "」"
-								: "已关闭，使用 DSH 自带外观"),
+								? scheme === "system" ? t("hint.system", { accent: label }) : t("hint.scheme", { label: schemeLabel(accent, scheme) })
+								: t("hint.off")),
 						),
 						// The switch. Off retracts the token layer and the stylesheet, so the
 						// built-in appearance comes back untouched.
@@ -402,7 +510,7 @@ window.__ModuleLoader__.load({
 							type: "button",
 							role: "switch",
 							"aria-checked": on,
-							"aria-label": "启用朱砂主题",
+							"aria-label": t("switch.aria"),
 							onClick: () => props.setEnabled(!on),
 							style: switchStyle(on),
 						}, h("span", { style: knobStyle(on) })),
@@ -424,22 +532,23 @@ window.__ModuleLoader__.load({
 					),
 					// Accent presets (墨韵系列): same warm paper / ink base, different accent.
 					on && h("div", { style: SUB_ROW_STYLE },
-						h("div", { style: SUBTITLE_STYLE }, "点缀色"),
-						h("div", { role: "radiogroup", "aria-label": "选择点缀色", style: ACCENT_GROUP_STYLE },
+						h("div", { style: SUBTITLE_STYLE }, t("accent.label")),
+						h("div", { role: "radiogroup", "aria-label": t("accent.groupAria"), style: ACCENT_GROUP_STYLE },
 							ACCENT_ORDER.map((id) => {
 								const item = ACCENT_PRESETS[id];
 								const active = accent === id;
+								const name = accentName(id);
 								return h("button", {
 									key: id,
 									type: "button",
 									role: "radio",
 									"aria-checked": active,
-									"aria-label": "点缀色：" + item.name,
+									"aria-label": t("accent.aria", { name }),
 									onClick: () => props.setAccent(id),
 									style: accentChipStyle(active),
 								},
 									h("span", { "aria-hidden": true, style: dotStyle(item.swatch[scheme === "dark" ? "dark" : "light"]) }),
-									item.name,
+									name,
 								);
 							}),
 						),
@@ -448,25 +557,25 @@ window.__ModuleLoader__.load({
 					on && h("div", { style: DIVIDER_STYLE }),
 					on && h("div", { style: SUB_ROW_STYLE },
 						h("div", null,
-							h("div", { style: SUBTITLE_STYLE }, "启动动画"),
-							h("div", { style: HINT_STYLE }, motion ? "每次打开客户端，水墨晕开一次" : "已关闭，打开直接进入界面"),
+							h("div", { style: SUBTITLE_STYLE }, t("motion.title")),
+							h("div", { style: HINT_STYLE }, motion ? t("motion.on") : t("motion.off")),
 						),
 						h("button", {
 							type: "button",
 							role: "switch",
 							"aria-checked": motion,
-							"aria-label": "启用启动动画",
+							"aria-label": t("motion.aria"),
 							onClick: () => props.setMotion(!motion),
 							style: switchStyle(motion),
 						}, h("span", { style: knobStyle(motion) })),
 					),
 					on && h("div", { style: LAYER_ROW_STYLE },
-						h("div", { style: SUBTITLE_STYLE }, "装饰层"),
+						h("div", { style: SUBTITLE_STYLE }, t("layers.label")),
 						h("div", { style: ACCENT_GROUP_STYLE },
 							[
-								["paper", "纸纹", "启用纸纹"],
-								["round", "回合版框", "启用回合版框"],
-								["glass", "液态玻璃", "启用液态玻璃"],
+								["paper", t("layer.paper"), t("layer.paper.aria")],
+								["round", t("layer.round"), t("layer.round.aria")],
+								["glass", t("layer.glass"), t("layer.glass.aria")],
 							].map(([key, text, aria]) => h("button", {
 								key,
 								type: "button",
@@ -495,6 +604,7 @@ window.__ModuleLoader__.load({
 			// Re-render when the scheme changes anywhere: the chips mirror DSH's own
 			// preference, so the Appearance row above moves them too.
 			if (typeof ctx.on === "function") ctx.effect(() => ctx.on("theme/change", notify), SOURCE + ": row subscription");
+			step("register locale", () => installLocale(ctx, notify));
 
 			const useStore = (selector) => {
 				const [, force] = react.useReducer((n) => n + 1, 0);
@@ -555,6 +665,16 @@ window.__ModuleLoader__.load({
 				order: 13,
 				inject: () => ({ useStore, setEnabled, setScheme, setAccent, setLayer, setMotion }),
 			}, CinnabarRow));
+
+			function CinnabarBundleConfig(props) {
+				if (props && props.view === "summary") return t("summary");
+				return h(CinnabarRow, { useStore, setEnabled, setScheme, setAccent, setLayer, setMotion });
+			}
+
+			ctx.slots.inject("plugins.bundle.config", () => ctx.slots.register({
+				name: "plugins.bundle.config",
+				key: SOURCE,
+			}, CinnabarBundleConfig));
 		}
 
 		const ROW_STYLE = { display: "flex", flexDirection: "column", gap: "8px" };
@@ -581,6 +701,7 @@ window.__ModuleLoader__.load({
 			width: "9px",
 			height: "9px",
 			borderRadius: "999px",
+			cornerShape: "round",
 			background: color,
 			boxShadow: "inset 0 0 0 1px rgba(0, 0, 0, 0.14)",
 			flex: "none",
@@ -593,6 +714,7 @@ window.__ModuleLoader__.load({
 			fontSize: "12px",
 			padding: "3px 9px",
 			borderRadius: "999px",
+			cornerShape: "round",
 			cursor: "pointer",
 			border: "1px solid " + (active ? "var(--dsw-alias-brand-primary)" : "var(--dsw-alias-border-l2)"),
 			background: active ? "var(--dsw-alias-bg-layer-3)" : "transparent",
@@ -617,6 +739,7 @@ window.__ModuleLoader__.load({
 			padding: 0,
 			border: "none",
 			borderRadius: "999px",
+			cornerShape: "round",
 			cursor: "pointer",
 			background: on ? "var(--dsw-alias-brand-primary)" : "var(--dsw-alias-bg-layer-3)",
 			transition: "background .15s",
@@ -630,6 +753,7 @@ window.__ModuleLoader__.load({
 			width: "16px",
 			height: "16px",
 			borderRadius: "999px",
+			cornerShape: "round",
 			background: on ? "var(--dsw-alias-label-primary-foreground)" : "var(--dsw-alias-label-tertiary)",
 			transition: "left .15s",
 		});
@@ -640,6 +764,7 @@ window.__ModuleLoader__.load({
 			fontSize: "12px",
 			padding: "3px 10px",
 			borderRadius: "999px",
+			cornerShape: "round",
 			cursor: "pointer",
 			border: "1px solid " + (active ? "var(--dsw-alias-brand-primary)" : "var(--dsw-alias-border-l2)"),
 			background: active ? "var(--dsw-alias-bg-layer-3)" : "transparent",
@@ -649,12 +774,12 @@ window.__ModuleLoader__.load({
 		/** The one <style> this plugin owns; disabled (not removed) while the theme is off. */
 		let styleElement = null;
 
-		const ALL_LAYERS_CSS = MOTION_VARIABLES + MOTION_CSS + GLASS_CSS + RUNNING_CSS + PROSE_VARIABLES + PROSE_CSS + IDENTITY_CSS + STAMP_CSS + CODEBLOCK_CSS + PAPER_VARIABLES + PAPER_CSS + DETAILS_CSS + ACCESS_VARIABLES + ACCESS_CSS + TOC_CSS + HERO_CSS + ROUND_CSS + TOOLROW_CSS;
+		const ALL_LAYERS_CSS = MOTION_VARIABLES + MOTION_CSS + GLASS_CSS + RUNNING_CSS + PROSE_VARIABLES + PROSE_CSS + IDENTITY_CSS + STAMP_CSS + CODEBLOCK_CSS + PAPER_VARIABLES + PAPER_CSS + DETAILS_CSS + ACCESS_VARIABLES + ACCESS_CSS + TOC_CSS + HERO_CSS + ROUND_CSS + TOOLROW_CSS + WORKBENCH_CSS;
 
 		function buildStyleText(accentId, layers) {
 			const base = layers.glass && layers.round
 				? ALL_LAYERS_CSS
-				: MOTION_VARIABLES + MOTION_CSS + (layers.glass ? GLASS_CSS : "") + RUNNING_CSS + PROSE_VARIABLES + PROSE_CSS + IDENTITY_CSS + STAMP_CSS + CODEBLOCK_CSS + PAPER_VARIABLES + PAPER_CSS + DETAILS_CSS + ACCESS_VARIABLES + ACCESS_CSS + TOC_CSS + HERO_CSS + (layers.round ? ROUND_CSS : "") + TOOLROW_CSS;
+				: MOTION_VARIABLES + MOTION_CSS + (layers.glass ? GLASS_CSS : "") + RUNNING_CSS + PROSE_VARIABLES + PROSE_CSS + IDENTITY_CSS + STAMP_CSS + CODEBLOCK_CSS + PAPER_VARIABLES + PAPER_CSS + DETAILS_CSS + ACCESS_VARIABLES + ACCESS_CSS + TOC_CSS + HERO_CSS + (layers.round ? ROUND_CSS : "") + TOOLROW_CSS + WORKBENCH_CSS;
 			const paperOff = layers.paper ? "" : PAPER_OFF_CSS;
 			const accentVars = ACCENT_PRESETS[accentId]?.variablesCss || "";
 			return base + paperOff + (accentVars ? "\n" + accentVars : "");
@@ -871,39 +996,59 @@ window.__ModuleLoader__.load({
 		}
 
 		/**
-		 * The live-session accent, data half.
+		 * Unified session-status cues on sidebar rows, data half.
 		 *
-		 * DSH renders the sidebar row without a state attribute, so this copies
-		 * ctx.sessions.list's running flag onto the row DSH already marks with
-		 * data-row-key="session:<id>"; the stylesheet does the rest. Repaints run on
-		 * list changes and on the gestures that mount rows the list never sees
-		 * (expanding a Workspace group renders rows that were not in the tree yet).
-		 * The listeners are capture-phase and rAF-coalesced, so a burst of updates
-		 * costs at most one scan per frame.
+		 * Reads DSH 0.4's `ctx.uiSession.sessionStatus` service directly via
+		 * optional `ctx.inject(["uiSession", "uiSession:sessionStatus"], ...)` and
+		 * falls back to `ctx.sessions.list` for `running` when the status service
+		 * is absent. Marks running, pending interaction, and unread/failed
+		 * completion reminders on `data-row-key="session:<id>"`.
 		 * @param ctx - client cordis context.
 		 */
 		function applyLiveRows(ctx) {
 			const doc = globalThis.document;
-			if (!doc || typeof doc.querySelectorAll !== "function" || typeof doc.addEventListener !== "function") return;
+			if (!doc || typeof doc.querySelectorAll !== "function") return;
 			const list = ctx.sessions && ctx.sessions.list;
-			if (!list || typeof list.getSnapshot !== "function") return;
+			const hasList = !!(list && typeof list.getSnapshot === "function");
+			let statusService = null;
+
+			const syncAttr = (row, name, value) => {
+				if (value.length > 0) {
+					if (row.getAttribute(name) !== value) row.setAttribute(name, value);
+				} else if (row.hasAttribute(name)) {
+					row.removeAttribute(name);
+				}
+			};
+
+			const clearRows = () => {
+				const rows = doc.querySelectorAll("[data-row-key^='session:']");
+				for (const row of rows) {
+					if (row.hasAttribute(LIVE_ATTRIBUTE)) row.removeAttribute(LIVE_ATTRIBUTE);
+					if (row.hasAttribute(PENDING_ATTRIBUTE)) row.removeAttribute(PENDING_ATTRIBUTE);
+					if (row.hasAttribute(COMPLETION_ATTRIBUTE)) row.removeAttribute(COMPLETION_ATTRIBUTE);
+				}
+			};
 
 			const paint = () => {
-				const snapshot = list.getSnapshot();
-				const byId = (snapshot && snapshot.byId) || {};
+				const statusMap = statusService && typeof statusService.getSnapshot === "function" ? statusService.getSnapshot() : null;
+				const listSnapshot = hasList ? list.getSnapshot() : null;
+				const listById = (listSnapshot && listSnapshot.byId) || {};
 				const rows = doc.querySelectorAll("[data-row-key^='session:']");
 				for (const row of rows) {
 					const key = row.getAttribute("data-row-key") || "";
-					const summary = key.startsWith("session:") ? byId[key.slice(8)] : undefined;
-					if (summary !== undefined && summary.running === true) {
-						if (row.getAttribute(LIVE_ATTRIBUTE) !== "running") row.setAttribute(LIVE_ATTRIBUTE, "running");
-					} else if (row.hasAttribute(LIVE_ATTRIBUTE)) {
-						row.removeAttribute(LIVE_ATTRIBUTE);
-					}
+					const id = key.startsWith("session:") ? key.slice(8) : "";
+					const st = id.length > 0 && statusMap && typeof statusMap.get === "function" ? statusMap.get(id) : undefined;
+					const summary = id.length > 0 ? listById[id] : undefined;
+					const isRunning = st && st.running !== undefined ? st.running === true : summary !== undefined && summary.running === true;
+					const pending = st && st.pendingInteraction ? st.pendingInteraction : null;
+					const pendingKind = pending && PENDING_KINDS.indexOf(pending.kind) !== -1 ? pending.kind : "";
+					const completion = !isRunning && pendingKind.length === 0 && st && st.completionUnread === true
+						? (st.completionFailed === true ? "failed" : "unread")
+						: "";
+					syncAttr(row, LIVE_ATTRIBUTE, isRunning ? "running" : "");
+					syncAttr(row, PENDING_ATTRIBUTE, pendingKind);
+					syncAttr(row, COMPLETION_ATTRIBUTE, completion);
 				}
-				// Rows can mount after the status store last changed (expanding a group),
-				// so every gesture repaint re-applies the waiting mark from the last snapshot.
-				paintPending(doc, pendingSnapshot);
 			};
 
 			let frame = 0;
@@ -919,81 +1064,46 @@ window.__ModuleLoader__.load({
 				});
 			};
 
+			const attachStatus = (scope, status) => {
+				statusService = status;
+				schedule();
+				const stop = typeof status.subscribe === "function" ? status.subscribe(schedule) : null;
+				scope.effect(() => () => {
+					if (typeof stop === "function") stop();
+					if (statusService === status) statusService = null;
+					schedule();
+				}, SOURCE + ": session status");
+			};
+
+			if (typeof ctx.inject === "function") {
+				ctx.inject(["uiSession", "uiSession:sessionStatus"], (scope) => {
+					const status = scope.uiSession && scope.uiSession.sessionStatus;
+					if (status && typeof status.getSnapshot === "function") attachStatus(scope, status);
+				});
+			} else if (ctx.uiSession && ctx.uiSession.sessionStatus && typeof ctx.uiSession.sessionStatus.getSnapshot === "function") {
+				attachStatus(ctx, ctx.uiSession.sessionStatus);
+			}
+
 			// A capture-phase listener sees the Workspace header's click and the row's
 			// keyboard expansion alike; visibilitychange covers a tab that was hidden
 			// while the state moved on.
 			const gestures = ["click", "keydown", "focusin", "visibilitychange"];
-			for (const name of gestures) doc.addEventListener(name, schedule, true);
+			const canListen = typeof doc.addEventListener === "function";
+			if (canListen) {
+				for (const name of gestures) doc.addEventListener(name, schedule, true);
+			}
 
 			paint();
-			const stop = typeof list.subscribe === "function" ? list.subscribe(schedule) : null;
+			const stop = hasList && typeof list.subscribe === "function" ? list.subscribe(schedule) : null;
 			ctx.effect(() => () => {
 				if (typeof stop === "function") stop();
-				for (const name of gestures) doc.removeEventListener(name, schedule, true);
+				if (canListen && typeof doc.removeEventListener === "function") {
+					for (const name of gestures) doc.removeEventListener(name, schedule, true);
+				}
 				if (frame !== 0 && typeof globalThis.cancelAnimationFrame === "function") globalThis.cancelAnimationFrame(frame);
 				frame = 0;
+				clearRows();
 			}, SOURCE + ": live rows");
-		}
-
-		/**
-		 * The waiting-on-you mark, data half.
-		 *
-		 * `running` is on the public session list, so applyLiveRows reads it without
-		 * React. `pendingInteraction` is not: it lives in the session-status store that
-		 * dsh-client-ui-session registers as a ROOT slot hook, which reaches a plugin
-		 * only as a `useSessionStatus` prop on a slot component. This file therefore
-		 * registers a component that renders nothing and does exactly one thing: keep
-		 * the store's pending kind on the matching sidebar row.
-		 *
-		 * The same gesture listeners as the running mark repaint from the last snapshot
-		 * so a Workspace group that expands later still gets its marks.
-		 */
-		let pendingSnapshot = null;
-
-		function paintPending(doc, statuses) {
-			if (!statuses || typeof statuses.get !== "function") return;
-			const rows = doc.querySelectorAll("[data-row-key^='session:']");
-			for (const row of rows) {
-				const key = row.getAttribute("data-row-key") || "";
-				const status = key.startsWith("session:") ? statuses.get(key.slice(8)) : undefined;
-				const pending = status && status.pendingInteraction ? status.pendingInteraction : null;
-				const kind = pending && PENDING_KINDS.indexOf(pending.kind) !== -1 ? pending.kind : "";
-				if (kind.length > 0) {
-					if (row.getAttribute(PENDING_ATTRIBUTE) !== kind) row.setAttribute(PENDING_ATTRIBUTE, kind);
-				} else if (row.hasAttribute(PENDING_ATTRIBUTE)) {
-					row.removeAttribute(PENDING_ATTRIBUTE);
-				}
-			}
-		}
-
-		function applyPendingRows(ctx) {
-			if (typeof ctx.slots?.inject !== "function" || typeof ctx.slots.register !== "function") return;
-			const react = require("react");
-			const h = react.createElement;
-
-			function CinnabarPendingWatch(props) {
-				const statuses = props.useSessionStatus((state) => state);
-				react.useEffect(() => {
-					pendingSnapshot = statuses;
-					const doc = globalThis.document;
-					if (doc && typeof doc.querySelectorAll === "function") paintPending(doc, statuses);
-				}, [statuses]);
-				return null;
-			}
-
-			// The hook is only called where it exists: a host without the session
-			// package still renders this entry, it just has nothing to watch.
-			function CinnabarPendingBridge(props) {
-				if (typeof props.useSessionStatus !== "function") return null;
-				return h(CinnabarPendingWatch, props);
-			}
-
-			ctx.slots.inject("sidebar.footer.action", () => ctx.slots.register({
-				name: "sidebar.footer.action",
-				id: "cinnabar-pending",
-				// Renders null, so the order only decides where an invisible node sits.
-				order: 0,
-			}, CinnabarPendingBridge));
 		}
 
 		function apply(ctx) {
@@ -1012,9 +1122,6 @@ window.__ModuleLoader__.load({
 			step("style layer", () => applyStyleLayer(ctx));
 			// The sheet is up, so the rows it accents can be marked.
 			step("live rows", () => applyLiveRows(ctx));
-			// The waiting mark needs the session-status root hook, which only arrives as a
-			// slot component prop: an invisible entry does the watching.
-			step("pending rows", () => applyPendingRows(ctx));
 			// After the stylesheet, because the curtain is styled by it.
 			step("boot entrance", () => playBoot(ctx));
 		}

@@ -47,6 +47,15 @@ body { margin: 0; color: var(--dsw-alias-label-primary); font: 14px/1.6 "Segoe U
 .preview-tabs strong {font-weight:500; margin-right:auto;}
 .preview-workspace [data-composer-card] {position:relative;}
 .preview-placeholder {color:var(--dsw-alias-label-caption);}
+.preview-workbench {display:none;min-width:0;border-left:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-base);padding:12px;box-sizing:border-box;}
+.preview-workbench [data-dockkit-strip] {display:flex;gap:6px;margin-bottom:12px;}
+.preview-workbench [data-dockkit-tab] {padding:4px 10px;border-radius:var(--dsw-radius-sm);font-size:12px;color:var(--dsw-alias-label-secondary);}
+.preview-workbench [data-dockkit-tab][aria-selected="true"] {color:var(--dsw-alias-label-primary);background:var(--dsw-alias-markdown-tag);}
+.preview-json-sample {padding:10px 12px;border-radius:var(--dsw-radius-sm);background:var(--dsw-alias-bg-layer-1);font:12px/1.6 var(--ds-font-family-code, var(--dsh-font-family-code-default));}
+@media (min-width: 1024px) {
+  .preview-shell--chat {grid-template-columns:clamp(190px,22vw,300px) minmax(0,1fr) 220px;}
+  .preview-workbench {display:flex;flex-direction:column;}
+}
 `
 
 function fish(width) {
@@ -59,6 +68,8 @@ function sidebar(chat) {
     ['整理下周的读书笔记', ''],
     ['核对引用来源', 'data-cinnabar-live="running"'],
     ['确认章节排序', 'data-cinnabar-pending="approval"'],
+    ['整理索引完成（未读）', 'data-cinnabar-completion="unread"'],
+    ['导出目录失败', 'data-cinnabar-completion="failed"'],
   ]
   return `<aside class="preview-sidebar"><div class="preview-brand">${fish(26)}DeepSeek Harness</div>
     <button class="preview-new">＋ 新会话</button><div class="preview-heading">工作区</div>
@@ -68,7 +79,8 @@ function sidebar(chat) {
 }
 
 function composer(chat) {
-  return `<div class="preview-seat" data-composer-seat data-conversation-region="composer">
+  const goal = chat ? `<div data-goal-bar style="margin:0 auto 8px;padding:6px 12px;border-radius:var(--dsw-radius-md);background:var(--dsw-specific-menu);backdrop-filter:var(--dsw-menu-backdrop-filter);box-shadow:var(--dsw-elevation-panel);font-size:12px">当前目标：校对书目与引文</div>` : ''
+  return `<div class="preview-seat" data-composer-seat data-conversation-region="composer">${goal}
     <div class="GRgSLq_card" data-composer-card>
       <div class="GRgSLq_input" role="textbox" contenteditable="true" aria-label="消息">${chat ? '把第二章放在开头。' : '<span class="preview-placeholder">发消息或创建任务，/ 调用指令，@ 文件或会话</span>'}</div>
       <div class="GRgSLq_row"><div class="GRgSLq_tools"><button class="GRgSLq_add" aria-label="添加附件">＋</button></div>
@@ -85,6 +97,8 @@ function chatView(reading = '') {
     <div data-chat-turn="2" data-chat-group-key="notes"><details open><summary>查看摘录 · 1 个文件</summary><div data-chat-turn="2">第二章 / 渡口.md</div></details></div>
     <div data-chat-turn="2"><blockquote>清早的船靠岸时，沿街的门才开了一半。</blockquote>
     <pre><code>notes.find(entry =&gt; entry.chapter === 2 &amp;&amp; entry.references.some(reference =&gt; reference.location === "旧渡口" &amp;&amp; reference.kind === "访谈记录"))</code></pre></div>
+    <div data-chat-turn="2"><div data-program-call data-state="ok"><div data-disclosure-row><div data-disclosure-header>读取文件 ×2 · 核对第二章引文</div></div></div></div>
+    <div data-chat-turn="2"><div data-turn-card data-plan-card style="margin:10px 0;padding:10px 12px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-card-fill)">变更清单 · 2 个文件</div></div>
     <div data-chat-turn="3"><div data-message-bubble>下一章呢？</div></div>
     ${reading}
     </div></div>${composer(true)}`
@@ -104,9 +118,10 @@ export function workspacePreview(scene, mode, css, { reading, candidates = true 
     .preview-flow {--dsh-chat-content-width:min(100%,740px);}
     #reading-audit p {padding:0;}
   ` : ''
+  const workbench = chat ? `<aside class="preview-workbench" data-dockkit-host="dock"><div data-dockkit-pane-active><div role="tablist" data-dockkit-strip><div role="tab" data-dockkit-tab="t1" aria-selected="true">gate.mjs</div><div role="tab" data-dockkit-tab="t2" aria-selected="false">终端</div></div><div class="preview-json-sample"><span style="color:var(--dsw-alias-json-tree-property)">"theme"</span>: <span style="color:var(--dsw-alias-json-tree-string)">"cinnabar"</span></div></div></aside>` : ''
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>朱砂 · ${chat ? '对话' : '欢迎页'}</title><style>${css}\n${stageCss}\n${readingCss}\n${candidates ? candidateCss : ''}</style></head>
-    <body ${mode === 'dark' ? 'data-ds-dark-theme' : ''}><div class="preview-shell">${sidebar(chat)}
-    <main class="preview-workspace" data-conversation-content>${chat ? chatView(reading) : welcomeView()}</main></div></body></html>`
+    <body ${mode === 'dark' ? 'data-ds-dark-theme' : ''}><div class="preview-shell${chat ? ' preview-shell--chat' : ''}">${sidebar(chat)}
+    <main class="preview-workspace" data-conversation-content>${chat ? chatView(reading) : welcomeView()}</main>${workbench}</div></body></html>`
 }
 

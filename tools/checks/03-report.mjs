@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { ACCENTS, gate, generate } from '../palette.mjs'
+import { ACCENTS, JSON_TREE_HOVER, JSON_TREE_ROLES, SEMANTIC_HUES, gate, generate } from '../palette.mjs'
 import { check, pkg, tokens, report, baseline, clientSource } from './context.mjs'
 
 // --------------------------------------------------------------------------
@@ -53,6 +53,35 @@ check(
   'report gate is clean',
   Array.isArray(report.failures) && report.failures.length === 0,
   `${report.failures?.length ?? 'missing'} broken pairs recorded`,
+)
+
+const semanticHueIssues = Object.keys(SEMANTIC_HUES).filter(
+  (name) => tokens[name] === undefined || report.provenance?.[name] !== 'semantic:hue',
+)
+check(
+  'semantic hue overrides are applied',
+  semanticHueIssues.length === 0,
+  semanticHueIssues.length === 0
+    ? `${Object.keys(SEMANTIC_HUES).length} literal/alias hue overrides active`
+    : `inactive: ${semanticHueIssues.join(', ')}`,
+)
+
+const workbenchTokenIssues = []
+if (tokens['--dsw-alias-bg-document-selection'] === undefined || report.provenance?.['--dsw-alias-bg-document-selection'] !== 'accent:selection') {
+  workbenchTokenIssues.push('--dsw-alias-bg-document-selection')
+}
+if (tokens[JSON_TREE_HOVER.token] === undefined || report.provenance?.[JSON_TREE_HOVER.token] !== 'json-tree:hue') {
+  workbenchTokenIssues.push(JSON_TREE_HOVER.token)
+}
+for (const name of Object.keys(JSON_TREE_ROLES)) {
+  if (tokens[name] === undefined || report.provenance?.[name] !== 'json-tree:contrast') workbenchTokenIssues.push(name)
+}
+check(
+  'workbench tokens are themed',
+  workbenchTokenIssues.length === 0,
+  workbenchTokenIssues.length === 0
+    ? `document selection + ${Object.keys(JSON_TREE_ROLES).length + 1} JSON tree tokens active`
+    : `inactive: ${workbenchTokenIssues.join(', ')}`,
 )
 
 // Every accent preset in ACCENTS must be reported with zero contrast failures.

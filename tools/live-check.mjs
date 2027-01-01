@@ -266,31 +266,34 @@ function probeSource(expect) {
       : fail('消息身份：页边批注', problems.join('；'))
   }
 
-  // 在桌面端按宿主轮次分组量边。历史分页可能从回答中段开始，只核对有提问的轮次。
-  const visibleTurns = new Map()
+  // 在桌面端按实际书口分组量边：除了按轮次切分，轮内插话（steering）同样带
+  // [data-message-bubble]，会独立闭合上一块并新开书口。历史分页可能从回答中段
+  // 开始，只核对以提问/插话开头的书口。
+  const frames = []
   for (const row of document.querySelectorAll('[data-chat-turn]')) {
     if (row.parentElement.closest('[data-chat-turn]') || row.getBoundingClientRect().height === 0) continue
     const key = row.getAttribute('data-chat-turn')
-    if (!visibleTurns.has(key)) visibleTurns.set(key, [])
-    visibleTurns.get(key).push(row)
+    const startsFrame = row.querySelector('[data-message-bubble]') !== null
+    const prev = frames[frames.length - 1]
+    if (startsFrame || prev === undefined || prev.key !== key) frames.push({ key, rows: [row] })
+    else prev.rows.push(row)
   }
-  const complete = [...visibleTurns.values()].filter(rows => rows[0].querySelector('[data-message-bubble]'))
+  const complete = frames.filter(({ rows }) => rows[0].querySelector('[data-message-bubble]'))
   if (!complete.length) {
     pending('回合书口：圆角与接缝', '需要至少一轮带提问的会话')
   } else {
     const problems = []
-    for (const rows of complete) {
+    for (const { key, rows } of complete) {
       const first = getComputedStyle(rows[0])
       const last = getComputedStyle(rows[rows.length - 1])
       const radii = [first.borderTopLeftRadius, first.borderTopRightRadius, last.borderBottomLeftRadius, last.borderBottomRightRadius]
-      const key = rows[0].getAttribute('data-chat-turn')
       if (!radii.every(r => parseFloat(r) === expect.round.radiusPx)) problems.push('第 ' + key + ' 轮圆角 ' + radii.join('/'))
       const rects = rows.map(row => row.getBoundingClientRect())
       if (rects.slice(1).some((rect, i) => Math.max(Math.abs(rect.top - rects[i].bottom), Math.abs(rect.left - rects[0].left), Math.abs(rect.right - rects[0].right)) > 1 / dpr + 0.01)) {
         problems.push('第 ' + key + ' 轮边缘未接齐')
       }
     }
-    problems.length ? fail('回合书口：圆角与接缝', problems.join('；')) : pass('回合书口：圆角与接缝', complete.length + ' 轮首尾闭合，行间接齐')
+    problems.length ? fail('回合书口：圆角与接缝', problems.join('；')) : pass('回合书口：圆角与接缝', complete.length + ' 个书口首尾闭合，行间接齐')
   }
 
   // 版框边界：宿主的 ≥4 列宽表会按 100cqw 撑到整个对话区，框内必须把它收回来。
@@ -410,12 +413,13 @@ function probeSource(expect) {
   // 12. The status bars still own their edges alongside the selection fill.
   const liveRows = [...document.querySelectorAll('[data-row-key][data-cinnabar-live="running"]')]
   const waitingRows = [...document.querySelectorAll('[data-row-key][data-cinnabar-pending]')]
-  if (liveRows.length + waitingRows.length === 0) {
-    pending('侧栏：状态竖条', '没有运行中或等你回答的会话')
+  const completionRows = [...document.querySelectorAll('[data-row-key][data-cinnabar-completion]')]
+  if (liveRows.length + waitingRows.length + completionRows.length === 0) {
+    pending('侧栏：状态竖条', '没有运行中、等你回答或未读完成提醒的会话')
   } else {
-    const missing = [...liveRows, ...waitingRows].filter((row) => !getComputedStyle(row).boxShadow.includes('inset')).length
+    const missing = [...liveRows, ...waitingRows, ...completionRows].filter((row) => !getComputedStyle(row).boxShadow.includes('inset')).length
     missing === 0
-      ? pass('侧栏：状态竖条', liveRows.length + ' 运行中 / ' + waitingRows.length + ' 待回答，inset 阴影都在')
+      ? pass('侧栏：状态竖条', liveRows.length + ' 运行中 / ' + waitingRows.length + ' 待回答 / ' + completionRows.length + ' 完成提醒，inset 阴影都在')
       : fail('侧栏：状态竖条', missing + ' 行的 inset 阴影被盖掉了')
   }
 

@@ -13,7 +13,7 @@
 | 基线包 | `@deepseek-ai/dsh-client-ui-theme@0.4.0-rc.2`，来源 `desktop app.asar` |
 | profile | `desktop`（Electron 独占，CLI 装不进去） |
 | 主题 | 见 `package.json`——**不在这里写死**，它每次发版都变，而这一栏要回答的是"哪一版宿主验收过" |
-| 最近有版本记录的真机验收 | 2026-12-31（DSH 0.4.0-rc.2）：重启后主题加载生效（用户确认），未跑带调试端口的 live-check。上一轮 2026-12-13（DSH 0.3.0-rc.1，DPR 1.25）：**深色与浅色两套 `live-check` 各 15/15 通过**；`--reading` 深色正文/标题/列表 14.55:1、代码 8.84:1，浅色正文/标题/列表 18.29:1；2026-11-27 侧栏双状态与窄窗口横滚见 [侧栏与输入框验收归档](roadmap-archive.md#本轮交付侧栏当前会话选中态)。 |
+| 最近有版本记录的真机验收 | 2027-01-01（DSH 0.4.0-rc.2，深色，DPR 1.75，port 9333）：**`live-check` 12/12 通过**（6 项待准备数据，轮内 `steering` 插话分段书口 2/2 首尾闭合、行间接齐）；`--reading` 正文 14px / 24px（1.714）对比度 14.55:1；P0/P1/P2 新增 token 与样式表真机核对全过（无隐藏 footer 桥接、无末尾裸 `monospace`、暖色工具条、静默滚动条与完成提醒 CSS、文档选区与 JSON 树配色、Dockkit 书签层均已生效）。上一轮 2026-12-13（DSH 0.3.0-rc.1，DPR 1.25）：深色与浅色两套 `live-check` 各 15/15 通过；`--reading` 深色正文/标题/列表 14.55:1、代码 8.84:1，浅色正文/标题/列表 18.29:1；2026-11-27 侧栏双状态与窄窗口横滚见 [侧栏与输入框验收归档](roadmap-archive.md#本轮交付侧栏当前会话选中态)。 |
 | 门禁 | `npm run verify` 汇总产物检查、运行时冒烟与配色配对 |
 
 上面那个 `host-version` 标记由 `check.mjs` 核对：装上的 DSH 换了版本而这张表没跟着改，
@@ -58,11 +58,11 @@
   由 `animationend` + 兜底计时器 + 卸载清理三重收口。
 - **背景层是唯一的脆弱点。** 它依赖 DSH 的 DOM 属性；属性一改，图上不来（会 warn），但配色不受影响。
   「DOM 契约」那几条检查就是为了在升级后立刻告诉你。
-- **「等你回答」靠一个渲染 `null` 的槽位组件。** 待审批/待回答在 `sessionStatus` store 里，
-  它被注册成根级 slot hook，插件侧没有直接读取入口；主题往 `sidebar.footer.action` 注册了一个
-  空组件，用它的 `useSessionStatus` prop 把状态抄到行上。这是**唯一被允许的"借道"**：它不渲染
-  任何 DOM、不改布局，宿主没挂 session 包时组件返回 `null`、整层静默失效。如果以后上游公开了
-  根 hook，这段可以删掉。
+- **侧栏状态提示优先直连 `ctx.uiSession.sessionStatus`。** DSH 0.4 起主题通过可选
+  `ctx.inject(['uiSession', 'uiSession:sessionStatus'])` 直接订阅会话状态表，在侧栏行上标注
+  运行中（`data-cinnabar-live`）、待审批/待回答（`data-cinnabar-pending`）以及完成未读/失败提醒
+  （`data-cinnabar-completion`），不再挂载隐藏的 `sidebar.footer.action` 桥接组件；若宿主未提供
+  该服务，则自动退回 `ctx.sessions.list` 只标注运行中。
 - **设置弹窗仍然没有材质。** `role=dialog` 在 DSH 里既可能是侧面板也可能是全屏遮罩
   （侧栏抽屉本身就是 `role=dialog`），猜错的代价是整页糊一层；等有确定性的钩子再加。
 - **系统跟随的切换没有交叉淡入。** 交叉淡入挂在 `setTheme`（用户主动写偏好）上；系统

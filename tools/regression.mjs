@@ -37,7 +37,14 @@ function measurePage(mode) {
   const grain = css('[data-conversation-scroll]').backgroundImage.startsWith('url(')
   const selected = '[data-row-key][aria-selected=true]'
   const row = css(selected)
-  const status = ['[data-cinnabar-live]', '[data-cinnabar-pending]'].map(selector => css(selector).boxShadow.includes('inset'))
+  const status = [
+    '[data-cinnabar-live]',
+    '[data-cinnabar-pending]',
+    '[data-cinnabar-completion="unread"]',
+    '[data-cinnabar-completion="failed"]',
+  ].map(selector => css(selector).boxShadow.includes('inset'))
+  const workbenchTab = css('[data-dockkit-host] [data-dockkit-pane-active] [data-dockkit-tab][aria-selected="true"]')
+  const programCallTick = parseFloat(css('[data-program-call][data-state="ok"]', '::before').width)
   const table = select('.md-table-wide').getBoundingClientRect()
   const turn = select('#reading-audit').closest('[data-chat-turn]')
   const rect = turn.getBoundingClientRect()
@@ -65,6 +72,11 @@ function measurePage(mode) {
     grain, glass: card.backdropFilter, fill: card.backgroundColor,
     selectedFill: row.backgroundColor, selectedMark: row.backgroundImage.includes('linear-gradient'),
     selectedUnderline: row.textDecorationLine.includes('underline'), status,
+    workbenchTabMark: workbenchTab.backgroundImage.includes('linear-gradient'),
+    workbenchTabUnderline: workbenchTab.textDecorationLine.includes('underline'),
+    programCallTick: Number.isFinite(programCallTick) ? programCallTick : 0,
+    docSelection: token('--dsw-alias-bg-document-selection'),
+    jsonString: token('--dsw-alias-json-tree-string'),
     radius: parseFloat(border.borderBottomRightRadius),
     seam: Math.abs(question.getBoundingClientRect().bottom - rect.top),
     tableOutside: Math.max(rect.left - table.left, table.right - rect.right, 0),
@@ -85,6 +97,10 @@ function checkCase(config, page, reading, palette) {
     '玻璃与纸纹退化': (page.glass === (page.opaque ? 'none' : expectedFilter) || page.forced && page.glass === 'none') &&
       page.grain === (!page.opaque && !page.forced),
     '侧栏选中与双状态': page.forced ? page.selectedUnderline : page.selectedMark && page.status.every(Boolean),
+    '0.4 工作台与工序行': (page.forced ? page.workbenchTabUnderline : page.workbenchTabMark) &&
+      page.programCallTick >= 1.5 &&
+      page.docSelection === palette['--dsw-alias-bg-document-selection'][config.mode] &&
+      page.jsonString === palette['--dsw-alias-json-tree-string'][config.mode],
     '版框、宽表与页面宽度': page.overflow <= 1 && page.tableOutside <= 1 && page.seam <= 1 && page.radius === ROUND.radiusPx,
     '正文、列表、嵌套引用、链接与行内代码': Object.values(reading).every(role =>
       role.count > 0 && role.count === role.contrastSamples && role.contrast >= 4.5) && reading.link.count === reading.link.underlined,

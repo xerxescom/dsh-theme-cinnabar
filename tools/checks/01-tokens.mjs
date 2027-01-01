@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { check, tokens } from './context.mjs'
+import { check, data, tokens } from './context.mjs'
 
 // --------------------------------------------------------------------------
 // Shape of tokens.json
@@ -20,3 +20,11 @@ for (const [name, pair] of Object.entries(tokens)) {
   }
 }
 check('tokens.json shape', shapeErrors.length === 0, shapeErrors.slice(0, 5).join('; ') || `${seen.size} tokens`)
+
+const codeFontStack = data.typography?.['--dsh-font-family-code-default']
+const codeFontOk = typeof codeFontStack === 'string' && !/(?:^|,)\s*monospace\s*$/i.test(codeFontStack)
+check(
+  'code font stack omits bare monospace',
+  codeFontOk,
+  codeFontOk ? 'matches DSH 0.4 base.css (avoids Windows SimSun fallback)' : `unexpected code font tail: ${codeFontStack}`,
+)

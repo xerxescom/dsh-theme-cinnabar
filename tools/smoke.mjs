@@ -87,7 +87,7 @@ const createNode = (tag) => {
   return node
 }
 
-const createDocument = () => {
+const createDocument = (rows = []) => {
   const head = []
   const bodyStyle = new Map()
   const body = {
@@ -118,6 +118,9 @@ const createDocument = () => {
     createElement: (tag) => createNode(tag),
     createElementNS: (_ns, tag) => createNode(tag),
     querySelector: () => null,
+    querySelectorAll: (selector) => (selector === "[data-row-key^='session:']" ? rows : []),
+    addEventListener: () => {},
+    removeEventListener: () => {},
   }
 }
 
@@ -182,16 +185,27 @@ const react = {
   },
 }
 
-const createContext = (theme) => {
+const createContext = (theme, { locale, sessionStatus, sessions } = {}) => {
   const effects = []
+  const localeListeners = new Set()
   let registration = null
-  /** Every slot registration, keyed by slot name — the theme now registers two. */
+  /** Every slot registration, keyed by slot name. */
   const registrations = new Map()
   const ctx = {
     theme,
+    ...(locale ? { locale } : {}),
+    ...(sessions ? { sessions } : {}),
+    ...(sessionStatus ? { uiSession: { sessionStatus } } : {}),
     on(event, fn) {
       if (event === 'theme/change') return theme.listen(fn)
+      if (event === 'locale/change') {
+        localeListeners.add(fn)
+        return () => localeListeners.delete(fn)
+      }
       return () => {}
+    },
+    emitLocale() {
+      for (const fn of [...localeListeners]) fn()
     },
     effect(execute) {
       const cleanup = execute()
@@ -199,6 +213,10 @@ const createContext = (theme) => {
       return () => {
         if (typeof cleanup === 'function') cleanup()
       }
+    },
+    inject(deps, callback) {
+      if (deps.includes('locale') && locale) callback(ctx)
+      if (deps.includes('uiSession:sessionStatus') && sessionStatus) callback(ctx)
     },
     slots: {
       inject: (_key, callback) => callback(),
@@ -220,8 +238,8 @@ const createContext = (theme) => {
   }
 }
 
-const mount = ({ storage = {}, theme = createTheme(), viewTransition, reducedMotion = false } = {}) => {
-  const document = createDocument()
+const mount = ({ storage = {}, theme = createTheme(), viewTransition, reducedMotion = false, rows = [], locale, sessionStatus, sessions } = {}) => {
+  const document = createDocument(rows)
   if (viewTransition) document.startViewTransition = viewTransition
   const setThemeBefore = Object.getOwnPropertyDescriptor(theme, 'setTheme')
   const map = new Map(Object.entries(storage))
@@ -252,7 +270,7 @@ const mount = ({ storage = {}, theme = createTheme(), viewTransition, reducedMot
   runInNewContext(CLIENT, sandbox, { filename: 'lib/client.js' })
   if (entry === null) throw new Error('lib/client.js never called __ModuleLoader__.load')
   const exported = entry.factory((name) => (name === 'react' ? react : {}))
-  const context = createContext(theme)
+  const context = createContext(theme, { locale, sessionStatus, sessions })
   exported.apply(context.ctx)
   return { exported, theme, localStorage, document, setThemeBefore, ...context }
 }
@@ -324,6 +342,11 @@ verify(
   'ships the accessibility layer in that stylesheet',
   freshStyle.textContent.includes('prefers-contrast: more') && freshStyle.textContent.includes('--cinnabar-hc-label-secondary'),
   'contrast mapping and its derived variables are in the same <style>',
+)
+verify(
+  'ships the workbench layer in that stylesheet',
+  freshStyle.textContent.includes('[data-dockkit-host]') && freshStyle.textContent.includes('[data-dockkit-tab][aria-selected="true"]'),
+  'dockkit active tab bookmark is in the same <style>',
 )
 
 const veils = (mounted) => mounted.document.body.children.filter((node) => node.className === 'cinnabar-boot')
@@ -446,6 +469,12 @@ verify(
   fresh.localStorage.getItem('dsh-theme-cinnabar:accent') === 'indigo' && freshStyle.textContent.includes(expectedIndigo),
   `accent=${fresh.localStorage.getItem('dsh-theme-cinnabar:accent')}`,
 )
+const expectedIndigoSel = data.accents?.indigo?.tokens?.['--dsw-alias-bg-document-selection']?.light
+verify(
+  'switching accent updates document selection token',
+  expectedIndigoSel !== undefined && indigoLayer?.tokens['--dsw-alias-bg-document-selection']?.light === expectedIndigoSel,
+  `docSelection=${indigoLayer?.tokens['--dsw-alias-bg-document-selection']?.light}`,
+)
 
 const pineBoot = mount({ storage: { 'dsh-theme-cinnabar:accent': 'pine' } })
 const pineLayer = pineBoot.theme.layers.get('dsh-theme-cinnabar')
@@ -557,6 +586,134 @@ verify(
 const setThemeAfter = Object.getOwnPropertyDescriptor(fresh.theme, 'setTheme')
 verify('theme switch patch is removed on unmount', setThemeAfter?.value === fresh.setThemeBefore?.value, setThemeAfter === undefined ? 'no own method' : 'restored')
 verify('unmount clears the crossfade flag', fresh.document.body.attributes.has('data-dsh-theme-fade') === false, `flag=${fresh.document.body.attributes.has('data-dsh-theme-fade')}`)
+
+// --------------------------------------------------------------------------
+// 7. P1: direct sessionStatus, plugin config page, locale, quiet scrollbar
+// --------------------------------------------------------------------------
+
+const collectText = (node) => {
+  if (typeof node === 'string') return [node]
+  if (Array.isArray(node)) return node.flatMap(collectText)
+  if (node === null || typeof node !== 'object') return []
+  return collectText(node.props?.children ?? [])
+}
+
+verify(
+  'does not register hidden sidebar footer slot',
+  !fresh.registrations.has('sidebar.footer.action'),
+  fresh.registrations.has('sidebar.footer.action') ? 'legacy bridge still registered' : 'no hidden bridge',
+)
+
+const bundleConfig = fresh.registrations.get('plugins.bundle.config')
+verify(
+  'registers plugin bundle config page',
+  bundleConfig !== undefined && bundleConfig.declaration.key === 'dsh-theme-cinnabar',
+  bundleConfig?.declaration.key ?? 'none',
+)
+
+const summaryText = bundleConfig?.component({ view: 'summary' })
+verify(
+  'plugin config summary view returns localized summary',
+  typeof summaryText === 'string' && summaryText.length > 0,
+  String(summaryText ?? ''),
+)
+
+const cfgMount = mount()
+const cfgEntry = cfgMount.registrations.get('plugins.bundle.config')
+const cfgEl = cfgEntry?.component({ view: 'page' })
+const cfgTree = typeof cfgEl?.type === 'function' ? cfgEl.type(cfgEl.props) : cfgEl
+const cfgIndigo = find(cfgTree, (node) => node.props?.['aria-label'] === '点缀色：靛青')
+cfgIndigo?.props?.onClick()
+verify(
+  'plugin config page view shares theme state',
+  cfgMount.localStorage.getItem('dsh-theme-cinnabar:accent') === 'indigo'
+    && cfgMount.theme.layers.get('dsh-theme-cinnabar')?.tokens['--dsw-alias-state-business-primary']?.light === expectedIndigo,
+  `accent=${cfgMount.localStorage.getItem('dsh-theme-cinnabar:accent')}`,
+)
+
+const makeSessionRow = (id) => {
+  const row = createNode('div')
+  row.setAttribute('data-row-key', `session:${id}`)
+  return row
+}
+const mockRows = ['run', 'wait', 'unread', 'fail', 'both'].map(makeSessionRow)
+const statusMap = new Map([
+  ['run', { running: true, completionUnread: false, completionFailed: false }],
+  ['wait', { running: false, pendingInteraction: { kind: 'approval' }, completionUnread: false, completionFailed: false }],
+  ['unread', { running: false, completionUnread: true, completionFailed: false }],
+  ['fail', { running: false, completionUnread: true, completionFailed: true }],
+  ['both', { running: true, completionUnread: true, completionFailed: true }],
+])
+const mockStatusService = {
+  getSnapshot: () => statusMap,
+  subscribe: () => () => {},
+}
+const withStatus = mount({ rows: mockRows, sessionStatus: mockStatusService })
+const [rRun, rWait, rUnread, rFail, rBoth] = mockRows
+verify(
+  'sessionStatus service marks running, pending, unread, and failed rows',
+  rRun.getAttribute('data-cinnabar-live') === 'running'
+    && rWait.getAttribute('data-cinnabar-pending') === 'approval'
+    && rUnread.getAttribute('data-cinnabar-completion') === 'unread'
+    && rFail.getAttribute('data-cinnabar-completion') === 'failed',
+  `run=${rRun.getAttribute('data-cinnabar-live')} wait=${rWait.getAttribute('data-cinnabar-pending')} unread=${rUnread.getAttribute('data-cinnabar-completion')} fail=${rFail.getAttribute('data-cinnabar-completion')}`,
+)
+verify(
+  'running and pending outrank completion reminders',
+  rBoth.getAttribute('data-cinnabar-live') === 'running' && !rBoth.hasAttribute('data-cinnabar-completion'),
+  `both live=${rBoth.getAttribute('data-cinnabar-live')} completion=${rBoth.getAttribute('data-cinnabar-completion')}`,
+)
+for (const cleanup of withStatus.effects) if (typeof cleanup === 'function') cleanup()
+verify(
+  'unmount clears session status row attributes',
+  mockRows.every((row) => !row.hasAttribute('data-cinnabar-live') && !row.hasAttribute('data-cinnabar-pending') && !row.hasAttribute('data-cinnabar-completion')),
+  'all status attributes cleared',
+)
+
+const createMockLocale = (initial) => {
+  let lang = initial
+  const dicts = new Map()
+  return {
+    get active() { return lang },
+    setActive(next) { lang = next },
+    register(ns, messages) {
+      dicts.set(ns, messages)
+      return () => dicts.delete(ns)
+    },
+    bind(ns) {
+      return (key, params) => {
+        const dict = dicts.get(ns)?.[lang] ?? dicts.get(ns)?.en ?? {}
+        let text = dict[key] ?? key
+        if (params) {
+          text = String(text).replace(/\{(\w+)\}/g, (m, k) => (Object.prototype.hasOwnProperty.call(params, k) ? String(params[k]) : m))
+        }
+        return text
+      }
+    },
+  }
+}
+const mockLocale = createMockLocale('en')
+const enMount = mount({ locale: mockLocale })
+const enText = collectText(enMount.registration.component(rowProps(enMount)))
+verify(
+  'locale service renders English UI when active locale is en',
+  enText.includes('Cinnabar · Theme') && enText.includes('Accent') && enText.includes('Layers') && enText.includes('Paper Grain'),
+  enText.filter((s) => ['Cinnabar · Theme', 'Accent', 'Layers', 'Paper Grain'].includes(s)).join(', '),
+)
+mockLocale.setActive('zh')
+enMount.ctx.emitLocale()
+const zhText = collectText(enMount.registration.component(rowProps(enMount)))
+verify(
+  'locale/change live-updates settings row copy',
+  zhText.includes('朱砂 · 主题') && zhText.includes('点缀色') && zhText.includes('纸纹'),
+  zhText.filter((s) => ['朱砂 · 主题', '点缀色', '纸纹'].includes(s)).join(', '),
+)
+
+verify(
+  'quiet sidebar scrollbar opt-out ships in stylesheet',
+  freshStyle.textContent.includes(':not([data-sidebar-scrollbar-quiet])::-webkit-scrollbar-thumb:hover'),
+  'quiet sidebar keeps host fade transition',
+)
 
 // --------------------------------------------------------------------------
 // The documented smoke count has to match what actually ran — same reason as
