@@ -1,7 +1,16 @@
 import { join } from 'node:path'
 import { readClientBundle } from '../baseline.mjs'
 import { contrast, parseColor } from '../color.mjs'
-import { GLASS, GLASS_LIGHT, GLASS_WORST_CASE, GLASS_WORST_CASE_LIGHT, glassCss } from '../glass.mjs'
+import {
+  GLASS,
+  GLASS_CRYSTAL,
+  GLASS_CRYSTAL_LIGHT,
+  GLASS_LIGHT,
+  GLASS_WORST_CASE,
+  GLASS_WORST_CASE_LIGHT,
+  glassCrystalCss,
+  glassCss,
+} from '../glass.mjs'
 import { check, checks, pkg, data, tokens, clientSource, baseline } from './context.mjs'
 import { normalise } from './util.mjs'
 
@@ -127,4 +136,83 @@ check(
   'glass leaves the menu material to DSH',
   !reimplementsMenus,
   reimplementsMenus ? 'glass must not restate the design system\'s menu material' : 'composer only; menus keep the host material',
+)
+
+const crystalSource = glassCrystalCss()
+const embeddedCrystal = /const GLASS_CRYSTAL_CSS = `([\s\S]*?)`;/.exec(clientSource)?.[1]
+const crystalRules = [...crystalSource.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)]
+  .map((match) => match[1].trim())
+  .filter((selector) => selector.length > 0 && !selector.startsWith('@'))
+const unscopedCrystal = crystalRules.filter((selector) => !isDarkRule(selector) && !isLightRule(selector))
+const crystalFallbacks = /@supports not \(\(backdrop-filter/.test(crystalSource) && /prefers-reduced-transparency: reduce/.test(crystalSource)
+const crystalMenus = /--dsw-menu-surface-fill|--dsw-menu-backdrop-filter|--dsw-specific-menu/.test(crystalSource)
+check(
+  'crystal glass layer matches its generator',
+  embeddedCrystal !== undefined
+    && normalise(embeddedCrystal) === normalise(crystalSource)
+    && unscopedCrystal.length === 0
+    && crystalFallbacks
+    && !crystalMenus,
+  embeddedCrystal === undefined
+    ? 'GLASS_CRYSTAL_CSS template literal not found in lib/client.js'
+    : unscopedCrystal.length > 0
+      ? `${unscopedCrystal.length} unscoped: ${unscopedCrystal.slice(0, 2).join(' | ')}`
+      : !crystalFallbacks
+        ? 'crystal glass is missing fallbacks'
+        : crystalMenus
+          ? 'crystal glass must not restate the design system\'s menu material'
+          : normalise(embeddedCrystal) === normalise(crystalSource)
+            ? `${crystalSource.length} bytes, ${crystalRules.length} scoped rules, fallbacks intact`
+            : 'stale: run node tools/build-client.mjs',
+)
+
+const crystalRecipes = [
+  {
+    name: 'dark',
+    fill: GLASS_CRYSTAL.fill,
+    pane: () => parseColor(tokens['--dsw-specific-input-major'].dark),
+  },
+  {
+    name: 'light',
+    fill: GLASS_CRYSTAL_LIGHT.fill,
+    pane: () => {
+      const base = parseColor(tokens['--dsw-alias-bg-base'].light)
+      const tint = GLASS_CRYSTAL_LIGHT.tint / 100
+      return base.map((channel) => Math.round(channel * tint + 255 * (1 - tint)))
+    },
+  },
+]
+const crystalBackdrops = ['--dsw-alias-bg-base', '--dsw-alias-markdown-code-block']
+const crystalFloors = { '--dsw-alias-label-primary': 7, '--dsw-alias-label-secondary': 4.5 }
+const crystalRows = []
+for (const recipe of crystalRecipes) {
+  const [r, g, b] = recipe.pane()
+  const glassFill = [r, g, b, recipe.fill]
+  for (const bgToken of crystalBackdrops) {
+    const bgHex = tokens[bgToken]?.[recipe.name]
+    if (bgHex === undefined) continue
+    const backdrop = parseColor(bgHex)
+    for (const [fgToken, floor] of Object.entries(crystalFloors)) {
+      const fg = tokens[fgToken]?.[recipe.name]
+      if (fg === undefined) continue
+      crystalRows.push({
+        recipe: recipe.name,
+        bg: bgToken,
+        fg: fgToken,
+        floor,
+        ratio: contrast(parseColor(fg), glassFill, backdrop),
+      })
+    }
+  }
+}
+const crystalBroken = crystalRows.filter((row) => row.ratio < row.floor)
+const crystalExpected = crystalRecipes.length * crystalBackdrops.length * Object.keys(crystalFloors).length
+check(
+  'crystal glass panes stay readable on reading surfaces',
+  crystalBroken.length === 0 && crystalRows.length === crystalExpected,
+  crystalBroken.length === 0
+    ? crystalRows
+      .map((row) => `${row.recipe}/${row.fg.replace('--dsw-alias-', '')}@${row.bg.replace('--dsw-alias-', '')} ${row.ratio.toFixed(1)}:1`)
+      .join(', ')
+    : crystalBroken.map((row) => `${row.recipe}/${row.fg}@${row.bg} ${row.ratio.toFixed(2)} < ${row.floor}`).join(', '),
 )

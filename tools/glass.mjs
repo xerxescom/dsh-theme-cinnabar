@@ -17,16 +17,31 @@
  *      from `--dsw-alias-state-business-primary` rather than a literal, so the
  *      glow can never drift from the accent.
  *
- * Two recipes, one gate:
+ * Two intensities, two schemes:
  *
- *   - **dark — ink glass.** 88% of the composer surface, white rim, smoked
- *     brightness. Bound: a pure-white backdrop (a bright photo or a white code
- *     block smeared by the blur). 88% is what keeps body text at 7.8:1 there.
- *   - **light — paper glass.** 93% of the surface, a cinnabar hairline, no
- *     brightness shift. Bound: a pure-black backdrop (a dark photo scrolling
- *     under the composer). 93% is what keeps secondary text above 4.5:1 there;
- *     the material reads through the blur and the warm rim, not through more
- *     transparency.
+ *   - **standard (润泽):**
+ *     - dark — ink glass. 88% of the surface, white rim, smoked brightness.
+ *       Bound: a pure-white backdrop (body text clears 7:1 there).
+ *     - light — paper glass. 92% over a 45/55 paper/white mix, warm cinnabar
+ *       rim, no brightness shift. Bound: a pure-black backdrop (secondary text
+ *       clears 4.5:1 there).
+ *   - **crystal (晶透):**
+ *     - dark — 76% fill, 30px blur, stronger sheen, ring, and bloom. Checked
+ *       against reading surfaces (`bg-base` and `markdown-code-block`).
+ *     - light — 82% over a 40/60 paper/white mix, 26px blur, stronger warm
+ *       rim, ring, and bloom. Checked against reading surfaces.
+ *
+ * Surfaces covered (all keyed on stable DSH 0.4 `data-*` hooks):
+ *   - `[data-composer-card]` (plus clearing `[data-composer-seat]` fade and
+ *     flooring `[data-composer-dock]` with paper + grain)
+ *   - Takeover cards: `[data-approval-key] > div`, `[data-question-key] > section`,
+ *     `[data-plan-review-key] > section`
+ *   - Stack bars: `[data-goal-bar] > div`, `[data-queue-dock] > div` (glass on
+ *     `::before`; `::after` border stays untouched)
+ *   - Session panel: `[data-session-panel]` (no `::before` ring — `overflow-y: auto`)
+ *   - Settings modal & floating windows: `[data-shortcut-modal="settings"]`,
+ *     `[data-dockkit-float]:not([data-dockkit-content])` (rebinds
+ *     `--dsw-alias-settings-card-fill` so inner cards let the modal glass breathe)
  *
  * The light pane steps aside while the optional background image is on: that
  * image makes the backdrop arbitrary, and light readability is built on an
@@ -61,35 +76,35 @@ export const GLASS = {
   /** Blur radius of the pane. */
   blurPx: 26,
   /** Saturation lift: the ingredient that keeps a near-black surface from going grey. */
-  saturate: 160,
+  saturate: 180,
   /** Backdrop brightness. Slightly under 1 so the pane reads as smoked glass. */
-  brightness: 0.94,
+  brightness: 0.96,
   /** White wash along the top edge of the pane, and its softer midpoint. */
-  sheen: 0.11,
-  sheenSoft: 0.035,
+  sheen: 0.14,
+  sheenSoft: 0.045,
   /** The same wash while the composer has focus, and its midpoint. */
-  sheenActive: 0.16,
-  sheenActiveSoft: 0.05,
+  sheenActive: 0.19,
+  sheenActiveSoft: 0.06,
   /** Black wash along the bottom edge. */
   bottomWash: 0.06,
   /** White inset hairline, top edge, and the stronger focused value. */
-  rimTop: 'rgba(255, 255, 255, 0.26)',
-  rimTopActive: 'rgba(255, 255, 255, 0.34)',
+  rimTop: 'rgba(255, 255, 255, 0.34)',
+  rimTopActive: 'rgba(255, 255, 255, 0.44)',
   /** Black inset hairline, bottom edge, and the stronger focused value. */
   rimBottom: 'rgba(0, 0, 0, 0.36)',
   rimBottomActive: 'rgba(0, 0, 0, 0.38)',
   /** The 1px gradient ring: bright where the light enters, faint on the swing. */
   ring: {
-    head: 'rgba(255, 255, 255, 0.55)',
-    mid: 'rgba(255, 255, 255, 0.10)',
-    tail: 'rgba(255, 255, 255, 0.30)',
-    headActive: 'rgba(255, 255, 255, 0.70)',
-    midActive: 'rgba(255, 255, 255, 0.14)',
-    tailActive: 'rgba(255, 255, 255, 0.36)',
+    head: 'rgba(255, 255, 255, 0.65)',
+    mid: 'rgba(255, 255, 255, 0.14)',
+    tail: 'rgba(255, 255, 255, 0.36)',
+    headActive: 'rgba(255, 255, 255, 0.78)',
+    midActive: 'rgba(255, 255, 255, 0.18)',
+    tailActive: 'rgba(255, 255, 255, 0.44)',
   },
   /** Accent bloom in the pane's top-left corner, as a percentage of the token. */
-  bloom: 22,
-  bloomActive: 26,
+  bloom: 26,
+  bloomActive: 32,
   /** Drop shadow under the pane, resting and focused. */
   shadow: '0 22px 56px -20px rgba(0, 0, 0, 0.72)',
   shadowActive: '0 26px 64px -22px rgba(0, 0, 0, 0.76)',
@@ -110,32 +125,100 @@ export const GLASS_LIGHT = {
   /** Share of `--dsw-alias-bg-base` in the pane's fill; the rest is white. */
   tint: 45,
   blurPx: 22,
-  saturate: 130,
+  saturate: 150,
   brightness: 1,
   /** A white wash still helps over the translucent edge of a photo. */
-  sheen: 0.42,
-  sheenSoft: 0.12,
-  sheenActive: 0.52,
-  sheenActiveSoft: 0.16,
+  sheen: 0.48,
+  sheenSoft: 0.15,
+  sheenActive: 0.58,
+  sheenActiveSoft: 0.20,
   bottomWash: 0.03,
   /** The light source is warm here: a cinnabar hairline over paper. */
-  rimTop: 'color-mix(in srgb, var(--dsw-alias-state-business-primary) 20%, transparent)',
-  rimTopActive: 'color-mix(in srgb, var(--dsw-alias-state-business-primary) 26%, transparent)',
+  rimTop: 'color-mix(in srgb, var(--dsw-alias-state-business-primary) 26%, transparent)',
+  rimTopActive: 'color-mix(in srgb, var(--dsw-alias-state-business-primary) 34%, transparent)',
   /** A brown-black, not a neutral black: the shadow belongs to the paper. */
   rimBottom: 'rgba(96, 64, 44, 0.10)',
   rimBottomActive: 'rgba(96, 64, 44, 0.12)',
   ring: {
-    head: 'color-mix(in srgb, var(--dsw-alias-state-business-primary) 30%, transparent)',
-    mid: 'color-mix(in srgb, var(--dsw-alias-state-business-primary) 7%, transparent)',
-    tail: 'color-mix(in srgb, var(--dsw-alias-state-business-primary) 18%, transparent)',
-    headActive: 'color-mix(in srgb, var(--dsw-alias-state-business-primary) 38%, transparent)',
-    midActive: 'color-mix(in srgb, var(--dsw-alias-state-business-primary) 10%, transparent)',
-    tailActive: 'color-mix(in srgb, var(--dsw-alias-state-business-primary) 24%, transparent)',
+    head: 'color-mix(in srgb, var(--dsw-alias-state-business-primary) 38%, transparent)',
+    mid: 'color-mix(in srgb, var(--dsw-alias-state-business-primary) 10%, transparent)',
+    tail: 'color-mix(in srgb, var(--dsw-alias-state-business-primary) 24%, transparent)',
+    headActive: 'color-mix(in srgb, var(--dsw-alias-state-business-primary) 46%, transparent)',
+    midActive: 'color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent)',
+    tailActive: 'color-mix(in srgb, var(--dsw-alias-state-business-primary) 30%, transparent)',
   },
-  bloom: 10,
-  bloomActive: 14,
+  bloom: 14,
+  bloomActive: 19,
   shadow: '0 18px 40px -22px rgba(122, 84, 56, 0.24)',
   shadowActive: '0 22px 48px -24px rgba(122, 84, 56, 0.30)',
+}
+
+/**
+ * The high-clarity ("crystal" / 晶透) dark material. Lower fill opacity and a
+ * wider blur radius make scrolling content clearly smear through the pane;
+ * checked against reading surfaces (`--dsw-alias-bg-base` and
+ * `--dsw-alias-markdown-code-block`).
+ */
+export const GLASS_CRYSTAL = {
+  fill: 0.76,
+  blurPx: 30,
+  saturate: 195,
+  brightness: 0.98,
+  sheen: 0.18,
+  sheenSoft: 0.06,
+  sheenActive: 0.24,
+  sheenActiveSoft: 0.08,
+  bottomWash: 0.05,
+  rimTop: 'rgba(255, 255, 255, 0.42)',
+  rimTopActive: 'rgba(255, 255, 255, 0.54)',
+  rimBottom: 'rgba(0, 0, 0, 0.34)',
+  rimBottomActive: 'rgba(0, 0, 0, 0.38)',
+  ring: {
+    head: 'rgba(255, 255, 255, 0.76)',
+    mid: 'rgba(255, 255, 255, 0.18)',
+    tail: 'rgba(255, 255, 255, 0.44)',
+    headActive: 'rgba(255, 255, 255, 0.88)',
+    midActive: 'rgba(255, 255, 255, 0.22)',
+    tailActive: 'rgba(255, 255, 255, 0.52)',
+  },
+  bloom: 32,
+  bloomActive: 38,
+  shadow: '0 22px 56px -20px rgba(0, 0, 0, 0.72)',
+  shadowActive: '0 26px 64px -22px rgba(0, 0, 0, 0.76)',
+}
+
+/**
+ * The high-clarity ("crystal" / 晶透) light material. Lower fill opacity and
+ * paper tint lift the sheet brighter above the page while keeping warm
+ * cinnabar specular edges.
+ */
+export const GLASS_CRYSTAL_LIGHT = {
+  fill: 0.82,
+  tint: 40,
+  blurPx: 26,
+  saturate: 165,
+  brightness: 1.02,
+  sheen: 0.56,
+  sheenSoft: 0.18,
+  sheenActive: 0.66,
+  sheenActiveSoft: 0.24,
+  bottomWash: 0.025,
+  rimTop: 'color-mix(in srgb, var(--dsw-alias-state-business-primary) 34%, transparent)',
+  rimTopActive: 'color-mix(in srgb, var(--dsw-alias-state-business-primary) 42%, transparent)',
+  rimBottom: 'rgba(96, 64, 44, 0.10)',
+  rimBottomActive: 'rgba(96, 64, 44, 0.13)',
+  ring: {
+    head: 'color-mix(in srgb, var(--dsw-alias-state-business-primary) 46%, transparent)',
+    mid: 'color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent)',
+    tail: 'color-mix(in srgb, var(--dsw-alias-state-business-primary) 30%, transparent)',
+    headActive: 'color-mix(in srgb, var(--dsw-alias-state-business-primary) 54%, transparent)',
+    midActive: 'color-mix(in srgb, var(--dsw-alias-state-business-primary) 18%, transparent)',
+    tailActive: 'color-mix(in srgb, var(--dsw-alias-state-business-primary) 36%, transparent)',
+  },
+  bloom: 18,
+  bloomActive: 24,
+  shadow: '0 18px 42px -22px rgba(122, 84, 56, 0.24)',
+  shadowActive: '0 22px 50px -24px rgba(122, 84, 56, 0.30)',
 }
 
 /**
@@ -185,17 +268,29 @@ const pct = (value) => `${Math.round(value * 100)}%`
 const DOCK_SPILL_PX = 16
 
 /**
- * One scheme's rules: the pane, its lens edge, the seat change, and the two
- * fallbacks. Written as a function so both schemes keep the same structure and
- * a future tweak cannot drift between them.
+ * One scheme's rules: the composer, takeover cards, composer stack bars,
+ * session panel, settings modal, floating dockkit windows, their lens edges,
+ * the seat change, and the two fallbacks. Written as a function so every
+ * recipe and scheme keeps the same structure and cannot drift.
  *
  * @param {typeof GLASS} glass Numeric material constants.
  * @param {string} scope The body selector the rules hang from.
  * @param {string} label Human-readable recipe name for the comment.
- * @param {string} fill The pane's fill expression (already a CSS colour).
+ * @param {{ fill: string, panelFill: string, modalFill: string, modalCardPct: string }} surfaces Surface fills.
  * @returns {string} One scheme's stylesheet text.
  */
-function schemeCss(glass, scope, label, fill) {
+function schemeCss(glass, scope, label, { fill, panelFill, modalFill, modalCardPct }) {
+  const backdrop = `blur(${glass.blurPx}px) saturate(${glass.saturate}%) brightness(${glass.brightness})`
+  const paneBackground = (surfaceFill, active = false) => `
+    radial-gradient(120% 140% at 10% -20%,
+      color-mix(in srgb, var(--dsw-alias-state-business-primary) ${active ? glass.bloomActive : glass.bloom}%, transparent),
+      transparent 62%),
+    linear-gradient(180deg,
+      rgba(255, 255, 255, ${active ? glass.sheenActive : glass.sheen}),
+      rgba(255, 255, 255, ${active ? glass.sheenActiveSoft : glass.sheenSoft}) 36%,
+      rgba(255, 255, 255, 0) 64%,
+      rgba(0, 0, 0, ${glass.bottomWash})),
+    ${surfaceFill}`
   const ring = (state) => `linear-gradient(150deg,
       ${glass.ring[state === 'active' ? 'headActive' : 'head']} 0%,
       ${glass.ring[state === 'active' ? 'midActive' : 'mid']} 24%,
@@ -208,11 +303,54 @@ function schemeCss(glass, scope, label, fill) {
   }
 
   ${scope} [data-composer-card],
-  ${scope} [data-composer-card]:focus-within {
+  ${scope} [data-composer-card]:focus-within,
+  ${scope} [data-approval-key] > div,
+  ${scope} [data-question-key] > section,
+  ${scope} [data-plan-review-key] > section {
     background: var(--dsw-specific-input-major);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     box-shadow: var(--dsw-elevation-soft);
+  }
+
+  ${scope} [data-session-panel] {
+    background: var(--dsw-alias-bg-layer-1);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  ${scope} [data-shortcut-modal="settings"],
+  ${scope} [data-dockkit-float]:not([data-dockkit-content]) {
+    background: var(--dsw-alias-bg-layer-2);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: var(--dsw-elevation-soft);
+  }
+
+  ${scope} [data-shortcut-modal="settings"] {
+    --dsw-alias-settings-card-fill: var(--dsw-alias-bg-layer-2);
+  }
+
+  ${scope} [data-goal-bar] > div::before,
+  ${scope} [data-queue-dock] > div::before {
+    background: var(--dsw-alias-bg-layer-2);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  ${scope} [data-goal-bar] > div,
+  ${scope} [data-queue-dock] > div {
+    box-shadow: none;
+  }
+
+  ${scope} [data-composer-card]::before,
+  ${scope} [data-approval-key] > div::before,
+  ${scope} [data-question-key] > section::before,
+  ${scope} [data-plan-review-key] > section::before,
+  ${scope} [data-shortcut-modal="settings"]::before,
+  ${scope} [data-dockkit-float]:not([data-dockkit-content])::before {
+    display: none;
   }
 
   /* The stock scrim is back, so the footer already stands on paper: the sheet
@@ -226,25 +364,15 @@ function schemeCss(glass, scope, label, fill) {
 
   return `
 /* ---- liquid glass: ${label} (${scope}) ---- */
-/* The fill is the composer surface at ${pct(glass.fill)}; tools/check.mjs re-measures
-   both schemes against their bounds every run. Menus are not here: DSH already
-   ships a frosted menu material of its own. */
+/* The fill is at ${pct(glass.fill)}; tools/check.mjs re-measures the recipes
+   every run. Menus are not here: DSH already ships a frosted menu material of its own. */
 
-/* The composer: the one surface with no material of its own, floating over the
-   session, so the blur has something to chew on while messages scroll by. */
+/* The composer: floating over the session, so the blur has something to chew
+   on while messages scroll by. */
 ${scope} [data-composer-card] {
-  background:
-    radial-gradient(120% 140% at 10% -20%,
-      color-mix(in srgb, var(--dsw-alias-state-business-primary) ${glass.bloom}%, transparent),
-      transparent 62%),
-    linear-gradient(180deg,
-      rgba(255, 255, 255, ${glass.sheen}),
-      rgba(255, 255, 255, ${glass.sheenSoft}) 36%,
-      rgba(255, 255, 255, 0) 64%,
-      rgba(0, 0, 0, ${glass.bottomWash})),
-    ${fill};
-  -webkit-backdrop-filter: blur(${glass.blurPx}px) saturate(${glass.saturate}%) brightness(${glass.brightness});
-  backdrop-filter: blur(${glass.blurPx}px) saturate(${glass.saturate}%) brightness(${glass.brightness});
+  background:${paneBackground(fill)};
+  -webkit-backdrop-filter: ${backdrop};
+  backdrop-filter: ${backdrop};
   /* The design system's own elevation stroke stays in the stack: it is the
      0.5px rim outside the glass, and dropping it would leave the pane edgeless. */
   box-shadow:
@@ -255,13 +383,79 @@ ${scope} [data-composer-card] {
   transition: box-shadow var(--cinnabar-dur) var(--cinnabar-ease);
 }
 
+/* Composer takeover cards: approval, user question, and plan review. */
+${scope} [data-approval-key] > div,
+${scope} [data-question-key] > section,
+${scope} [data-plan-review-key] > section {
+  position: relative;
+  background:${paneBackground(fill)};
+  -webkit-backdrop-filter: ${backdrop};
+  backdrop-filter: ${backdrop};
+  box-shadow:
+    inset 0 1px 0 ${glass.rimTop},
+    inset 0 -1px 0 ${glass.rimBottom},
+    var(--dsw-elevation-soft),
+    ${glass.shadow};
+  transition: box-shadow var(--cinnabar-dur) var(--cinnabar-ease);
+}
+
+/* Composer stack bars: goal bar and queue dock already render their backdrop
+   on ::before and their border on ::after; keep ::after untouched. */
+${scope} [data-goal-bar] > div::before,
+${scope} [data-queue-dock] > div::before {
+  background:${paneBackground(modalFill)};
+  -webkit-backdrop-filter: ${backdrop};
+  backdrop-filter: ${backdrop};
+}
+
+${scope} [data-goal-bar] > div,
+${scope} [data-queue-dock] > div {
+  box-shadow:
+    inset 0 1px 0 ${glass.rimTop},
+    inset 0 -1px 0 ${glass.rimBottom};
+}
+
+/* Session panel: has overflow-y: auto, so intentionally omits the ::before ring. */
+${scope} [data-session-panel] {
+  background:${paneBackground(panelFill)};
+  -webkit-backdrop-filter: ${backdrop};
+  backdrop-filter: ${backdrop};
+  box-shadow:
+    inset 0 1px 0 ${glass.rimTop},
+    inset 0 -1px 0 ${glass.rimBottom},
+    var(--dsw-elevation-soft);
+}
+
+/* Settings modal and dockkit floating windows. */
+${scope} [data-shortcut-modal="settings"],
+${scope} [data-dockkit-float]:not([data-dockkit-content]) {
+  background:${paneBackground(modalFill)};
+  -webkit-backdrop-filter: ${backdrop};
+  backdrop-filter: ${backdrop};
+  box-shadow:
+    inset 0 1px 0 ${glass.rimTop},
+    inset 0 -1px 0 ${glass.rimBottom},
+    var(--dsw-elevation-soft),
+    ${glass.shadow};
+}
+
+/* Soften inner settings cards so the modal glass reads behind them. */
+${scope} [data-shortcut-modal="settings"] {
+  --dsw-alias-settings-card-fill: color-mix(in srgb, var(--dsw-alias-bg-layer-1) ${modalCardPct}, transparent);
+}
+
 /* The lens edge: a 1px gradient ring, bright where the light enters at the top
    left and faint on the opposite swing. This is the cue that makes a
    translucent pane read as glass instead of as a faded panel, and it costs no
    layout — a masked pseudo-element, no border, no padding on the card itself.
    Guarded, because without mask support the ring would paint over the pane. */
 @supports ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
-  ${scope} [data-composer-card]::before {
+  ${scope} [data-composer-card]::before,
+  ${scope} [data-approval-key] > div::before,
+  ${scope} [data-question-key] > section::before,
+  ${scope} [data-plan-review-key] > section::before,
+  ${scope} [data-shortcut-modal="settings"]::before,
+  ${scope} [data-dockkit-float]:not([data-dockkit-content])::before {
     content: '';
     box-sizing: border-box;
     position: absolute;
@@ -315,16 +509,7 @@ ${scope} [data-composer-seat] [data-composer-dock] {
 /* While the caret is in the composer the pane catches a little more light:
    the "liquid" half of the material is that it reacts, not that it moves. */
 ${scope} [data-composer-card]:focus-within {
-  background:
-    radial-gradient(120% 140% at 10% -20%,
-      color-mix(in srgb, var(--dsw-alias-state-business-primary) ${glass.bloomActive}%, transparent),
-      transparent 62%),
-    linear-gradient(180deg,
-      rgba(255, 255, 255, ${glass.sheenActive}),
-      rgba(255, 255, 255, ${glass.sheenActiveSoft}) 36%,
-      rgba(255, 255, 255, 0) 64%,
-      rgba(0, 0, 0, ${glass.bottomWash})),
-    ${fill};
+  background:${paneBackground(fill, true)};
   box-shadow:
     inset 0 1px 0 ${glass.rimTopActive},
     inset 0 -1px 0 ${glass.rimBottomActive},
@@ -347,8 +532,32 @@ ${solidFallback}
 `
 }
 
+function buildGlassSheet(darkGlass, lightGlass, labelPrefix, modalCardPct) {
+  const darkFill = `color-mix(in srgb, var(--dsw-specific-input-major) ${pct(darkGlass.fill)}, transparent)`
+  const darkPanelFill = `color-mix(in srgb, var(--dsw-alias-bg-layer-1) ${pct(darkGlass.fill)}, transparent)`
+  const darkModalFill = `color-mix(in srgb, var(--dsw-alias-bg-layer-2) ${pct(darkGlass.fill)}, transparent)`
+  const lightPaperMix = `color-mix(in srgb, var(--dsw-alias-bg-base) ${lightGlass.tint}%, white)`
+  const lightFill = `color-mix(in srgb, ${lightPaperMix} ${pct(lightGlass.fill)}, transparent)`
+  const lightPanelFill = `color-mix(in srgb, ${lightPaperMix} ${pct(lightGlass.fill)}, transparent)`
+  const lightModalFill = `color-mix(in srgb, ${lightPaperMix} ${pct(lightGlass.fill)}, transparent)`
+  return (
+    schemeCss(darkGlass, DARK_SCOPE, `${labelPrefix} dark / ink`, {
+      fill: darkFill,
+      panelFill: darkPanelFill,
+      modalFill: darkModalFill,
+      modalCardPct,
+    }) +
+    schemeCss(lightGlass, LIGHT_SCOPE, `${labelPrefix} light / paper`, {
+      fill: lightFill,
+      panelFill: lightPanelFill,
+      modalFill: lightModalFill,
+      modalCardPct,
+    })
+  )
+}
+
 /**
- * The glass stylesheet, both schemes.
+ * The standard ("润泽") glass stylesheet, both schemes.
  *
  * Written as one string so the client bundle can carry it without a network
  * round-trip, and so `tools/check.mjs` can scan exactly what ships.
@@ -356,10 +565,14 @@ ${solidFallback}
  * @returns {string} The stylesheet text.
  */
 export function glassCss() {
-  const darkFill = `color-mix(in srgb, var(--dsw-specific-input-major) ${pct(GLASS.fill)}, transparent)`
-  const lightFill = `color-mix(in srgb, color-mix(in srgb, var(--dsw-alias-bg-base) ${GLASS_LIGHT.tint}%, white) ${pct(GLASS_LIGHT.fill)}, transparent)`
-  return (
-    schemeCss(GLASS, DARK_SCOPE, 'dark / ink', darkFill) +
-    schemeCss(GLASS_LIGHT, LIGHT_SCOPE, 'light / paper', lightFill)
-  )
+  return buildGlassSheet(GLASS, GLASS_LIGHT, 'standard', '72%')
+}
+
+/**
+ * The high-clarity ("晶透") glass stylesheet, both schemes.
+ *
+ * @returns {string} The stylesheet text.
+ */
+export function glassCrystalCss() {
+  return buildGlassSheet(GLASS_CRYSTAL, GLASS_CRYSTAL_LIGHT, 'crystal', '58%')
 }

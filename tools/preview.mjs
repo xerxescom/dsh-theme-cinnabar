@@ -10,7 +10,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { contrast, parseColor } from './color.mjs'
-import { GLASS, GLASS_LIGHT, glassCss } from './glass.mjs'
+import { GLASS, GLASS_CRYSTAL, GLASS_CRYSTAL_LIGHT, GLASS_LIGHT, glassCrystalCss, glassCss } from './glass.mjs'
 import { detailsCss } from './details.mjs'
 import { bootEntranceCss } from './motion.mjs'
 import { derivePaper, paperCss, paperVariables } from './paper.mjs'
@@ -105,6 +105,15 @@ const glassWorstCaseLight = (() => {
   const pane = [r, g, b].map((channel) => Math.round(channel * tint + 255 * (1 - tint)))
   return contrast(parseColor(colour('--dsw-alias-label-secondary', 'light')), [...pane, GLASS_LIGHT.fill], parseColor('#000000'))
 })()
+
+/** Same re-scoping, targeting the crystal glass preview mode. */
+function scopeToCrystalWorkbench(css) {
+  return css
+    .replaceAll('body:not([data-ds-dark-theme]) ', 'body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"] ')
+    .replaceAll('body[data-ds-dark-theme] ', 'body[data-ds-dark-theme] #workbench:not([data-stock])[data-glass="crystal"] ')
+}
+
+const workbenchCrystalCss = scopeToCrystalWorkbench(glassCrystalCss())
 
 /** Real shipped decorative stylesheets, scoped to `#workbench:not([data-stock])`. */
 const workbenchCinnabarCss = scopeToWorkbench(
@@ -1290,6 +1299,7 @@ body[data-ds-dark-theme] .segmented button[aria-pressed="true"] {
 
 /* ---- shipped Cinnabar layers (scoped to #workbench:not([data-stock])) ---- */
 ${workbenchCinnabarCss}
+${workbenchCrystalCss}
 
 /* ---- view transition polish for scheme switch ---- */
 ::view-transition-old(root),
@@ -1479,7 +1489,7 @@ ${bootEntranceCss()}
                   <div class="wb-stamp-row">达到输出上限：行首盖 24px「断」方印，一眼看出哪里被截断。</div>
                 </div>
                 <div data-chat-turn="3">
-                  <p>继续向下滚动，这段正文会从底部的<strong>液态玻璃输入框</strong>背后模糊滑过。浅色是宣纸玻璃（${Math.round(GLASS_LIGHT.fill * 100)}% 不透明 + ${GLASS_LIGHT.blurPx}px 模糊），深色是墨玻璃（${Math.round(GLASS.fill * 100)}% 不透明 + ${GLASS.blurPx}px 模糊）；而输入框下面那行状态读数另垫了一张纸，正文不会透出来干扰阅读。</p>
+                  <p>继续向下滚动，这段正文会从底部的<strong>液态玻璃输入框</strong>背后模糊滑过。默认「润泽」档浅色 ${Math.round(GLASS_LIGHT.fill * 100)}% / ${GLASS_LIGHT.blurPx}px、深色 ${Math.round(GLASS.fill * 100)}% / ${GLASS.blurPx}px；切换到「晶透」档则进一步放开通透度（浅色 ${Math.round(GLASS_CRYSTAL_LIGHT.fill * 100)}% / ${GLASS_CRYSTAL_LIGHT.blurPx}px、深色 ${Math.round(GLASS_CRYSTAL.fill * 100)}% / ${GLASS_CRYSTAL.blurPx}px）。输入框下面那行状态读数另垫了一张纸，正文不会透出来干扰阅读。</p>
                   <p>点击顶部「<strong>对比原生</strong>」，整个工作台会立刻切回 DSH 原生白/灰配色、蓝强调色和聊天圆角气泡，两者的层次感与阅读舒适度一眼可见。</p>
                 </div>
               </div>
@@ -1572,13 +1582,23 @@ ${bootEntranceCss()}
                 </div>
                 <div class="wb-setting-row">
                   <div>
+                    <div class="wb-setting-title">液态玻璃</div>
+                    <div class="wb-setting-desc">覆盖输入框、接管卡、底部叠栏、会话面板、设置弹窗与浮动窗口</div>
+                  </div>
+                  <div class="layer-pills" role="radiogroup" aria-label="选择液态玻璃强度">
+                    <button type="button" class="layer-pill" data-glass-btn="off" role="radio" aria-checked="false">关闭</button>
+                    <button type="button" class="layer-pill" data-glass-btn="standard" role="radio" aria-checked="true">润泽</button>
+                    <button type="button" class="layer-pill" data-glass-btn="crystal" role="radio" aria-checked="false">晶透</button>
+                  </div>
+                </div>
+                <div class="wb-setting-row">
+                  <div>
                     <div class="wb-setting-title">装饰层</div>
                     <div class="wb-setting-desc">按习惯独立开关，偏好自动持久化</div>
                   </div>
                   <div class="layer-pills">
                     <button type="button" class="layer-pill" data-layer-btn="paper" role="switch" aria-checked="true">纸纹</button>
                     <button type="button" class="layer-pill" data-layer-btn="round" role="switch" aria-checked="true">回合版框</button>
-                    <button type="button" class="layer-pill" data-layer-btn="glass" role="switch" aria-checked="true">液态玻璃</button>
                   </div>
                 </div>
               </div>
@@ -1619,10 +1639,10 @@ ${bootEntranceCss()}
         <div class="metric">浅色正文 ${ratioOf('--dsw-alias-label-primary', '--dsw-alias-bg-base', 'light')}:1 · 深色正文 ${ratioOf('--dsw-alias-label-primary', '--dsw-alias-bg-base', 'dark')}:1 · ${passCount}/${pairCount} PASS</div>
       </article>
       <article class="feat">
-        <span class="feat-tag">02 · 双色液态玻璃</span>
-        <h3>输入框浮在纸上，读数落在纸上</h3>
-        <p>暗色墨玻璃与浅色宣纸玻璃各一套配方，高光描边随聚焦增强。最坏底色下依然守住可读性底线；菜单则保留宿主更准的雾面材质。</p>
-        <div class="metric">浅色叠纯黑最坏底 ${glassWorstCaseLight.toFixed(1)}:1 · 深色叠纯白最坏底 ${glassWorstCaseDark.toFixed(1)}:1</div>
+        <span class="feat-tag">02 · 多表面液态玻璃</span>
+        <h3>润泽 / 晶透双档，读数落在纸上</h3>
+        <p>覆盖输入框、审批/提问/计划评审卡、底部叠栏、会话面板、设置弹窗与浮动窗口；增强透镜高光环与光晕，菜单保留宿主原生雾面材质。</p>
+        <div class="metric">润泽最坏底：浅色 ${glassWorstCaseLight.toFixed(1)}:1 · 深色 ${glassWorstCaseDark.toFixed(1)}:1 · 晶透档阅读面全过门禁</div>
       </article>
       <article class="feat">
         <span class="feat-tag">03 · 偏好持久化</span>
@@ -1633,8 +1653,8 @@ ${bootEntranceCss()}
       <article class="feat">
         <span class="feat-tag">04 · 墨韵系列与自由开关</span>
         <h3>四套点缀色，装饰层各自可控</h3>
-        <p>内置朱砂、靛青、竹青、松烟四套点缀色，共用暖纸/暖墨基底并全部通过门禁；纸纹、回合版框、液态玻璃与启动动画均可单独开关。</p>
-        <div class="metric">朱砂 / 靛青 / 竹青 / 松烟 · 全部 58/58 PASS</div>
+        <p>内置朱砂、靛青、竹青、松烟四套点缀色，共用暖纸/暖墨基底并全部通过门禁；液态玻璃（关闭 / 润泽 / 晶透）、纸纹、回合版框与启动动画均可单独开关。</p>
+        <div class="metric">朱砂 / 靛青 / 竹青 / 松烟 · 全部 ${pairCount}/${pairCount} PASS</div>
       </article>
     </div>
   </section>
@@ -1724,7 +1744,7 @@ ${bootEntranceCss()}
   let stock = false
   let scene = 'chat'
   let accent = 'cinnabar'
-  const layers = { paper: true, round: true, glass: true }
+  const layers = { paper: true, round: true, glass: 'standard' }
 
   function applyAccentVars() {
     const preset = ACCENTS[accent]
@@ -1759,7 +1779,8 @@ ${bootEntranceCss()}
     wb.toggleAttribute('data-stock', stock)
     wb.toggleAttribute('data-no-paper', !layers.paper)
     wb.toggleAttribute('data-no-round', !layers.round)
-    wb.toggleAttribute('data-no-glass', !layers.glass)
+    wb.dataset.glass = layers.glass
+    wb.toggleAttribute('data-no-glass', layers.glass === 'off')
     wbBadge.textContent = label
     wbSideLabel.textContent = label
     wbSettingStatus.textContent = stock ? '已关闭（当前显示原生外观）' : '已启用「' + aName + ' · ' + schemeName + '」'
@@ -1787,6 +1808,9 @@ ${bootEntranceCss()}
     }
     for (const btn of document.querySelectorAll('[data-layer-btn]')) {
       btn.setAttribute('aria-checked', String(layers[btn.dataset.layerBtn]))
+    }
+    for (const btn of document.querySelectorAll('[data-glass-btn]')) {
+      btn.setAttribute('aria-checked', String(layers.glass === btn.dataset.glassBtn))
     }
     for (const el of document.querySelectorAll('.wb-scene')) {
       el.dataset.active = String(el.dataset.scene === scene)
@@ -1832,6 +1856,12 @@ ${bootEntranceCss()}
     btn.addEventListener('click', () => {
       const key = btn.dataset.layerBtn
       layers[key] = !layers[key]
+      syncUi()
+    })
+  }
+  for (const btn of document.querySelectorAll('[data-glass-btn]')) {
+    btn.addEventListener('click', () => {
+      layers.glass = btn.dataset.glassBtn
       syncUi()
     })
   }

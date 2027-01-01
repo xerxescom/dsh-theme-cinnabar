@@ -496,17 +496,35 @@ verify(
   fresh.localStorage.getItem('dsh-theme-cinnabar:round') === 'false' && !freshStyle.textContent.includes('--cinnabar-round-frame'),
   `round=${fresh.localStorage.getItem('dsh-theme-cinnabar:round')}`,
 )
-press(fresh, (node) => node.props?.['aria-label'] === '启用液态玻璃')
+press(fresh, (node) => node.props?.['aria-label'] === '液态玻璃：关闭')
 verify(
   'glass toggle off strips glass CSS and persists',
   fresh.localStorage.getItem('dsh-theme-cinnabar:glass') === 'false' && !freshStyle.textContent.includes('liquid glass'),
   `glass=${fresh.localStorage.getItem('dsh-theme-cinnabar:glass')}`,
 )
+press(fresh, (node) => node.props?.['aria-label'] === '液态玻璃：晶透')
+verify(
+  'crystal glass mode swaps to high-clarity stylesheet and persists',
+  fresh.localStorage.getItem('dsh-theme-cinnabar:glass') === 'crystal'
+    && freshStyle.textContent.includes('blur(30px)')
+    && freshStyle.textContent.includes('[data-session-panel]')
+    && freshStyle.textContent.includes('[data-shortcut-modal="settings"]')
+    && freshStyle.textContent.includes('[data-dockkit-float]'),
+  `glass=${fresh.localStorage.getItem('dsh-theme-cinnabar:glass')}`,
+)
 // Restore all three so subsequent teardown checks run against the default state.
 press(fresh, (node) => node.props?.['aria-label'] === '启用纸纹')
 press(fresh, (node) => node.props?.['aria-label'] === '启用回合版框')
-press(fresh, (node) => node.props?.['aria-label'] === '启用液态玻璃')
+press(fresh, (node) => node.props?.['aria-label'] === '液态玻璃：润泽')
 press(fresh, (node) => node.props?.['aria-label'] === '点缀色：朱砂')
+
+const crystalBoot = mount({ storage: { 'dsh-theme-cinnabar:glass': 'crystal' } })
+const crystalBootStyle = crystalBoot.document.styles[0]
+verify(
+  'stored crystal glass mode loads on boot',
+  crystalBootStyle?.textContent.includes('liquid glass: crystal') && crystalBootStyle?.textContent.includes('blur(30px)'),
+  crystalBootStyle?.textContent.includes('liquid glass: crystal') ? 'crystal sheet active on boot' : 'crystal sheet missing on boot',
+)
 
 // --------------------------------------------------------------------------
 // 4. A chip writes the persisted preference

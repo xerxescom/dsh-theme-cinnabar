@@ -41,6 +41,15 @@ const contracts = [
     [primitives]: ['data-disclosure-header', 'data-disclosure-row', 'data-open'],
   }],
   ['composer glass', { [conversation]: ['data-composer-seat', 'data-composer-card', 'data-composer-dock', 'data-conversation-region'] }],
+  ['extended glass surfaces', {
+    'dsh-client-ui-session-panel': ['data-session-panel'],
+    'dsh-client-ui-settings-general': ['data-shortcut-modal'],
+    'dsh-client-ui-approval': ['data-approval-key'],
+    'dsh-client-ui-user-questions': ['data-question-key', 'data-plan-review-key'],
+    'dsh-client-ui-goal': ['data-goal-bar'],
+    [conversation]: ['data-queue-dock'],
+    'dsh-client-ui-dockkit': ['data-dockkit-float', 'data-dockkit-content'],
+  }],
   ['theme and overlay', { 'dsh-client-ui-theme': ['data-ds-dark-theme', 'data-menu-material'] }],
 ]
 

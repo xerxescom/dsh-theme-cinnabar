@@ -79,7 +79,12 @@ jobs:
             "@deepseek-ai/dsh-client-ui-primitives@$DSH_PIN" \
             "@deepseek-ai/dsh-client-ui-session-status@$DSH_PIN" \
             "@deepseek-ai/dsh-client-ui-plugin-manager@$DSH_PIN" \
-            "@deepseek-ai/dsh-client-ui-dockkit@$DSH_PIN"
+            "@deepseek-ai/dsh-client-ui-dockkit@$DSH_PIN" \
+            "@deepseek-ai/dsh-client-ui-session-panel@$DSH_PIN" \
+            "@deepseek-ai/dsh-client-ui-settings-general@$DSH_PIN" \
+            "@deepseek-ai/dsh-client-ui-approval@$DSH_PIN" \
+            "@deepseek-ai/dsh-client-ui-user-questions@$DSH_PIN" \
+            "@deepseek-ai/dsh-client-ui-goal@$DSH_PIN"
 
       - name: 产物检查（基线取自 npm 同名同版本包）
         env:

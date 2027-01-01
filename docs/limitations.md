@@ -63,8 +63,10 @@
   运行中（`data-cinnabar-live`）、待审批/待回答（`data-cinnabar-pending`）以及完成未读/失败提醒
   （`data-cinnabar-completion`），不再挂载隐藏的 `sidebar.footer.action` 桥接组件；若宿主未提供
   该服务，则自动退回 `ctx.sessions.list` 只标注运行中。
-- **设置弹窗仍然没有材质。** `role=dialog` 在 DSH 里既可能是侧面板也可能是全屏遮罩
-  （侧栏抽屉本身就是 `role=dialog`），猜错的代价是整页糊一层；等有确定性的钩子再加。
+- **设置弹窗与浮窗现已接入液态玻璃，通用 `role=dialog` 仍不套材质。** DSH 0.4 为设置弹窗提供了确定性钩子
+  `[data-shortcut-modal="settings"]`，也为浮动窗体提供了 `[data-dockkit-float]:not([data-dockkit-content])`，
+  因此液态玻璃（润泽 / 晶透两档）只落在这类确定性表面及会话面板、审批/提问/计划评审卡和底部叠栏上；
+  宽泛的 `role=dialog` 仍可能命中侧栏抽屉或全屏遮罩，继续保持不覆盖。
 - **系统跟随的切换没有交叉淡入。** 交叉淡入挂在 `setTheme`（用户主动写偏好）上；系统
   配色翻转走的是 `publish()`，到我们手里时已经画完了。宿主若把 `setTheme` 设成不可写，
   包装会安静退回无过渡切换，不影响功能。

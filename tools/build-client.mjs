@@ -21,7 +21,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { accessCss, accessVariables } from './access.mjs'
 import { detailsCss } from './details.mjs'
-import { glassCss } from './glass.mjs'
+import { glassCrystalCss, glassCss } from './glass.mjs'
 import { identityCss } from './identity.mjs'
 import { codeblockCss } from './codeblock.mjs'
 import { motionCss, motionVariables } from './motion.mjs'
@@ -112,6 +112,7 @@ const values = {
   ),
   __MOTION_CSS__: q(motionCss({ surface, radius })),
   __GLASS_CSS__: template(glassCss(), 'glass CSS'),
+  __GLASS_CRYSTAL_CSS__: template(glassCrystalCss(), 'crystal glass CSS'),
   __RUNNING_CSS__: template(runningCss(), 'live-session CSS'),
   __PROSE_VARIABLES__: q(proseVariables(report.prose)),
   __PROSE_CSS__: template(proseCss(), 'reading-surface CSS'),

@@ -36,7 +36,7 @@ import { Cdp } from './cdp.mjs'
 import { readingExpression, summarizeReading } from './reading-audit.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { GLASS, GLASS_LIGHT } from './glass.mjs'
+import { GLASS, GLASS_CRYSTAL, GLASS_CRYSTAL_LIGHT, GLASS_LIGHT } from './glass.mjs'
 import { derivePaper } from './paper.mjs'
 import { ROUND } from './round.mjs'
 import { STAMP } from './stamp.mjs'
@@ -79,10 +79,16 @@ const EXPECT = {
     dark: shadowLayers('dark'),
   },
   glass: {
-    // The recipe as CSS serialises it: what `getComputedStyle().backdropFilter`
+    // The recipes as CSS serialises them: what `getComputedStyle().backdropFilter`
     // returns for the composer card.
-    dark: `blur(${GLASS.blurPx}px) saturate(${GLASS.saturate / 100}) brightness(${GLASS.brightness})`,
-    light: `blur(${GLASS_LIGHT.blurPx}px) saturate(${GLASS_LIGHT.saturate / 100}) brightness(${GLASS_LIGHT.brightness})`,
+    dark: {
+      standard: `blur(${GLASS.blurPx}px) saturate(${GLASS.saturate / 100}) brightness(${GLASS.brightness})`,
+      crystal: `blur(${GLASS_CRYSTAL.blurPx}px) saturate(${GLASS_CRYSTAL.saturate / 100}) brightness(${GLASS_CRYSTAL.brightness})`,
+    },
+    light: {
+      standard: `blur(${GLASS_LIGHT.blurPx}px) saturate(${GLASS_LIGHT.saturate / 100}) brightness(${GLASS_LIGHT.brightness})`,
+      crystal: `blur(${GLASS_CRYSTAL_LIGHT.blurPx}px) saturate(${GLASS_CRYSTAL_LIGHT.saturate / 100}) brightness(${GLASS_CRYSTAL_LIGHT.brightness})`,
+    },
   },
   // The later layers check their own geometry, exported by the generator that
   // draws them — no second copy of "56px" lives in this file.
@@ -194,15 +200,22 @@ function probeSource(expect) {
       : fail('阅读面：引用块', '底色 ' + qs.backgroundColor + '（期望 ' + hexToRgb(expect.prose[mode].quoteBg) + '），边线 ' + qs.borderLeftColor + '（期望 ' + hexToRgb(expect.prose[mode].quoteRule) + '）')
   }
 
-  // 3. Glass: the composer is the one surface it is allowed to touch.
+  // 3. Glass: accept either standard (润泽) or crystal (晶透) recipe.
   const card = document.querySelector('[data-composer-card]')
   if (card === null) {
     fail('液态玻璃', '找不到 [data-composer-card]')
   } else {
     const filter = getComputedStyle(card).backdropFilter
-    filter === expect.glass[mode]
-      ? pass('液态玻璃配方', filter)
-      : fail('液态玻璃配方', filter + '，期望 ' + expect.glass[mode])
+    const recipes = expect.glass[mode]
+    const normFilter = (value) => value.replace(/\s+brightness\(1\)$/, '')
+    const matches = (target) => filter === target || normFilter(filter) === normFilter(target)
+    if (matches(recipes.standard)) {
+      pass('液态玻璃配方', filter + '（润泽）')
+    } else if (matches(recipes.crystal)) {
+      pass('液态玻璃配方', filter + '（晶透）')
+    } else {
+      fail('液态玻璃配方', filter + '，期望 ' + recipes.standard + ' 或 ' + recipes.crystal)
+    }
   }
 
   // 4. Paper grain.

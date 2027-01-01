@@ -60,11 +60,12 @@ window.__ModuleLoader__.load({
 		const MOTION_CSS = __MOTION_CSS__;
 
 		/**
-		 * The liquid-glass material, dark scheme only. Kept as its own sheet so the
-		 * whole effect can be found, read and removed in one place — and because a
-		 * template literal keeps the CSS legible in the bundle (see tools/glass.mjs).
+		 * The liquid-glass material, standard and crystal intensities. Kept as its own
+		 * sheets so the whole effect can be found, read and removed in one place — and
+		 * because template literals keep the CSS legible in the bundle (see tools/glass.mjs).
 		 */
 		const GLASS_CSS = __GLASS_CSS__;
+		const GLASS_CRYSTAL_CSS = __GLASS_CRYSTAL_CSS__;
 		const RUNNING_CSS = __RUNNING_CSS__;
 
 		/**
@@ -194,8 +195,12 @@ window.__ModuleLoader__.load({
 				"layer.paper.aria": "启用纸纹",
 				"layer.round": "回合版框",
 				"layer.round.aria": "启用回合版框",
-				"layer.glass": "液态玻璃",
-				"layer.glass.aria": "启用液态玻璃",
+				"glass.label": "液态玻璃",
+				"glass.groupAria": "选择液态玻璃强度",
+				"glass.off": "关闭",
+				"glass.standard": "润泽",
+				"glass.crystal": "晶透",
+				"glass.aria": "液态玻璃：{mode}",
 				"summary": "宣纸暖白与暖墨主题：四套墨韵点缀色、液态玻璃、纸纹与回合版框均可独立开关。",
 			},
 			en: {
@@ -223,8 +228,12 @@ window.__ModuleLoader__.load({
 				"layer.paper.aria": "Enable paper grain",
 				"layer.round": "Round Frames",
 				"layer.round.aria": "Enable round frames",
-				"layer.glass": "Liquid Glass",
-				"layer.glass.aria": "Enable liquid glass",
+				"glass.label": "Liquid Glass",
+				"glass.groupAria": "Choose liquid glass intensity",
+				"glass.off": "Off",
+				"glass.standard": "Soft",
+				"glass.crystal": "Crystal",
+				"glass.aria": "Liquid glass: {mode}",
 				"summary": "Warm paper-and-ink theme with 4 stationery accents, liquid glass, paper grain, and round frames.",
 			},
 		};
@@ -368,11 +377,31 @@ window.__ModuleLoader__.load({
 			}
 		}
 
+		function readGlassMode() {
+			try {
+				const stored = globalThis.localStorage?.getItem(GLASS_KEY);
+				if (stored === "false" || stored === "off") return "off";
+				if (stored === "crystal") return "crystal";
+				return "standard";
+			} catch {
+				return "standard";
+			}
+		}
+
+		function writeGlassMode(mode) {
+			try {
+				const value = mode === "off" ? "false" : mode === "crystal" ? "crystal" : "true";
+				globalThis.localStorage?.setItem(GLASS_KEY, value);
+			} catch {
+				/* session only */
+			}
+		}
+
 		function readLayerPrefs() {
 			return {
 				paper: readFlag(PAPER_KEY),
 				round: readFlag(ROUND_KEY),
-				glass: readFlag(GLASS_KEY),
+				glass: readGlassMode(),
 			};
 		}
 
@@ -418,7 +447,7 @@ window.__ModuleLoader__.load({
 		 */
 		let paletteLayer = null;
 		let currentAccent = "cinnabar";
-		let currentLayers = { paper: true, round: true, glass: true };
+		let currentLayers = { paper: true, round: true, glass: "standard" };
 
 		function applyPalette(ctx, on, accentId) {
 			const nextAccent = accentId && ACCENT_PRESETS[accentId] ? accentId : currentAccent;
@@ -555,6 +584,25 @@ window.__ModuleLoader__.load({
 							}),
 						),
 					),
+					// Liquid glass intensity: off / soft (standard) / crystal.
+					on && h("div", { style: SECTION_ROW_STYLE },
+						h("div", { style: SUBTITLE_STYLE }, t("glass.label")),
+						h("div", { role: "radiogroup", "aria-label": t("glass.groupAria"), style: ACCENT_GROUP_STYLE },
+							[
+								["off", t("glass.off")],
+								["standard", t("glass.standard")],
+								["crystal", t("glass.crystal")],
+							].map(([id, text]) => h("button", {
+								key: id,
+								type: "button",
+								role: "radio",
+								"aria-checked": layers.glass === id,
+								"aria-label": t("glass.aria", { mode: text }),
+								onClick: () => props.setLayer("glass", id),
+								style: chipStyle(layers.glass === id),
+							}, text)),
+						),
+					),
 					// Optional decorative layers: keep what you love, turn off what gets in your way.
 					on && h("div", { style: SECTION_ROW_STYLE },
 						h("div", { style: SUBTITLE_STYLE }, t("layers.label")),
@@ -562,7 +610,6 @@ window.__ModuleLoader__.load({
 							[
 								["paper", t("layer.paper"), t("layer.paper.aria")],
 								["round", t("layer.round"), t("layer.round.aria")],
-								["glass", t("layer.glass"), t("layer.glass.aria")],
 							].map(([key, text, aria]) => h("button", {
 								key,
 								type: "button",
@@ -638,12 +685,15 @@ window.__ModuleLoader__.load({
 			};
 
 			const setLayer = (key, next) => {
-				if (layers[key] === next) return;
-				layers = Object.assign({}, layers, { [key]: next });
+				const value = key === "glass"
+					? (next === "off" || next === "crystal" ? next : "standard")
+					: Boolean(next);
+				if (layers[key] === value) return;
+				layers = Object.assign({}, layers, { [key]: value });
 				currentLayers = Object.assign({}, layers);
-				if (key === "paper") writeFlag(PAPER_KEY, next);
-				else if (key === "round") writeFlag(ROUND_KEY, next);
-				else if (key === "glass") writeFlag(GLASS_KEY, next);
+				if (key === "paper") writeFlag(PAPER_KEY, value);
+				else if (key === "round") writeFlag(ROUND_KEY, value);
+				else if (key === "glass") writeGlassMode(value);
 				syncStyleLayer();
 				notify();
 			};
@@ -814,9 +864,14 @@ window.__ModuleLoader__.load({
 		const ALL_LAYERS_CSS = MOTION_VARIABLES + MOTION_CSS + GLASS_CSS + RUNNING_CSS + PROSE_VARIABLES + PROSE_CSS + IDENTITY_CSS + STAMP_CSS + CODEBLOCK_CSS + PAPER_VARIABLES + PAPER_CSS + DETAILS_CSS + ACCESS_VARIABLES + ACCESS_CSS + TOC_CSS + HERO_CSS + ROUND_CSS + TOOLROW_CSS + WORKBENCH_CSS;
 
 		function buildStyleText(accentId, layers) {
-			const base = layers.glass && layers.round
+			const glassCssText = layers.glass === "crystal"
+				? GLASS_CRYSTAL_CSS
+				: layers.glass === "off"
+					? ""
+					: GLASS_CSS;
+			const base = layers.glass === "standard" && layers.round
 				? ALL_LAYERS_CSS
-				: MOTION_VARIABLES + MOTION_CSS + (layers.glass ? GLASS_CSS : "") + RUNNING_CSS + PROSE_VARIABLES + PROSE_CSS + IDENTITY_CSS + STAMP_CSS + CODEBLOCK_CSS + PAPER_VARIABLES + PAPER_CSS + DETAILS_CSS + ACCESS_VARIABLES + ACCESS_CSS + TOC_CSS + HERO_CSS + (layers.round ? ROUND_CSS : "") + TOOLROW_CSS + WORKBENCH_CSS;
+				: MOTION_VARIABLES + MOTION_CSS + glassCssText + RUNNING_CSS + PROSE_VARIABLES + PROSE_CSS + IDENTITY_CSS + STAMP_CSS + CODEBLOCK_CSS + PAPER_VARIABLES + PAPER_CSS + DETAILS_CSS + ACCESS_VARIABLES + ACCESS_CSS + TOC_CSS + HERO_CSS + (layers.round ? ROUND_CSS : "") + TOOLROW_CSS + WORKBENCH_CSS;
 			const paperOff = layers.paper ? "" : PAPER_OFF_CSS;
 			const accentVars = ACCENT_PRESETS[accentId]?.variablesCss || "";
 			return base + paperOff + (accentVars ? "\n" + accentVars : "");

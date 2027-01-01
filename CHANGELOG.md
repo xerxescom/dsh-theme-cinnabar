@@ -3,6 +3,14 @@
 版本号以 `package.json` 为准；每一版只写"使用者能感觉到的东西"和"升级时会踩的坑"。
 设计推理不在这里，见 [docs/design.md](docs/design.md)。
 
+## 0.19.2
+
+扩展液态玻璃至多个 DSH 0.4 核心表面，增强默认光学质感，并新增「关闭 / 润泽 / 晶透」三档切换。
+
+- **多表面液态玻璃扩展**：除输入框外，覆盖审批/提问/计划评审接管卡（`[data-approval-key] > div`、`[data-question-key] > section`、`[data-plan-review-key] > section`）、底部叠栏（`[data-goal-bar] > div::before`、`[data-queue-dock] > div::before`）、会话面板（`[data-session-panel]`）、设置弹窗（`[data-shortcut-modal="settings"]`，内层卡片同步降透）及 Dockkit 浮动窗口（`[data-dockkit-float]:not([data-dockkit-content])`）；宿主原生雾面菜单保持不变，`@supports not` 与 `prefers-reduced-transparency` 下完整退回不透明表面。
+- **光学增强与三档强度**：增强默认「润泽」档饱和度、高光洗色、1px 透镜环与左上角点缀光晕；新增高通透「晶透」档（深色 `76%` / `30px`，浅色 `82%` / `26px`），设置页拆分独立的「液态玻璃」单选行（`关闭 / 润泽 / 晶透`，英文 `Off / Soft / Crystal`，向下兼容旧版开关键值）。
+- **预览、文档与验证同步**：在线交互预览（`preview.html`）接入三档玻璃实时切换与晶透样式表，`tools/live-check.mjs` 同时识别润泽/晶透配方，更新截图与文档数字；`npm run verify`（110/110 门禁、64/64 冒烟）、`host:drift`（16/16 契约）及核心回归（4/4）全过。
+
 ## 0.19.1
 
 优化设置页与插件配置页排版，对齐 DSH 0.4 原生设置卡片节奏。
