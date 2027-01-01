@@ -197,7 +197,7 @@ const react = {
   },
 }
 
-const createContext = (theme, { locale, sessionStatus, sessions, shortcuts } = {}) => {
+const createContext = (theme, { locale, sessionStatus, sessions, workspaces, shortcuts } = {}) => {
   const effects = []
   const localeListeners = new Set()
   let registration = null
@@ -207,6 +207,7 @@ const createContext = (theme, { locale, sessionStatus, sessions, shortcuts } = {
     theme,
     ...(locale ? { locale } : {}),
     ...(sessions ? { sessions } : {}),
+    ...(workspaces ? { workspaces } : {}),
     ...(shortcuts ? { shortcuts } : {}),
     ...(sessionStatus ? { uiSession: { sessionStatus } } : {}),
     on(event, fn) {
@@ -230,6 +231,7 @@ const createContext = (theme, { locale, sessionStatus, sessions, shortcuts } = {
     inject(deps, callback) {
       if (deps.includes('locale') && locale) callback(ctx)
       if (deps.includes('shortcuts') && shortcuts) callback(ctx)
+      if (deps.includes('workspaces') && workspaces) callback(ctx)
       if (deps.includes('uiSession:sessionStatus') && sessionStatus) callback(ctx)
     },
     slots: {
@@ -252,7 +254,7 @@ const createContext = (theme, { locale, sessionStatus, sessions, shortcuts } = {
   }
 }
 
-const mount = ({ storage = {}, theme = createTheme(), viewTransition, reducedMotion = false, rows = [], flow = null, locale, sessionStatus, sessions, shortcuts } = {}) => {
+const mount = ({ storage = {}, theme = createTheme(), viewTransition, reducedMotion = false, rows = [], flow = null, locale, sessionStatus, sessions, workspaces, shortcuts } = {}) => {
   const document = createDocument(rows, flow)
   if (viewTransition) document.startViewTransition = viewTransition
   const setThemeBefore = Object.getOwnPropertyDescriptor(theme, 'setTheme')
@@ -284,7 +286,7 @@ const mount = ({ storage = {}, theme = createTheme(), viewTransition, reducedMot
   runInNewContext(CLIENT, sandbox, { filename: 'lib/client.js' })
   if (entry === null) throw new Error('lib/client.js never called __ModuleLoader__.load')
   const exported = entry.factory((name) => (name === 'react' ? react : {}))
-  const context = createContext(theme, { locale, sessionStatus, sessions, shortcuts })
+  const context = createContext(theme, { locale, sessionStatus, sessions, workspaces, shortcuts })
   exported.apply(context.ctx)
   return { exported, theme, localStorage, document, setThemeBefore, ...context }
 }
@@ -653,6 +655,93 @@ verify(
   !comboBoot.document.body.hasAttribute('data-cinnabar-surface-light')
     && !comboBoot.document.body.hasAttribute('data-cinnabar-surface-dark'),
   'surface attrs cleared',
+)
+
+// Workspace-aware accent bindings
+const wsSubs = new Set()
+let wsSessSnap = {
+  ids: ['s-exp', 's-prod'],
+  byId: {
+    's-exp': { id: 's-exp', cwd: '/repo/exp', retainedBy: { mainView: 1 } },
+    's-prod': { id: 's-prod', cwd: '/repo/prod', retainedBy: {} },
+  },
+}
+const wsSessions = {
+  list: {
+    getSnapshot: () => wsSessSnap,
+    subscribe: (fn) => { wsSubs.add(fn); return () => wsSubs.delete(fn) },
+  },
+}
+const wsService = {
+  list: {
+    getSnapshot: () => ({
+      items: [
+        { workspaceId: 'ws-exp', title: 'Experiments', path: '/repo/exp', sessionIds: ['s-exp'] },
+        { workspaceId: 'ws-prod', title: 'Production', path: '/repo/prod', sessionIds: ['s-prod'] },
+      ],
+    }),
+    subscribe: () => () => {},
+  },
+}
+let wsTransitions = 0
+const wsMount = mount({
+  sessions: wsSessions,
+  workspaces: wsService,
+  viewTransition: (cb) => { wsTransitions += 1; cb() },
+})
+press(wsMount, (node) => node.props?.['aria-label'] === '工作区点缀色：竹青')
+const wsBoundLayer = [...wsMount.theme.layers.values()][0]
+verify(
+  'binding workspace accent updates attr, palette, and storage',
+  wsMount.document.body.getAttribute('data-cinnabar-accent') === 'pine'
+    && wsBoundLayer?.tokens['--dsw-alias-state-business-primary']?.light === expectedPine
+    && JSON.parse(wsMount.localStorage.getItem('dsh-theme-cinnabar:workspace-accents') || '{}')['ws-exp'] === 'pine',
+  `attr=${wsMount.document.body.getAttribute('data-cinnabar-accent')}`,
+)
+wsSessSnap = {
+  ids: ['s-exp', 's-prod'],
+  byId: {
+    's-exp': { id: 's-exp', cwd: '/repo/exp', retainedBy: {} },
+    's-prod': { id: 's-prod', cwd: '/repo/prod', retainedBy: { mainView: 1 } },
+  },
+}
+for (const fn of wsSubs) fn()
+verify(
+  'switching active session to unbound workspace restores global accent with transition',
+  !wsMount.document.body.hasAttribute('data-cinnabar-accent') && wsTransitions >= 2,
+  `attr=${wsMount.document.body.getAttribute('data-cinnabar-accent')} transitions=${wsTransitions}`,
+)
+wsSessSnap = {
+  ids: ['s-exp', 's-prod'],
+  byId: {
+    's-exp': { id: 's-exp', cwd: '/repo/exp', retainedBy: { mainView: 1 } },
+    's-prod': { id: 's-prod', cwd: '/repo/prod', retainedBy: {} },
+  },
+}
+for (const fn of wsSubs) fn()
+press(wsMount, (node) => node.props?.['aria-label'] === '工作区点缀色：跟随全局')
+verify(
+  'clearing workspace accent binding removes entry and restores global accent',
+  !wsMount.document.body.hasAttribute('data-cinnabar-accent')
+    && JSON.parse(wsMount.localStorage.getItem('dsh-theme-cinnabar:workspace-accents') || '{}')['ws-exp'] === undefined,
+  'binding cleared',
+)
+const noWsMount = mount({
+  sessions: {
+    list: {
+      getSnapshot: () => ({ ids: ['s-cwd'], byId: { 's-cwd': { id: 's-cwd', cwd: 'E:\\work\\docs', retainedBy: { mainView: 1 } } } }),
+      subscribe: () => () => {},
+    },
+  },
+})
+const noWsTree = noWsMount.registration.component(rowProps(noWsMount))
+const noWsHint = find(noWsTree, (node) => Array.isArray(node.props?.children) && node.props.children.some((c) => typeof c === 'string' && c.includes('docs')))
+const emptySessTree = fresh.registration.component(rowProps(fresh))
+const hiddenWsRow = find(emptySessTree, (node) => node.props?.['aria-label'] === '为当前工作区选择点缀色')
+verify(
+  'missing workspaces service falls back to session cwd and hides when no session active',
+  noWsHint !== null && hiddenWsRow === null,
+  `cwdFallback=${noWsHint !== null} hiddenWhenEmpty=${hiddenWsRow === null}`,
 )
 
 // --------------------------------------------------------------------------

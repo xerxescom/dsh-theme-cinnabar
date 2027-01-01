@@ -553,6 +553,7 @@ DSH 的 Markdown 样式给勾选框 `accent-color: var(--dsw-alias-label-seconda
 - **集成终端审计（`dsh-client-ui-sidebar-terminal`）**：经检查 `client.terminal.js` 的 `TerminalTheme.update(background, foreground)`，终端画布会自动继承 `--dsw-alias-bg-base` 与 `--dsw-alias-label-primary`；但宿主未向 CSS 暴露 16 色 xterm ANSI 槽位，本主题不侵入式 monkey-patch xterm。
 - **插件专属配置页、双语与快捷键（`src/client.js`）**：注册 `plugins.bundle.config` 槽位（与通用设置页共享同一 store）；接入 `ctx.locale` 实时切换中英文文案；提供 3 套场景预设（文房标准 / 纯粹阅读 / 晶透光影）与可选的浅深独立配色记忆；全部可选层（点缀色 / 纸墨基底 / 纸纹 / 版框 / 液态玻璃）通过 `body` 上的 `data-cinnabar-*` 属性切换，单张 `<style>` 挂载后永不重写，且切换均接入 View Transition；可选注入 `ctx.shortcuts` 注册 4 条无默认热键冲突的命令；并为全部 `999px` 胶囊与圆点补齐 `cornerShape: "round"` 以适配超椭圆圆角。
 - **纸墨基底正交轴（`tools/palette.mjs` / `tools/build-client.mjs`）**：独立于 4 套点缀色的第二维基底选择——浅色提供「宣纸 `#faf7f2`（默认）」「素笺 `#fdfcf9`（低彩度高洁暖白，Δ39）」，深色提供「暖墨 `#23201c`（默认）」「玄墨 `#181614`（更深低发光暗墨，Δ57，层级间隔 0.030–0.032 L ≥ 0.025）」。客户端按增量 overlay 合并（不复制 PNG 纸纹瓷砖），全量 **4 × 2 × 2 = 16** 组组合通过 WCAG 2.1、阅读面、动效、高对比与暗阶间隔门禁。
+- **Workspace 感知点缀色（`src/client.js`）**：订阅 `ctx.sessions.list` 与可选的 `ctx.inject(["workspaces"])`，识别主视图当前会话（子代理自动回溯父会话）所属工作区；支持为工作区单独绑定点缀色（持久化至 `dsh-theme-cinnabar:workspace-accents`），切换会话时自动通过 View Transition 过渡，未绑定则跟随全局点缀色。宿主无 `workspaces` 服务时自动按 `session.cwd` 兜底，无活跃会话时静默隐藏该设置行。
 
 ## 系统适配
 

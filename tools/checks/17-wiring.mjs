@@ -60,6 +60,7 @@ const wiring = [
   ['ships scene presets and per-scheme preference', /const PRESETS = \{/.test(clientSource) && /PER_SCHEME_KEY/.test(clientSource) && /SCHEME_PREFS_KEY/.test(clientSource)],
   ['registers optional shortcuts commands', /ctx\.inject\(\["shortcuts"\]/.test(clientSource) && /cinnabar\.cycleAccent/.test(clientSource) && /cinnabar\.cycleGlass/.test(clientSource)],
   ['ships orthogonal paper/ink surface presets', /SURFACE_PRESETS/.test(clientSource) && /SURFACE_LIGHT_KEY/.test(clientSource) && /SURFACE_DARK_KEY/.test(clientSource) && /ATTR_SURFACE_LIGHT/.test(clientSource) && /ATTR_SURFACE_DARK/.test(clientSource)],
+  ['supports workspace-aware accent bindings', /WORKSPACE_ACCENTS_KEY/.test(clientSource) && /ctx\.inject\(\["workspaces"\]/.test(clientSource) && /workspaceId/.test(clientSource) && /sessionIds/.test(clientSource)],
   ['caps round pills against superellipse', (() => {
     const pills = [...clientSource.matchAll(/borderRadius:\s*"999px"/g)].length
     const round = [...clientSource.matchAll(/cornerShape:\s*"round"/g)].length

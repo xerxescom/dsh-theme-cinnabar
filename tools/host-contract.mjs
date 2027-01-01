@@ -61,6 +61,7 @@ const contracts = [
     'dsh-client-ui-sidebar-right': ['data-sidebar-right-panel', '--dsw-specific-sidebar-right-flash'],
     'dsh-client-ui-sidebar-terminal': ['data-sidebar-right-guide-entry'],
   }],
+  ['workspace sessions', { 'dsh-client-ui-workspace': ['workspaces', 'workspaceId', 'sessionIds', 'retainedBy'] }],
   ['theme and overlay', { 'dsh-client-ui-theme': ['data-ds-dark-theme', 'data-menu-material'] }],
 ]
 
