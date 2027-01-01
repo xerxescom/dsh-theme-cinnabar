@@ -31,6 +31,12 @@ window.__ModuleLoader__.load({
 		const STORAGE_KEY = "dsh-theme-cinnabar:enabled";
 		/** The first-load curtain has its own switch: it is not part of the palette. */
 		const MOTION_KEY = "dsh-theme-cinnabar:motion";
+		/** Accent preset id (cinnabar / indigo / pine / ink). */
+		const ACCENT_KEY = "dsh-theme-cinnabar:accent";
+		/** Independent switches for optional decorative layers. */
+		const PAPER_KEY = "dsh-theme-cinnabar:paper";
+		const ROUND_KEY = "dsh-theme-cinnabar:round";
+		const GLASS_KEY = "dsh-theme-cinnabar:glass";
 		/** Curtain runtime is 1080ms of mark + 420ms of lift; the fallback only exists for a throttled tab. */
 		const BOOT_FALLBACK_MS = 2600;
 		const BOOT_CLASS = "cinnabar-boot";
@@ -147,7 +153,25 @@ window.__ModuleLoader__.load({
 		const PALETTE = {};
 		for (const name of Object.keys(PALETTE_LIGHT)) PALETTE[name] = { light: PALETTE_LIGHT[name], dark: PALETTE_DARK[name] };
 
-		const SCHEME_LABELS = { light: "朱砂 · 浅色", dark: "朱砂 · 深色" };
+		/** Multi-accent presets sharing the warm paper / warm ink neutral ladder. */
+		const ACCENT_PRESETS = __ACCENT_PRESETS__;
+		const ACCENT_ORDER = Object.keys(ACCENT_PRESETS);
+
+		const PAPER_OFF_CSS = "\nbody [data-conversation-scroll], body [data-composer-seat] [data-composer-dock] { background-image: none; }\n";
+
+		function buildPalette(accentId) {
+			const preset = ACCENT_PRESETS[accentId];
+			if (!preset || accentId === "cinnabar") return PALETTE;
+			return Object.assign({}, PALETTE, preset.tokens);
+		}
+
+		function accentName(accentId) {
+			return ACCENT_PRESETS[accentId]?.name || "朱砂";
+		}
+
+		function schemeLabel(accentId, schemeId) {
+			return accentName(accentId) + " · " + (schemeId === "dark" ? "深色" : "浅色");
+		}
 
 		const FADE_ATTRIBUTE = "data-dsh-theme-fade";
 		const FREEZE_ATTRIBUTE = "data-dsh-vt-freeze";
@@ -203,6 +227,47 @@ window.__ModuleLoader__.load({
 			}
 		}
 
+		function readAccent() {
+			try {
+				const stored = globalThis.localStorage?.getItem(ACCENT_KEY);
+				return stored && ACCENT_PRESETS[stored] ? stored : "cinnabar";
+			} catch {
+				return "cinnabar";
+			}
+		}
+
+		function writeAccent(id) {
+			try {
+				globalThis.localStorage?.setItem(ACCENT_KEY, id);
+			} catch {
+				/* session only */
+			}
+		}
+
+		function readFlag(key) {
+			try {
+				return globalThis.localStorage?.getItem(key) !== "false";
+			} catch {
+				return true;
+			}
+		}
+
+		function writeFlag(key, on) {
+			try {
+				globalThis.localStorage?.setItem(key, on ? "true" : "false");
+			} catch {
+				/* session only */
+			}
+		}
+
+		function readLayerPrefs() {
+			return {
+				paper: readFlag(PAPER_KEY),
+				round: readFlag(ROUND_KEY),
+				glass: readFlag(GLASS_KEY),
+			};
+		}
+
 
 		/**
 		 * Carry the old package's state over, once. Its on/off switch moves to
@@ -244,14 +309,28 @@ window.__ModuleLoader__.load({
 		 * @param on - whether 朱砂 paints the active palette.
 		 */
 		let paletteLayer = null;
-		function applyPalette(ctx, on) {
+		let currentAccent = "cinnabar";
+		let currentLayers = { paper: true, round: true, glass: true };
+
+		function applyPalette(ctx, on, accentId) {
+			const nextAccent = accentId && ACCENT_PRESETS[accentId] ? accentId : currentAccent;
 			if (on) {
-				if (paletteLayer !== null) return;
+				if (paletteLayer !== null && currentAccent === nextAccent) return;
+				if (paletteLayer !== null) {
+					const oldDispose = paletteLayer;
+					paletteLayer = null;
+					try {
+						oldDispose();
+					} catch (error) {
+						console.warn("[cinnabar] could not retract the previous palette layer:", error);
+					}
+				}
 				if (typeof ctx.theme?.overrideTokens !== "function") {
 					console.warn("[cinnabar] theme service has no overrideTokens() — palette not applied (needs dsh-client-ui-theme >= 0.2)");
 					return;
 				}
-				paletteLayer = ctx.theme.overrideTokens(SOURCE, PALETTE);
+				currentAccent = nextAccent;
+				paletteLayer = ctx.theme.overrideTokens(SOURCE, buildPalette(nextAccent));
 				return;
 			}
 			if (paletteLayer === null) return;
@@ -306,12 +385,15 @@ window.__ModuleLoader__.load({
 				const on = state.enabled;
 				const scheme = state.preference;
 				const motion = state.motion;
+				const accent = state.accent;
+				const layers = state.layers;
+				const label = accentName(accent);
 				return h("div", { style: ROW_STYLE },
 					h("div", { style: HEAD_STYLE },
 						h("div", null,
-							h("div", { style: TITLE_STYLE }, h("span", { "aria-hidden": true, style: SEAL_STYLE }), "朱砂 · 主题"),
+							h("div", { style: TITLE_STYLE }, h("span", { "aria-hidden": true, style: SEAL_STYLE }), label + " · 主题"),
 							h("div", { style: HINT_STYLE }, on
-								? scheme === "system" ? "已启用「朱砂」· 深浅跟随系统" : "已启用「" + SCHEME_LABELS[scheme] + "」"
+								? scheme === "system" ? "已启用「" + label + "」· 深浅跟随系统" : "已启用「" + schemeLabel(accent, scheme) + "」"
 								: "已关闭，使用 DSH 自带外观"),
 						),
 						// The switch. Off retracts the token layer and the stylesheet, so the
@@ -337,34 +419,74 @@ window.__ModuleLoader__.load({
 								onClick: () => props.setScheme(id),
 								style: chipStyle(scheme === id),
 							},
-								SCHEME_LABELS[id],
-							)),
+							schemeLabel(accent, id),
+						)),
 					),
-				// The curtain is a separate choice from the palette: some people want the
-				// colours but not a second of coverage on every launch. Turning it on plays
-				// it once, so the switch is not blind.
-				on && h("div", { style: DIVIDER_STYLE }),
-				on && h("div", { style: SUB_ROW_STYLE },
-					h("div", null,
-						h("div", { style: SUBTITLE_STYLE }, "启动动画"),
-						h("div", { style: HINT_STYLE }, motion ? "每次打开客户端，水墨晕开一次" : "已关闭，打开直接进入界面"),
+					// Accent presets (墨韵系列): same warm paper / ink base, different accent.
+					on && h("div", { style: SUB_ROW_STYLE },
+						h("div", { style: SUBTITLE_STYLE }, "点缀色"),
+						h("div", { role: "radiogroup", "aria-label": "选择点缀色", style: ACCENT_GROUP_STYLE },
+							ACCENT_ORDER.map((id) => {
+								const item = ACCENT_PRESETS[id];
+								const active = accent === id;
+								return h("button", {
+									key: id,
+									type: "button",
+									role: "radio",
+									"aria-checked": active,
+									"aria-label": "点缀色：" + item.name,
+									onClick: () => props.setAccent(id),
+									style: accentChipStyle(active),
+								},
+									h("span", { "aria-hidden": true, style: dotStyle(item.swatch[scheme === "dark" ? "dark" : "light"]) }),
+									item.name,
+								);
+							}),
+						),
 					),
-					h("button", {
-						type: "button",
-						role: "switch",
-						"aria-checked": motion,
-						"aria-label": "启用启动动画",
-						onClick: () => props.setMotion(!motion),
-						style: switchStyle(motion),
-					}, h("span", { style: knobStyle(motion) })),
-				),
-			);
+					// Optional decorative layers: keep what you love, turn off what gets in your way.
+					on && h("div", { style: DIVIDER_STYLE }),
+					on && h("div", { style: SUB_ROW_STYLE },
+						h("div", null,
+							h("div", { style: SUBTITLE_STYLE }, "启动动画"),
+							h("div", { style: HINT_STYLE }, motion ? "每次打开客户端，水墨晕开一次" : "已关闭，打开直接进入界面"),
+						),
+						h("button", {
+							type: "button",
+							role: "switch",
+							"aria-checked": motion,
+							"aria-label": "启用启动动画",
+							onClick: () => props.setMotion(!motion),
+							style: switchStyle(motion),
+						}, h("span", { style: knobStyle(motion) })),
+					),
+					on && h("div", { style: LAYER_ROW_STYLE },
+						h("div", { style: SUBTITLE_STYLE }, "装饰层"),
+						h("div", { style: ACCENT_GROUP_STYLE },
+							[
+								["paper", "纸纹", "启用纸纹"],
+								["round", "回合版框", "启用回合版框"],
+								["glass", "液态玻璃", "启用液态玻璃"],
+							].map(([key, text, aria]) => h("button", {
+								key,
+								type: "button",
+								role: "switch",
+								"aria-checked": layers[key],
+								"aria-label": aria,
+								onClick: () => props.setLayer(key, !layers[key]),
+								style: chipStyle(layers[key]),
+							}, text)),
+						),
+					),
+				);
 			}
 
-			// One store for the row: whether 朱砂 is on, the live preference, and the
-			// entrance switch (its own key, because it is its own choice).
+			// One store for the row: whether the theme is on, the live preference,
+			// the accent preset, the entrance switch, and optional layer toggles.
 			let enabled = readEnabled();
 			let motion = readMotion();
+			let accent = currentAccent;
+			let layers = Object.assign({}, currentLayers);
 			const listeners = new Set();
 			const notify = () => {
 				for (const fn of listeners) fn();
@@ -380,19 +502,40 @@ window.__ModuleLoader__.load({
 					listeners.add(force);
 					return () => listeners.delete(force);
 				}, []);
-				return selector({ enabled, preference: readPreference(ctx), motion });
+				return selector({ enabled, preference: readPreference(ctx), motion, accent, layers });
 			};
 
 			const setEnabled = (next) => {
 				if (next === enabled) return;
 				enabled = next;
 				writeEnabled(next);
-				applyPalette(ctx, next);
+				applyPalette(ctx, next, accent);
 				setStyleEnabled(next);
 				notify();
 			};
 
 			const setScheme = (id) => chooseScheme(ctx, id);
+
+			const setAccent = (next) => {
+				if (!ACCENT_PRESETS[next] || next === accent) return;
+				accent = next;
+				writeAccent(next);
+				if (enabled) applyPalette(ctx, true, next);
+				else currentAccent = next;
+				syncStyleLayer();
+				notify();
+			};
+
+			const setLayer = (key, next) => {
+				if (layers[key] === next) return;
+				layers = Object.assign({}, layers, { [key]: next });
+				currentLayers = Object.assign({}, layers);
+				if (key === "paper") writeFlag(PAPER_KEY, next);
+				else if (key === "round") writeFlag(ROUND_KEY, next);
+				else if (key === "glass") writeFlag(GLASS_KEY, next);
+				syncStyleLayer();
+				notify();
+			};
 
 			const setMotion = (next) => {
 				if (next === motion) return;
@@ -410,7 +553,7 @@ window.__ModuleLoader__.load({
 				// 13 sits between font-size (11) and transcript-view (12)... which is taken;
 				// 13 keeps us next to the other appearance rows without colliding.
 				order: 13,
-				inject: () => ({ useStore, setEnabled, setScheme, setMotion }),
+				inject: () => ({ useStore, setEnabled, setScheme, setAccent, setLayer, setMotion }),
 			}, CinnabarRow));
 		}
 
@@ -424,12 +567,43 @@ window.__ModuleLoader__.load({
 		const TITLE_STYLE = { display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", fontWeight: "500" };
 		const SEAL_STYLE = { flex: "none", width: "12px", height: "12px", borderRadius: "2px", background: "var(--dsw-alias-state-business-primary)", boxShadow: "inset 0 0 0 1px rgba(255, 255, 255, 0.55)" };
 		const HINT_STYLE = { fontSize: "12px", opacity: 0.6, marginTop: "2px" };
-		const SCHEME_STYLE = { display: "flex", gap: "6px" };
+		const SCHEME_STYLE = { display: "flex", gap: "6px", flexWrap: "wrap" };
+		const ACCENT_GROUP_STYLE = { display: "flex", gap: "6px", flexWrap: "wrap", justifyContent: "flex-end" };
+		const LAYER_ROW_STYLE = {
+			display: "flex",
+			alignItems: "center",
+			justifyContent: "space-between",
+			gap: "12px",
+			flexWrap: "wrap",
+		};
+		const dotStyle = (color) => ({
+			display: "inline-block",
+			width: "9px",
+			height: "9px",
+			borderRadius: "999px",
+			background: color,
+			boxShadow: "inset 0 0 0 1px rgba(0, 0, 0, 0.14)",
+			flex: "none",
+		});
+		const accentChipStyle = (active) => ({
+			display: "inline-flex",
+			alignItems: "center",
+			gap: "5px",
+			font: "inherit",
+			fontSize: "12px",
+			padding: "3px 9px",
+			borderRadius: "999px",
+			cursor: "pointer",
+			border: "1px solid " + (active ? "var(--dsw-alias-brand-primary)" : "var(--dsw-alias-border-l2)"),
+			background: active ? "var(--dsw-alias-bg-layer-3)" : "transparent",
+			color: "var(--dsw-alias-label-primary)",
+		});
 		const SUB_ROW_STYLE = {
 			display: "flex",
 			alignItems: "center",
 			justifyContent: "space-between",
 			gap: "12px",
+			flexWrap: "wrap",
 		};
 		const SUBTITLE_STYLE = { fontSize: "13px", fontWeight: "500" };
 		const DIVIDER_STYLE = { height: "1px", background: "var(--dsw-alias-border-l1)" };
@@ -472,8 +646,23 @@ window.__ModuleLoader__.load({
 			color: "var(--dsw-alias-label-primary)",
 		});
 
-		/** The one <style> this plugin owns; disabled (not removed) while 朱砂 is off. */
+		/** The one <style> this plugin owns; disabled (not removed) while the theme is off. */
 		let styleElement = null;
+
+		const ALL_LAYERS_CSS = MOTION_VARIABLES + MOTION_CSS + GLASS_CSS + RUNNING_CSS + PROSE_VARIABLES + PROSE_CSS + IDENTITY_CSS + STAMP_CSS + CODEBLOCK_CSS + PAPER_VARIABLES + PAPER_CSS + DETAILS_CSS + ACCESS_VARIABLES + ACCESS_CSS + TOC_CSS + HERO_CSS + ROUND_CSS + TOOLROW_CSS;
+
+		function buildStyleText(accentId, layers) {
+			const base = layers.glass && layers.round
+				? ALL_LAYERS_CSS
+				: MOTION_VARIABLES + MOTION_CSS + (layers.glass ? GLASS_CSS : "") + RUNNING_CSS + PROSE_VARIABLES + PROSE_CSS + IDENTITY_CSS + STAMP_CSS + CODEBLOCK_CSS + PAPER_VARIABLES + PAPER_CSS + DETAILS_CSS + ACCESS_VARIABLES + ACCESS_CSS + TOC_CSS + HERO_CSS + (layers.round ? ROUND_CSS : "") + TOOLROW_CSS;
+			const paperOff = layers.paper ? "" : PAPER_OFF_CSS;
+			const accentVars = ACCENT_PRESETS[accentId]?.variablesCss || "";
+			return base + paperOff + (accentVars ? "\n" + accentVars : "");
+		}
+
+		function syncStyleLayer() {
+			if (styleElement !== null) styleElement.textContent = buildStyleText(currentAccent, currentLayers);
+		}
 
 		function setStyleEnabled(on) {
 			if (styleElement !== null) styleElement.disabled = !on;
@@ -481,12 +670,11 @@ window.__ModuleLoader__.load({
 
 		function applyStyleLayer(ctx) {
 			if (typeof document === "undefined") return;
-			// One stylesheet for the motion layer, the glass material, the live-session
-			// accent and the optional picture: they share the same <style> so a single
-			// cleanup path retracts all of them.
+			// One stylesheet for all decorative layers: they share the same <style>
+			// so a single cleanup path retracts all of them.
 			const style = document.createElement("style");
 			style.dataset.plugin = SOURCE;
-			style.textContent = MOTION_VARIABLES + MOTION_CSS + GLASS_CSS + RUNNING_CSS + PROSE_VARIABLES + PROSE_CSS + IDENTITY_CSS + STAMP_CSS + CODEBLOCK_CSS + PAPER_VARIABLES + PAPER_CSS + DETAILS_CSS + ACCESS_VARIABLES + ACCESS_CSS + TOC_CSS + HERO_CSS + ROUND_CSS + TOOLROW_CSS;
+			style.textContent = buildStyleText(currentAccent, currentLayers);
 			style.disabled = !readEnabled();
 			document.head.appendChild(style);
 			styleElement = style;
@@ -811,10 +999,12 @@ window.__ModuleLoader__.load({
 		function apply(ctx) {
 			// Carry a pre-0.4 selection over before anything paints.
 			step("adopt legacy choice", () => adoptLegacyChoice(ctx));
+			currentAccent = readAccent();
+			currentLayers = readLayerPrefs();
 			// Install synchronously so the first frame already has the palette; the
 			// effect owns the teardown only.
 			step("palette layer", () => {
-				applyPalette(ctx, readEnabled());
+				applyPalette(ctx, readEnabled(), currentAccent);
 				ctx.effect(() => () => applyPalette(ctx, false), SOURCE + ": palette layer");
 			});
 			step("register settings row", () => applySettingsRow(ctx));

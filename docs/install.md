@@ -2,16 +2,13 @@
 
 装到哪个 profile、怎么确认生效、怎么切深浅。设计取舍见 [design.md](design.md)。
 
-## 验收目标：`desktop` profile
+## 适用范围：`desktop` 与 `web` profile
 
-**本项目的验收范围只有桌面端（Electron）的 `desktop` profile。** 这不是说别处装不上，是约定：
+主题本身是标准的 `platform: "web"` 客户端样式层：
 
-- 视觉验收、渲染截图、`tools/live-check.mjs` 的调试端口，全都对着桌面端做；
-- **`web` profile 没有验收过**——主题是 web 客户端的一层样式，装进去大概率也生效，但本项目
-  没在那里量过对比度、没跑过探针，所以不宣称支持；
-- 本机刻意不往 `web` profile 装：两边 profile 不同，装错了很难判断"改了没生效"是代码问题
-  还是 profile 问题；
-- 桌面端每次都要**重启**才读新 bundle（`lib/client.js`），运行时不会重读。
+- **桌面端（Electron）`desktop` profile**：主验收目标。视觉验收、渲染截图、`tools/live-check.mjs` 调试端口探针和 `app.asar` 基线均对着桌面端执行；日常使用请通过「插件 → 发现」安装，改完需要**重启客户端**才会重读 `lib/client.js`。
+- **`web` 及其他 CLI 管理的 profile**：支持通过 `dsh plugin --profile web add dsh-theme-cinnabar` 安装并重启生效。若在 `web` profile 下遇到与桌面端不同的样式表现，欢迎提交 Issue 附上 DSH 版本与截图。
+- 本机开发时刻意不往 `web` profile 混装本地软链：避免两边 profile 不同导致难以判断“改了没生效”是代码问题还是 profile 问题。
 
 装错 profile 的症状很难查：服务端完全正常（层栈、软链、patch 全对），但界面毫无变化。
 

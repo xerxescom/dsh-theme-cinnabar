@@ -629,6 +629,92 @@ body[data-ds-dark-theme] .segmented button[aria-pressed="true"] {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
+.accent-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.accent-btn {
+  appearance: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background-color 140ms var(--cinnabar-ease), border-color 140ms var(--cinnabar-ease), color 140ms var(--cinnabar-ease);
+}
+.accent-btn:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.accent-btn[aria-pressed="true"] {
+  border-color: var(--dsw-alias-state-business-primary);
+  background: var(--dsw-alias-bg-layer-3);
+  color: var(--dsw-alias-label-primary);
+}
+.accent-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+  flex: none;
+}
+.layer-pills {
+  display: inline-flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.layer-pill {
+  appearance: none;
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+}
+.layer-pill[aria-checked="true"] {
+  border-color: var(--dsw-alias-state-business-primary);
+  background: var(--dsw-alias-bg-layer-3);
+  color: var(--dsw-alias-label-primary);
+}
+#workbench[data-no-paper] [data-conversation-scroll],
+#workbench[data-no-paper] [data-composer-seat] [data-composer-dock] {
+  background-image: none !important;
+}
+#workbench[data-no-round] [data-chat-turn] {
+  border-left: 0 !important;
+  border-right: 0 !important;
+  border-top: 0 !important;
+  border-bottom: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding-inline: 0 !important;
+  margin-top: 16px !important;
+}
+#workbench[data-no-round] [data-chat-turn]::before { display: none !important; }
+#workbench[data-no-round] [data-chat-turn]:has([data-message-bubble]) {
+  border-left: 2px solid var(--cinnabar-prose-quote-rule) !important;
+  padding-left: 16px !important;
+}
+#workbench[data-no-glass] [data-composer-card] {
+  background: var(--dsw-specific-input-major) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: var(--dsw-elevation-soft) !important;
+}
+#workbench[data-no-glass] [data-composer-card]::before { display: none !important; }
+#workbench[data-no-glass] [data-composer-seat] {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-bg-base) 0%, transparent) 0px, var(--dsw-alias-bg-base) 32px) !important;
+}
+
 /* ---- editorial hero ---- */
 .hero {
   padding: 34px 0 22px;
@@ -2448,8 +2534,8 @@ body[data-ds-dark-theme] #workbench:not([data-stock]) {
     </div>
     <div class="hero-stats">
       <span><strong>58/58</strong> 对比度门禁全过</span>
+      <span><strong>4</strong> 套墨韵点缀色</span>
       <span><strong>168</strong> 对语义色</span>
-      <span><strong>18</strong> 个代码高亮校验</span>
       <span><strong>MIT</strong> 开源</span>
     </div>
   </section>
@@ -2463,8 +2549,14 @@ body[data-ds-dark-theme] #workbench:not([data-stock]) {
           <button type="button" data-scene-btn="settings" aria-pressed="false">设置与浮层</button>
         </div>
         <div class="segmented" role="group" aria-label="对比原生外观">
-          <button type="button" data-mode-btn="cinnabar" aria-pressed="true">朱砂主题</button>
+          <button type="button" data-mode-btn="cinnabar" aria-pressed="true">主题效果</button>
           <button type="button" data-mode-btn="stock" aria-pressed="false">对比原生</button>
+        </div>
+        <div class="accent-swatches" role="group" aria-label="选择点缀色">
+          <button type="button" class="accent-btn" data-accent-btn="cinnabar" aria-pressed="true"><span class="accent-dot" style="background:#c41002"></span>朱砂</button>
+          <button type="button" class="accent-btn" data-accent-btn="indigo" aria-pressed="false"><span class="accent-dot" style="background:#066cb3"></span>靛青</button>
+          <button type="button" class="accent-btn" data-accent-btn="pine" aria-pressed="false"><span class="accent-dot" style="background:#037649"></span>竹青</button>
+          <button type="button" class="accent-btn" data-accent-btn="ink" aria-pressed="false"><span class="accent-dot" style="background:#6b5b40"></span>松烟</button>
         </div>
       </div>
       <span class="wb-hint" id="wbHint">↕ 滚动下方对话，观察正文从液态玻璃输入框背后模糊滑过</span>
@@ -2665,10 +2757,33 @@ body[data-ds-dark-theme] #workbench:not([data-stock]) {
                 </div>
                 <div class="wb-setting-row">
                   <div>
+                    <div class="wb-setting-title">点缀色（墨韵系列）</div>
+                    <div class="wb-setting-desc">同一暖纸 / 暖墨基底，四套点缀色均全过对比度门禁</div>
+                  </div>
+                  <div class="accent-swatches" role="group" aria-label="设置中的点缀色">
+                    <button type="button" class="accent-btn" data-accent-btn="cinnabar" aria-pressed="true"><span class="accent-dot" style="background:#c41002"></span>朱砂</button>
+                    <button type="button" class="accent-btn" data-accent-btn="indigo" aria-pressed="false"><span class="accent-dot" style="background:#066cb3"></span>靛青</button>
+                    <button type="button" class="accent-btn" data-accent-btn="pine" aria-pressed="false"><span class="accent-dot" style="background:#037649"></span>竹青</button>
+                    <button type="button" class="accent-btn" data-accent-btn="ink" aria-pressed="false"><span class="accent-dot" style="background:#6b5b40"></span>松烟</button>
+                  </div>
+                </div>
+                <div class="wb-setting-row">
+                  <div>
                     <div class="wb-setting-title">启动动画</div>
                     <div class="wb-setting-desc">重新打开时会当场播一次预览（系统减少动效时不播）</div>
                   </div>
                   <button type="button" class="wb-switch" id="swMotion" role="switch" aria-checked="true" aria-label="启用启动动画"></button>
+                </div>
+                <div class="wb-setting-row">
+                  <div>
+                    <div class="wb-setting-title">装饰层</div>
+                    <div class="wb-setting-desc">按习惯独立开关，偏好自动持久化</div>
+                  </div>
+                  <div class="layer-pills">
+                    <button type="button" class="layer-pill" data-layer-btn="paper" role="switch" aria-checked="true">纸纹</button>
+                    <button type="button" class="layer-pill" data-layer-btn="round" role="switch" aria-checked="true">回合版框</button>
+                    <button type="button" class="layer-pill" data-layer-btn="glass" role="switch" aria-checked="true">液态玻璃</button>
+                  </div>
                 </div>
               </div>
 
@@ -2720,10 +2835,10 @@ body[data-ds-dark-theme] #workbench:not([data-stock]) {
         <div class="metric">1 个 &lt;style&gt; · 零布局侵入 · 支持减少动效与高对比度模式</div>
       </article>
       <article class="feat">
-        <span class="feat-tag">04 · 文房秩序感</span>
-        <h3>目录线、回合版框与状态印章</h3>
-        <p>侧栏用 2px 呼吸竖条标识运行中、4px 实心竖条标识待确认；每轮问答合成一张带书脊的纸，异常才盖「误 / 断」方印，不制造噪声。</p>
-        <div class="metric">9 层纯装饰样式 · 不新增任何自定义 token</div>
+        <span class="feat-tag">04 · 墨韵系列与自由开关</span>
+        <h3>四套点缀色，装饰层各自可控</h3>
+        <p>内置朱砂、靛青、竹青、松烟四套点缀色，共用暖纸/暖墨基底并全部通过门禁；纸纹、回合版框、液态玻璃与启动动画均可单独开关。</p>
+        <div class="metric">朱砂 / 靛青 / 竹青 / 松烟 · 全部 58/58 PASS</div>
       </article>
     </div>
   </section>
@@ -2993,6 +3108,8 @@ body[data-ds-dark-theme] #workbench:not([data-stock]) {
   const SVG_NS = 'http://www.w3.org/2000/svg'
   const WHALE_VIEWBOX = "143 10 28 20"
   const WHALE_PATH = "M168.384 12.9517C168.138 12.8317 168.033 13.0607 167.889 13.1767C167.84 13.2142 167.799 13.2632 167.757 13.3082C167.399 13.6912 166.98 13.9427 166.433 13.9127C165.632 13.8677 164.949 14.1192 164.345 14.7312C164.217 13.9767 163.79 13.5262 163.141 13.2372C162.802 13.0872 162.458 12.9367 162.22 12.6102C162.054 12.3776 162.009 12.1186 161.926 11.8631C161.873 11.7091 161.82 11.5516 161.643 11.5251C161.45 11.4951 161.375 11.6566 161.299 11.7916C160.997 12.3436 160.88 12.9517 160.892 13.5677C160.918 14.9532 161.503 16.0568 162.666 16.8418C162.798 16.9318 162.832 17.0218 162.79 17.1533C162.711 17.4238 162.617 17.6863 162.534 17.9568C162.481 18.1293 162.402 18.1673 162.217 18.0918C161.579 17.8253 161.028 17.4308 160.541 16.9543C159.714 16.1548 158.967 15.2722 158.035 14.5812C157.816 14.4197 157.597 14.2697 157.37 14.1267C156.419 13.2032 157.495 12.4446 157.744 12.3546C158.004 12.2606 157.834 11.9376 156.993 11.9416C156.151 11.9451 155.381 12.2271 154.4 12.6027C154.256 12.6592 154.105 12.7002 153.951 12.7342C153.06 12.5652 152.135 12.5277 151.169 12.6367C149.35 12.8392 147.897 13.6992 146.829 15.1672C145.546 16.9318 145.244 18.9368 145.613 21.0279C146.002 23.232 147.127 25.0565 148.855 26.4831C150.648 27.9621 152.713 28.6871 155.068 28.5481C156.499 28.4656 158.091 28.2741 159.888 26.7536C160.341 26.9791 160.816 27.0691 161.605 27.1366C162.212 27.1931 162.797 27.1066 163.25 27.0126C163.96 26.8626 163.911 26.2056 163.654 26.0851C161.575 25.1165 162.031 25.5105 161.616 25.1915C162.673 23.9415 164.287 21.7194 164.785 18.6938C164.834 18.3598 164.896 17.8893 164.889 17.6188C164.885 17.4538 164.923 17.3898 165.111 17.3708C165.632 17.3108 166.138 17.1683 166.603 16.9128C167.95 16.1768 168.494 14.9677 168.622 13.5187C168.641 13.2972 168.618 13.0682 168.384 12.9517ZM156.642 25.9951C154.626 24.4105 153.649 23.889 153.245 23.9115C152.868 23.934 152.936 24.366 153.019 24.6475C153.106 24.9255 153.219 25.117 153.377 25.361C153.487 25.5225 153.562 25.7625 153.268 25.9431C152.619 26.3446 151.49 25.808 151.437 25.7815C150.124 25.008 149.025 23.987 148.251 22.5905C147.504 21.2464 147.07 19.8044 146.998 18.2653C146.979 17.8938 147.089 17.7623 147.459 17.6948C147.946 17.6048 148.448 17.5858 148.934 17.6573C150.992 17.9578 152.743 18.8773 154.211 20.3344C155.049 21.1639 155.683 22.1554 156.336 23.124C157.03 24.1525 157.777 25.1325 158.729 25.9361C159.065 26.2176 159.333 26.4316 159.589 26.5896C158.816 26.6761 157.525 26.6946 156.642 25.9961V25.9951ZM157.608 19.7814C157.608 19.6164 157.74 19.4849 157.906 19.4849C157.943 19.4849 157.977 19.4924 158.008 19.5034C158.049 19.5184 158.087 19.5409 158.117 19.5749C158.17 19.6274 158.2 19.7024 158.2 19.7814C158.2 19.9464 158.068 20.0779 157.902 20.0779C157.736 20.0779 157.608 19.9464 157.608 19.7814ZM160.608 21.3204C160.416 21.3994 160.223 21.4669 160.038 21.4744C159.751 21.4894 159.438 21.3729 159.268 21.2304C159.004 21.0089 158.815 20.8849 158.736 20.4984C158.702 20.3334 158.721 20.0779 158.751 19.9314C158.819 19.6159 158.744 19.4134 158.521 19.2294C158.34 19.0793 158.11 19.0378 157.857 19.0378C157.762 19.0378 157.676 18.9963 157.611 18.9628C157.506 18.9103 157.419 18.7788 157.502 18.6173C157.528 18.5648 157.657 18.4373 157.687 18.4148C158.03 18.2193 158.426 18.2833 158.793 18.4298C159.132 18.5688 159.389 18.8238 159.759 19.1844C160.136 19.6199 160.204 19.7399 160.419 20.0669C160.589 20.3224 160.744 20.5849 160.85 20.8854C160.914 21.0729 160.831 21.2264 160.608 21.3204Z"
+  const ACCENTS = {"cinnabar":{"id":"cinnabar","name":"朱砂","swatch":{"light":"#c41002","dark":"#f07461"},"tokens":{},"motion":{"selection":{"light":"#ffbfb4","dark":"#884a40"},"selectionText":{"light":"#12110e","dark":"#fef9f1"},"focusHalo":{"light":"color-mix(in srgb, #c41002 28%, transparent)","dark":"color-mix(in srgb, #f07461 28%, transparent)"},"contrast":[{"pair":"selection-text on selection (light)","ratio":12.01482896257201,"floor":4.5},{"pair":"selection-text on selection (dark)","ratio":6.46195960693284,"floor":4.5}]},"prose":{"light":{"quoteBg":"#f7e9e4","quoteRule":"#dc786e","zebra":"#f4f1ec","zebraHover":"#f0ede8","headRule":"#e59f97","codeEdge":"#f4dbd5","imageShadow":"rgba(74, 52, 36, 0.18)"},"dark":{"quoteBg":"#1d1b18","quoteRule":"#944e42","zebra":"#2e2b27","zebraHover":"#34312d","headRule":"#714036","codeEdge":"#3c2a24","imageShadow":"rgba(0, 0, 0, 0.55)"},"contrast":[{"mode":"light","fg":"--dsw-alias-label-primary","on":"quoteBg","ratio":15.941413374698843,"floor":7,"why":"引用块"},{"mode":"light","fg":"--dsw-alias-label-secondary","on":"quoteBg","ratio":4.910460574550185,"floor":4.5,"why":"引用块"},{"mode":"light","fg":"--dsw-alias-link","on":"quoteBg","ratio":5.1811602181479115,"floor":4.5,"why":"引用块"},{"mode":"light","fg":"--dsw-alias-label-primary","on":"zebra","ratio":16.758934324111753,"floor":7,"why":"表格斑马行"},{"mode":"light","fg":"--dsw-alias-label-secondary","on":"zebra","ratio":5.16228293788795,"floor":4.5,"why":"表格斑马行"},{"mode":"light","fg":"--dsw-alias-label-primary","on":"zebraHover","ratio":16.169136384852877,"floor":7,"why":"表格悬停行"},{"mode":"dark","fg":"--dsw-alias-label-primary","on":"quoteBg","ratio":16.392188683868326,"floor":7,"why":"引用块"},{"mode":"dark","fg":"--dsw-alias-label-secondary","on":"quoteBg","ratio":11.70634867830122,"floor":4.5,"why":"引用块"},{"mode":"dark","fg":"--dsw-alias-link","on":"quoteBg","ratio":6.03484968738222,"floor":4.5,"why":"引用块"},{"mode":"dark","fg":"--dsw-alias-label-primary","on":"zebra","ratio":13.436888018739042,"floor":7,"why":"表格斑马行"},{"mode":"dark","fg":"--dsw-alias-label-secondary","on":"zebra","ratio":9.595844663101294,"floor":4.5,"why":"表格斑马行"},{"mode":"dark","fg":"--dsw-alias-label-primary","on":"zebraHover","ratio":12.342434576354467,"floor":7,"why":"表格悬停行"}],"failures":[]}},"indigo":{"id":"indigo","name":"靛青","swatch":{"light":"#066cb3","dark":"#5db1fc"},"tokens":{"--dsw-alias-brand-primary-new-colorprimary-new-color":{"light":"#066cb3","dark":"#379df2"},"--dsw-alias-button-info-fill":{"light":"#066cb3","dark":"#5db1fc"},"--dsw-alias-button-info-hover":{"light":"#096cb3","dark":"#379df2"},"--dsw-alias-link":{"light":"#066cb3","dark":"#5db1fc"},"--dsw-alias-state-business-primary":{"light":"#066cb3","dark":"#5db1fc"},"--dsw-alias-state-business-tertiary":{"light":"#d8ebff","dark":"#024676"},"--dsw-alias-toast-action":{"light":"#59adf8","dark":"#72bbfd"},"--dsw-specific-bubble":{"light":"#e2f1ff","dark":"#393733"},"--dsw-specific-bubble-highlight":{"light":"#c4e1fe","dark":"#494744"},"--dsw-specific-sidebar-nav-item-active-accent":{"light":"#d8ebff","dark":"#423f3a"},"--dsw-static-deepseek-100":{"light":"#d8ebff","dark":"#e3f1ff"},"--dsw-static-deepseek-200":{"light":"#c4e1fe","dark":"#d0e7fe"},"--dsw-static-deepseek-300":{"light":"#97ccfe","dark":"#a4d2ff"},"--dsw-static-deepseek-400":{"light":"#096cb3","dark":"#5db1fc"},"--dsw-static-deepseek-450":{"light":"#096cb3","dark":"#1b9dfc"},"--dsw-static-deepseek-50":{"light":"#e2f1ff","dark":"#eef7ff"},"--dsw-static-deepseek-500":{"light":"#066cb3","dark":"#379df2"},"--dsw-static-deepseek-600":{"light":"#0a6cb1","dark":"#0a72bb"},"--dsw-static-deepseek-700-delete":{"light":"#004f87","dark":"#00558f"},"--dsw-static-deepseek-800":{"light":"#00406e","dark":"#024676"},"--dsw-static-deepseek-900":{"light":"#013053","dark":"#00355c"},"--shiki-token-link":{"light":"#0273bf","dark":"#7cbefc"}},"motion":{"selection":{"light":"#abd6ff","dark":"#446d92"},"selectionText":{"light":"#12110e","dark":"#fef9f1"},"focusHalo":{"light":"color-mix(in srgb, #066cb3 28%, transparent)","dark":"color-mix(in srgb, #5db1fc 28%, transparent)"},"contrast":[{"pair":"selection-text on selection (light)","ratio":12.40218595906745,"floor":4.5},{"pair":"selection-text on selection (dark)","ratio":5.206082434501284,"floor":4.5}]},"prose":{"light":{"quoteBg":"#ebefee","quoteRule":"#74abcf","zebra":"#f4f1ec","zebraHover":"#f0ede8","headRule":"#9dc2da","codeEdge":"#dde6ea","imageShadow":"rgba(74, 52, 36, 0.18)"},"dark":{"quoteBg":"#1d1b18","quoteRule":"#437097","zebra":"#2e2b27","zebraHover":"#34312d","headRule":"#395771","codeEdge":"#2a3137","imageShadow":"rgba(0, 0, 0, 0.55)"},"contrast":[{"mode":"light","fg":"--dsw-alias-label-primary","on":"quoteBg","ratio":16.28572706862435,"floor":7,"why":"引用块"},{"mode":"light","fg":"--dsw-alias-label-secondary","on":"quoteBg","ratio":5.016520105129975,"floor":4.5,"why":"引用块"},{"mode":"light","fg":"--dsw-alias-link","on":"quoteBg","ratio":4.762107667739718,"floor":4.5,"why":"引用块"},{"mode":"light","fg":"--dsw-alias-label-primary","on":"zebra","ratio":16.758934324111753,"floor":7,"why":"表格斑马行"},{"mode":"light","fg":"--dsw-alias-label-secondary","on":"zebra","ratio":5.16228293788795,"floor":4.5,"why":"表格斑马行"},{"mode":"light","fg":"--dsw-alias-label-primary","on":"zebraHover","ratio":16.169136384852877,"floor":7,"why":"表格悬停行"},{"mode":"dark","fg":"--dsw-alias-label-primary","on":"quoteBg","ratio":16.392188683868326,"floor":7,"why":"引用块"},{"mode":"dark","fg":"--dsw-alias-label-secondary","on":"quoteBg","ratio":11.70634867830122,"floor":4.5,"why":"引用块"},{"mode":"dark","fg":"--dsw-alias-link","on":"quoteBg","ratio":7.4946044675464245,"floor":4.5,"why":"引用块"},{"mode":"dark","fg":"--dsw-alias-label-primary","on":"zebra","ratio":13.436888018739042,"floor":7,"why":"表格斑马行"},{"mode":"dark","fg":"--dsw-alias-label-secondary","on":"zebra","ratio":9.595844663101294,"floor":4.5,"why":"表格斑马行"},{"mode":"dark","fg":"--dsw-alias-label-primary","on":"zebraHover","ratio":12.342434576354467,"floor":7,"why":"表格悬停行"}],"failures":[]}},"pine":{"id":"pine","name":"竹青","swatch":{"light":"#037649","dark":"#43c686"},"tokens":{"--dsw-alias-brand-primary-new-colorprimary-new-color":{"light":"#037649","dark":"#32ac72"},"--dsw-alias-button-info-fill":{"light":"#037649","dark":"#43c686"},"--dsw-alias-button-info-hover":{"light":"#057649","dark":"#32ac72"},"--dsw-alias-link":{"light":"#037649","dark":"#43c686"},"--dsw-alias-state-business-primary":{"light":"#037649","dark":"#43c686"},"--dsw-alias-state-business-tertiary":{"light":"#affdcf","dark":"#025130"},"--dsw-alias-toast-action":{"light":"#53b07f","dark":"#55d594"},"--dsw-specific-bubble":{"light":"#c5ffdc","dark":"#393733"},"--dsw-specific-bubble-highlight":{"light":"#a4f2c4","dark":"#494744"},"--dsw-specific-sidebar-nav-item-active-accent":{"light":"#affdcf","dark":"#423f3a"},"--dsw-static-deepseek-100":{"light":"#affdcf","dark":"#c7ffdd"},"--dsw-static-deepseek-200":{"light":"#a4f2c4","dark":"#aaf9cb"},"--dsw-static-deepseek-300":{"light":"#8ddaae","dark":"#93e1b4"},"--dsw-static-deepseek-400":{"light":"#057649","dark":"#43c686"},"--dsw-static-deepseek-450":{"light":"#077649","dark":"#20ad6f"},"--dsw-static-deepseek-50":{"light":"#c5ffdc","dark":"#dfffeb"},"--dsw-static-deepseek-500":{"light":"#037649","dark":"#32ac72"},"--dsw-static-deepseek-600":{"light":"#067c4d","dark":"#068351"},"--dsw-static-deepseek-700-delete":{"light":"#055c38","dark":"#07623c"},"--dsw-static-deepseek-800":{"light":"#004b2c","dark":"#025130"},"--dsw-static-deepseek-900":{"light":"#013820","dark":"#003e24"},"--shiki-token-link":{"light":"#0f8453","dark":"#6ad099"}},"motion":{"selection":{"light":"#a8d7bb","dark":"#3c7757"},"selectionText":{"light":"#12110e","dark":"#fef9f1"},"focusHalo":{"light":"color-mix(in srgb, #037649 28%, transparent)","dark":"color-mix(in srgb, #43c686 28%, transparent)"},"contrast":[{"pair":"selection-text on selection (light)","ratio":11.780468396095458,"floor":4.5},{"pair":"selection-text on selection (dark)","ratio":5.04842736911225,"floor":4.5}]},"prose":{"light":{"quoteBg":"#ebefe8","quoteRule":"#72b095","zebra":"#f4f1ec","zebraHover":"#f0ede8","headRule":"#9cc6b2","codeEdge":"#dce8de","imageShadow":"rgba(74, 52, 36, 0.18)"},"dark":{"quoteBg":"#1d1b18","quoteRule":"#357b56","zebra":"#2e2b27","zebraHover":"#34312d","headRule":"#2f5f44","codeEdge":"#273429","imageShadow":"rgba(0, 0, 0, 0.55)"},"contrast":[{"mode":"light","fg":"--dsw-alias-label-primary","on":"quoteBg","ratio":16.223357219511218,"floor":7,"why":"引用块"},{"mode":"light","fg":"--dsw-alias-label-secondary","on":"quoteBg","ratio":4.997308214821882,"floor":4.5,"why":"引用块"},{"mode":"light","fg":"--dsw-alias-link","on":"quoteBg","ratio":4.888122205559466,"floor":4.5,"why":"引用块"},{"mode":"light","fg":"--dsw-alias-label-primary","on":"zebra","ratio":16.758934324111753,"floor":7,"why":"表格斑马行"},{"mode":"light","fg":"--dsw-alias-label-secondary","on":"zebra","ratio":5.16228293788795,"floor":4.5,"why":"表格斑马行"},{"mode":"light","fg":"--dsw-alias-label-primary","on":"zebraHover","ratio":16.169136384852877,"floor":7,"why":"表格悬停行"},{"mode":"dark","fg":"--dsw-alias-label-primary","on":"quoteBg","ratio":16.392188683868326,"floor":7,"why":"引用块"},{"mode":"dark","fg":"--dsw-alias-label-secondary","on":"quoteBg","ratio":11.70634867830122,"floor":4.5,"why":"引用块"},{"mode":"dark","fg":"--dsw-alias-link","on":"quoteBg","ratio":7.904188327003322,"floor":4.5,"why":"引用块"},{"mode":"dark","fg":"--dsw-alias-label-primary","on":"zebra","ratio":13.436888018739042,"floor":7,"why":"表格斑马行"},{"mode":"dark","fg":"--dsw-alias-label-secondary","on":"zebra","ratio":9.595844663101294,"floor":4.5,"why":"表格斑马行"},{"mode":"dark","fg":"--dsw-alias-label-primary","on":"zebraHover","ratio":12.342434576354467,"floor":7,"why":"表格悬停行"}],"failures":[]}},"ink":{"id":"ink","name":"松烟","swatch":{"light":"#6b5b40","dark":"#b6a993"},"tokens":{"--dsw-alias-brand-primary-new-colorprimary-new-color":{"light":"#6b5b40","dark":"#a79679"},"--dsw-alias-button-info-fill":{"light":"#6b5b40","dark":"#b6a993"},"--dsw-alias-button-info-hover":{"light":"#685c48","dark":"#a79679"},"--dsw-alias-link":{"light":"#6b5b40","dark":"#b6a993"},"--dsw-alias-state-business-primary":{"light":"#6b5b40","dark":"#b6a993"},"--dsw-alias-state-business-tertiary":{"light":"#ede8e0","dark":"#47433c"},"--dsw-alias-toast-action":{"light":"#aa9d87","dark":"#cabda6"},"--dsw-specific-bubble":{"light":"#f3eee6","dark":"#393733"},"--dsw-specific-bubble-highlight":{"light":"#e2ddd5","dark":"#494744"},"--dsw-specific-sidebar-nav-item-active-accent":{"light":"#ede8e0","dark":"#423f3a"},"--dsw-static-deepseek-100":{"light":"#ede8e0","dark":"#f3eee6"},"--dsw-static-deepseek-200":{"light":"#e2ddd5","dark":"#e8e3db"},"--dsw-static-deepseek-300":{"light":"#cdc5b8","dark":"#d3ccbf"},"--dsw-static-deepseek-400":{"light":"#685c48","dark":"#b6a993"},"--dsw-static-deepseek-450":{"light":"#6b5b40","dark":"#9d8c6f"},"--dsw-static-deepseek-50":{"light":"#f3eee6","dark":"#faf5ed"},"--dsw-static-deepseek-500":{"light":"#6b5b40","dark":"#a79679"},"--dsw-static-deepseek-600":{"light":"#726654","dark":"#776c5a"},"--dsw-static-deepseek-700-delete":{"light":"#554b3b","dark":"#5b5140"},"--dsw-static-deepseek-800":{"light":"#413d37","dark":"#47433c"},"--dsw-static-deepseek-900":{"light":"#312d27","dark":"#36322c"},"--shiki-token-link":{"light":"#7b6d57","dark":"#c2b6a4"}},"motion":{"selection":{"light":"#cdc3b2","dark":"#6f685d"},"selectionText":{"light":"#12110e","dark":"#fef9f1"},"focusHalo":{"light":"color-mix(in srgb, #6b5b40 28%, transparent)","dark":"color-mix(in srgb, #b6a993 28%, transparent)"},"contrast":[{"pair":"selection-text on selection (light)","ratio":10.829259901519189,"floor":4.5},{"pair":"selection-text on selection (dark)","ratio":5.252789930627625,"floor":4.5}]},"prose":{"light":{"quoteBg":"#f1eee7","quoteRule":"#aba190","zebra":"#f4f1ec","zebraHover":"#f0ede8","headRule":"#c4bcae","codeEdge":"#e9e4dd","imageShadow":"rgba(74, 52, 36, 0.18)"},"dark":{"quoteBg":"#1d1b18","quoteRule":"#746b5d","zebra":"#2e2b27","zebraHover":"#34312d","headRule":"#5b5449","codeEdge":"#35302a","imageShadow":"rgba(0, 0, 0, 0.55)"},"contrast":[{"mode":"light","fg":"--dsw-alias-label-primary","on":"quoteBg","ratio":16.294924206603532,"floor":7,"why":"引用块"},{"mode":"light","fg":"--dsw-alias-label-secondary","on":"quoteBg","ratio":5.019353115126263,"floor":4.5,"why":"引用块"},{"mode":"light","fg":"--dsw-alias-link","on":"quoteBg","ratio":5.671460337647781,"floor":4.5,"why":"引用块"},{"mode":"light","fg":"--dsw-alias-label-primary","on":"zebra","ratio":16.758934324111753,"floor":7,"why":"表格斑马行"},{"mode":"light","fg":"--dsw-alias-label-secondary","on":"zebra","ratio":5.16228293788795,"floor":4.5,"why":"表格斑马行"},{"mode":"light","fg":"--dsw-alias-label-primary","on":"zebraHover","ratio":16.169136384852877,"floor":7,"why":"表格悬停行"},{"mode":"dark","fg":"--dsw-alias-label-primary","on":"quoteBg","ratio":16.392188683868326,"floor":7,"why":"引用块"},{"mode":"dark","fg":"--dsw-alias-label-secondary","on":"quoteBg","ratio":11.70634867830122,"floor":4.5,"why":"引用块"},{"mode":"dark","fg":"--dsw-alias-link","on":"quoteBg","ratio":7.4337128219375534,"floor":4.5,"why":"引用块"},{"mode":"dark","fg":"--dsw-alias-label-primary","on":"zebra","ratio":13.436888018739042,"floor":7,"why":"表格斑马行"},{"mode":"dark","fg":"--dsw-alias-label-secondary","on":"zebra","ratio":9.595844663101294,"floor":4.5,"why":"表格斑马行"},{"mode":"dark","fg":"--dsw-alias-label-primary","on":"zebraHover","ratio":12.342434576354467,"floor":7,"why":"表格悬停行"}],"failures":[]}}}
+  const BASE_ACCENT_KEYS = [...new Set(Object.values(ACCENTS).flatMap((a) => Object.keys(a.tokens || {})))]
 
   const wb = document.getElementById('workbench')
   const wbBadge = document.getElementById('wbBadge')
@@ -3001,18 +3118,53 @@ body[data-ds-dark-theme] #workbench:not([data-stock]) {
   const swMaster = document.getElementById('swMaster')
   const swMotion = document.getElementById('swMotion')
   const wbHint = document.getElementById('wbHint')
+  const accentOverrideStyle = document.createElement('style')
+  accentOverrideStyle.id = 'accent-override'
+  document.head.appendChild(accentOverrideStyle)
 
   let scheme = 'light'
   let stock = false
   let scene = 'chat'
+  let accent = 'cinnabar'
+  const layers = { paper: true, round: true, glass: true }
+
+  function applyAccentVars() {
+    const preset = ACCENTS[accent]
+    if (!preset || accent === 'cinnabar') {
+      accentOverrideStyle.textContent = ''
+      return
+    }
+    const buildBlock = (mode, sel) => {
+      const lines = Object.entries(preset.tokens).map(([k, pair]) => '  ' + k + ': ' + pair[mode] + ';')
+      const m = preset.motion
+      const p = preset.prose[mode]
+      lines.push(
+        '  --cinnabar-selection: ' + m.selection[mode] + ';',
+        '  --cinnabar-selection-text: ' + m.selectionText[mode] + ';',
+        '  --cinnabar-focus-halo: ' + m.focusHalo[mode] + ';',
+        '  --cinnabar-prose-quote-bg: ' + p.quoteBg + ';',
+        '  --cinnabar-prose-quote-rule: ' + p.quoteRule + ';',
+        '  --cinnabar-prose-head-rule: ' + p.headRule + ';',
+        '  --cinnabar-prose-code-edge: ' + p.codeEdge + ';',
+      )
+      return sel + ' {\n' + lines.join('\n') + '\n}'
+    }
+    accentOverrideStyle.textContent =
+      buildBlock('light', 'body:not([data-ds-dark-theme])') + '\n' +
+      buildBlock('dark', 'body[data-ds-dark-theme]')
+  }
 
   function syncUi() {
     const schemeName = scheme === 'light' ? '浅色' : '深色'
-    const label = stock ? '原生 · ' + schemeName : '朱砂 · ' + schemeName
+    const aName = ACCENTS[accent]?.name || '朱砂'
+    const label = stock ? '原生 · ' + schemeName : aName + ' · ' + schemeName
     wb.toggleAttribute('data-stock', stock)
+    wb.toggleAttribute('data-no-paper', !layers.paper)
+    wb.toggleAttribute('data-no-round', !layers.round)
+    wb.toggleAttribute('data-no-glass', !layers.glass)
     wbBadge.textContent = label
     wbSideLabel.textContent = label
-    wbSettingStatus.textContent = stock ? '已关闭（当前显示原生外观）' : '已启用「朱砂 · ' + schemeName + '」'
+    wbSettingStatus.textContent = stock ? '已关闭（当前显示原生外观）' : '已启用「' + aName + ' · ' + schemeName + '」'
     swMaster.setAttribute('aria-checked', String(!stock))
 
     for (const btn of document.querySelectorAll('[data-scheme-btn]')) {
@@ -3024,16 +3176,27 @@ body[data-ds-dark-theme] #workbench:not([data-stock]) {
     for (const btn of document.querySelectorAll('[data-scene-btn]')) {
       btn.setAttribute('aria-pressed', String(btn.dataset.sceneBtn === scene))
     }
+    for (const btn of document.querySelectorAll('[data-accent-btn]')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.accentBtn === accent))
+      const dot = btn.querySelector('.accent-dot')
+      const sw = ACCENTS[btn.dataset.accentBtn]?.swatch
+      if (dot && sw) dot.style.background = sw[scheme]
+    }
+    for (const btn of document.querySelectorAll('[data-layer-btn]')) {
+      btn.setAttribute('aria-checked', String(layers[btn.dataset.layerBtn]))
+    }
     for (const el of document.querySelectorAll('.wb-scene')) {
       el.dataset.active = String(el.dataset.scene === scene)
     }
 
     const hints = {
       chat: '↕ 滚动下方对话，观察正文从液态玻璃输入框背后模糊滑过',
-      welcome: '欢迎页：56px 朱砂鲸鱼印 + 衬线标题与 48px 短线',
-      settings: '设置行直接联动左侧工作台与整页深浅色切换',
+      welcome: '欢迎页：56px ' + aName + '鲸鱼印 + 衬线标题与 48px 短线',
+      settings: '点缀色、深浅偏好与装饰层开关直接联动左侧工作台',
     }
     wbHint.textContent = hints[scene] || ''
+    applyAccentVars()
+    void BASE_ACCENT_KEYS
   }
 
   function setScheme(next) {
@@ -3058,6 +3221,16 @@ body[data-ds-dark-theme] #workbench:not([data-stock]) {
   }
   for (const btn of document.querySelectorAll('[data-scene-btn]')) {
     btn.addEventListener('click', () => { scene = btn.dataset.sceneBtn; syncUi() })
+  }
+  for (const btn of document.querySelectorAll('[data-accent-btn]')) {
+    btn.addEventListener('click', () => { accent = btn.dataset.accentBtn; stock = false; syncUi() })
+  }
+  for (const btn of document.querySelectorAll('[data-layer-btn]')) {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.layerBtn
+      layers[key] = !layers[key]
+      syncUi()
+    })
   }
 
   document.getElementById('wbOpenSettings').addEventListener('click', () => { scene = 'settings'; syncUi() })

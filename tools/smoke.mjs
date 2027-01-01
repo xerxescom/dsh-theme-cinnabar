@@ -429,6 +429,57 @@ verify(
 )
 
 // --------------------------------------------------------------------------
+// 3c. Accent presets and independent layer toggles
+// --------------------------------------------------------------------------
+
+const expectedIndigo = data.accents?.indigo?.tokens?.['--dsw-alias-state-business-primary']?.light
+const expectedPine = data.accents?.pine?.tokens?.['--dsw-alias-state-business-primary']?.light
+press(fresh, (node) => node.props?.['aria-label'] === '点缀色：靛青')
+const indigoLayer = fresh.theme.layers.get('dsh-theme-cinnabar')
+verify(
+  'switching accent updates palette layer in place',
+  fresh.theme.layers.size === 1 && expectedIndigo !== undefined && indigoLayer?.tokens['--dsw-alias-state-business-primary']?.light === expectedIndigo,
+  `${fresh.theme.layers.size} layer(s), primary=${indigoLayer?.tokens['--dsw-alias-state-business-primary']?.light}`,
+)
+verify(
+  'switching accent persists and updates derived vars',
+  fresh.localStorage.getItem('dsh-theme-cinnabar:accent') === 'indigo' && freshStyle.textContent.includes(expectedIndigo),
+  `accent=${fresh.localStorage.getItem('dsh-theme-cinnabar:accent')}`,
+)
+
+const pineBoot = mount({ storage: { 'dsh-theme-cinnabar:accent': 'pine' } })
+const pineLayer = pineBoot.theme.layers.get('dsh-theme-cinnabar')
+verify(
+  'stored accent preset loads on boot',
+  expectedPine !== undefined && pineLayer?.tokens['--dsw-alias-state-business-primary']?.light === expectedPine,
+  `primary=${pineLayer?.tokens['--dsw-alias-state-business-primary']?.light}`,
+)
+
+press(fresh, (node) => node.props?.['aria-label'] === '启用纸纹')
+verify(
+  'paper toggle off disables grain and persists',
+  fresh.localStorage.getItem('dsh-theme-cinnabar:paper') === 'false' && freshStyle.textContent.includes('background-image: none;'),
+  `paper=${fresh.localStorage.getItem('dsh-theme-cinnabar:paper')}`,
+)
+press(fresh, (node) => node.props?.['aria-label'] === '启用回合版框')
+verify(
+  'round toggle off strips round-frame CSS and persists',
+  fresh.localStorage.getItem('dsh-theme-cinnabar:round') === 'false' && !freshStyle.textContent.includes('--cinnabar-round-frame'),
+  `round=${fresh.localStorage.getItem('dsh-theme-cinnabar:round')}`,
+)
+press(fresh, (node) => node.props?.['aria-label'] === '启用液态玻璃')
+verify(
+  'glass toggle off strips glass CSS and persists',
+  fresh.localStorage.getItem('dsh-theme-cinnabar:glass') === 'false' && !freshStyle.textContent.includes('liquid glass'),
+  `glass=${fresh.localStorage.getItem('dsh-theme-cinnabar:glass')}`,
+)
+// Restore all three so subsequent teardown checks run against the default state.
+press(fresh, (node) => node.props?.['aria-label'] === '启用纸纹')
+press(fresh, (node) => node.props?.['aria-label'] === '启用回合版框')
+press(fresh, (node) => node.props?.['aria-label'] === '启用液态玻璃')
+press(fresh, (node) => node.props?.['aria-label'] === '点缀色：朱砂')
+
+// --------------------------------------------------------------------------
 // 4. A chip writes the persisted preference
 // --------------------------------------------------------------------------
 

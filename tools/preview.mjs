@@ -77,6 +77,19 @@ function scopeToWorkbench(css) {
 
 const prose = deriveProse(tokens)
 const paper = derivePaper(tokens)
+const accentsData = data.accents ?? {}
+const accentsReport = report.accents ?? {}
+const accentPresets = Object.values(accentsData).map((entry) => {
+  const rep = accentsReport[entry.id]
+  return {
+    id: entry.id,
+    name: entry.name,
+    swatch: entry.swatch,
+    tokens: entry.tokens ?? {},
+    motion: rep?.motion ?? motion,
+    prose: rep?.prose ?? prose,
+  }
+})
 
 const proseRow = (mode, fg, on) => prose.contrast.find((row) => row.mode === mode && row.fg === fg && row.on === on)
 
@@ -402,6 +415,92 @@ a { color: var(--dsw-alias-link); }
 body[data-ds-dark-theme] .segmented button[aria-pressed="true"] {
   background: var(--dsw-alias-bg-layer-3);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.accent-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.accent-btn {
+  appearance: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background-color 140ms var(--cinnabar-ease), border-color 140ms var(--cinnabar-ease), color 140ms var(--cinnabar-ease);
+}
+.accent-btn:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.accent-btn[aria-pressed="true"] {
+  border-color: var(--dsw-alias-state-business-primary);
+  background: var(--dsw-alias-bg-layer-3);
+  color: var(--dsw-alias-label-primary);
+}
+.accent-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+  flex: none;
+}
+.layer-pills {
+  display: inline-flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.layer-pill {
+  appearance: none;
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+}
+.layer-pill[aria-checked="true"] {
+  border-color: var(--dsw-alias-state-business-primary);
+  background: var(--dsw-alias-bg-layer-3);
+  color: var(--dsw-alias-label-primary);
+}
+#workbench[data-no-paper] [data-conversation-scroll],
+#workbench[data-no-paper] [data-composer-seat] [data-composer-dock] {
+  background-image: none !important;
+}
+#workbench[data-no-round] [data-chat-turn] {
+  border-left: 0 !important;
+  border-right: 0 !important;
+  border-top: 0 !important;
+  border-bottom: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding-inline: 0 !important;
+  margin-top: 16px !important;
+}
+#workbench[data-no-round] [data-chat-turn]::before { display: none !important; }
+#workbench[data-no-round] [data-chat-turn]:has([data-message-bubble]) {
+  border-left: 2px solid var(--cinnabar-prose-quote-rule) !important;
+  padding-left: 16px !important;
+}
+#workbench[data-no-glass] [data-composer-card] {
+  background: var(--dsw-specific-input-major) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: var(--dsw-elevation-soft) !important;
+}
+#workbench[data-no-glass] [data-composer-card]::before { display: none !important; }
+#workbench[data-no-glass] [data-composer-seat] {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-bg-base) 0%, transparent) 0px, var(--dsw-alias-bg-base) 32px) !important;
 }
 
 /* ---- editorial hero ---- */
@@ -1237,8 +1336,8 @@ ${bootEntranceCss()}
     </div>
     <div class="hero-stats">
       <span><strong>${passCount}/${pairCount}</strong> 对比度门禁全过</span>
+      <span><strong>${accentPresets.length}</strong> 套墨韵点缀色</span>
       <span><strong>${tokenCount}</strong> 对语义色</span>
-      <span><strong>${shikiCount}</strong> 个代码高亮校验</span>
       <span><strong>MIT</strong> 开源</span>
     </div>
   </section>
@@ -1252,8 +1351,11 @@ ${bootEntranceCss()}
           <button type="button" data-scene-btn="settings" aria-pressed="false">设置与浮层</button>
         </div>
         <div class="segmented" role="group" aria-label="对比原生外观">
-          <button type="button" data-mode-btn="cinnabar" aria-pressed="true">朱砂主题</button>
+          <button type="button" data-mode-btn="cinnabar" aria-pressed="true">主题效果</button>
           <button type="button" data-mode-btn="stock" aria-pressed="false">对比原生</button>
+        </div>
+        <div class="accent-swatches" role="group" aria-label="选择点缀色">
+          ${accentPresets.map((a) => `<button type="button" class="accent-btn" data-accent-btn="${a.id}" aria-pressed="${a.id === 'cinnabar'}"><span class="accent-dot" style="background:${a.swatch.light}"></span>${a.name}</button>`).join('\n          ')}
         </div>
       </div>
       <span class="wb-hint" id="wbHint">↕ 滚动下方对话，观察正文从液态玻璃输入框背后模糊滑过</span>
@@ -1454,10 +1556,30 @@ ${bootEntranceCss()}
                 </div>
                 <div class="wb-setting-row">
                   <div>
+                    <div class="wb-setting-title">点缀色（墨韵系列）</div>
+                    <div class="wb-setting-desc">同一暖纸 / 暖墨基底，四套点缀色均全过对比度门禁</div>
+                  </div>
+                  <div class="accent-swatches" role="group" aria-label="设置中的点缀色">
+                    ${accentPresets.map((a) => `<button type="button" class="accent-btn" data-accent-btn="${a.id}" aria-pressed="${a.id === 'cinnabar'}"><span class="accent-dot" style="background:${a.swatch.light}"></span>${a.name}</button>`).join('\n                    ')}
+                  </div>
+                </div>
+                <div class="wb-setting-row">
+                  <div>
                     <div class="wb-setting-title">启动动画</div>
                     <div class="wb-setting-desc">重新打开时会当场播一次预览（系统减少动效时不播）</div>
                   </div>
                   <button type="button" class="wb-switch" id="swMotion" role="switch" aria-checked="true" aria-label="启用启动动画"></button>
+                </div>
+                <div class="wb-setting-row">
+                  <div>
+                    <div class="wb-setting-title">装饰层</div>
+                    <div class="wb-setting-desc">按习惯独立开关，偏好自动持久化</div>
+                  </div>
+                  <div class="layer-pills">
+                    <button type="button" class="layer-pill" data-layer-btn="paper" role="switch" aria-checked="true">纸纹</button>
+                    <button type="button" class="layer-pill" data-layer-btn="round" role="switch" aria-checked="true">回合版框</button>
+                    <button type="button" class="layer-pill" data-layer-btn="glass" role="switch" aria-checked="true">液态玻璃</button>
+                  </div>
                 </div>
               </div>
 
@@ -1509,10 +1631,10 @@ ${bootEntranceCss()}
         <div class="metric">1 个 &lt;style&gt; · 零布局侵入 · 支持减少动效与高对比度模式</div>
       </article>
       <article class="feat">
-        <span class="feat-tag">04 · 文房秩序感</span>
-        <h3>目录线、回合版框与状态印章</h3>
-        <p>侧栏用 2px 呼吸竖条标识运行中、4px 实心竖条标识待确认；每轮问答合成一张带书脊的纸，异常才盖「误 / 断」方印，不制造噪声。</p>
-        <div class="metric">9 层纯装饰样式 · 不新增任何自定义 token</div>
+        <span class="feat-tag">04 · 墨韵系列与自由开关</span>
+        <h3>四套点缀色，装饰层各自可控</h3>
+        <p>内置朱砂、靛青、竹青、松烟四套点缀色，共用暖纸/暖墨基底并全部通过门禁；纸纹、回合版框、液态玻璃与启动动画均可单独开关。</p>
+        <div class="metric">朱砂 / 靛青 / 竹青 / 松烟 · 全部 58/58 PASS</div>
       </article>
     </div>
   </section>
@@ -1584,6 +1706,8 @@ ${bootEntranceCss()}
   const SVG_NS = 'http://www.w3.org/2000/svg'
   const WHALE_VIEWBOX = ${JSON.stringify(WHALE_VIEWBOX)}
   const WHALE_PATH = ${JSON.stringify(WHALE_PATH)}
+  const ACCENTS = ${JSON.stringify(Object.fromEntries(accentPresets.map((a) => [a.id, a])))}
+  const BASE_ACCENT_KEYS = [...new Set(Object.values(ACCENTS).flatMap((a) => Object.keys(a.tokens || {})))]
 
   const wb = document.getElementById('workbench')
   const wbBadge = document.getElementById('wbBadge')
@@ -1592,18 +1716,53 @@ ${bootEntranceCss()}
   const swMaster = document.getElementById('swMaster')
   const swMotion = document.getElementById('swMotion')
   const wbHint = document.getElementById('wbHint')
+  const accentOverrideStyle = document.createElement('style')
+  accentOverrideStyle.id = 'accent-override'
+  document.head.appendChild(accentOverrideStyle)
 
   let scheme = 'light'
   let stock = false
   let scene = 'chat'
+  let accent = 'cinnabar'
+  const layers = { paper: true, round: true, glass: true }
+
+  function applyAccentVars() {
+    const preset = ACCENTS[accent]
+    if (!preset || accent === 'cinnabar') {
+      accentOverrideStyle.textContent = ''
+      return
+    }
+    const buildBlock = (mode, sel) => {
+      const lines = Object.entries(preset.tokens).map(([k, pair]) => '  ' + k + ': ' + pair[mode] + ';')
+      const m = preset.motion
+      const p = preset.prose[mode]
+      lines.push(
+        '  --cinnabar-selection: ' + m.selection[mode] + ';',
+        '  --cinnabar-selection-text: ' + m.selectionText[mode] + ';',
+        '  --cinnabar-focus-halo: ' + m.focusHalo[mode] + ';',
+        '  --cinnabar-prose-quote-bg: ' + p.quoteBg + ';',
+        '  --cinnabar-prose-quote-rule: ' + p.quoteRule + ';',
+        '  --cinnabar-prose-head-rule: ' + p.headRule + ';',
+        '  --cinnabar-prose-code-edge: ' + p.codeEdge + ';',
+      )
+      return sel + ' {\\n' + lines.join('\\n') + '\\n}'
+    }
+    accentOverrideStyle.textContent =
+      buildBlock('light', 'body:not([data-ds-dark-theme])') + '\\n' +
+      buildBlock('dark', 'body[data-ds-dark-theme]')
+  }
 
   function syncUi() {
     const schemeName = scheme === 'light' ? '浅色' : '深色'
-    const label = stock ? '原生 · ' + schemeName : '朱砂 · ' + schemeName
+    const aName = ACCENTS[accent]?.name || '朱砂'
+    const label = stock ? '原生 · ' + schemeName : aName + ' · ' + schemeName
     wb.toggleAttribute('data-stock', stock)
+    wb.toggleAttribute('data-no-paper', !layers.paper)
+    wb.toggleAttribute('data-no-round', !layers.round)
+    wb.toggleAttribute('data-no-glass', !layers.glass)
     wbBadge.textContent = label
     wbSideLabel.textContent = label
-    wbSettingStatus.textContent = stock ? '已关闭（当前显示原生外观）' : '已启用「朱砂 · ' + schemeName + '」'
+    wbSettingStatus.textContent = stock ? '已关闭（当前显示原生外观）' : '已启用「' + aName + ' · ' + schemeName + '」'
     swMaster.setAttribute('aria-checked', String(!stock))
 
     for (const btn of document.querySelectorAll('[data-scheme-btn]')) {
@@ -1615,16 +1774,27 @@ ${bootEntranceCss()}
     for (const btn of document.querySelectorAll('[data-scene-btn]')) {
       btn.setAttribute('aria-pressed', String(btn.dataset.sceneBtn === scene))
     }
+    for (const btn of document.querySelectorAll('[data-accent-btn]')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.accentBtn === accent))
+      const dot = btn.querySelector('.accent-dot')
+      const sw = ACCENTS[btn.dataset.accentBtn]?.swatch
+      if (dot && sw) dot.style.background = sw[scheme]
+    }
+    for (const btn of document.querySelectorAll('[data-layer-btn]')) {
+      btn.setAttribute('aria-checked', String(layers[btn.dataset.layerBtn]))
+    }
     for (const el of document.querySelectorAll('.wb-scene')) {
       el.dataset.active = String(el.dataset.scene === scene)
     }
 
     const hints = {
       chat: '↕ 滚动下方对话，观察正文从液态玻璃输入框背后模糊滑过',
-      welcome: '欢迎页：56px 朱砂鲸鱼印 + 衬线标题与 48px 短线',
-      settings: '设置行直接联动左侧工作台与整页深浅色切换',
+      welcome: '欢迎页：56px ' + aName + '鲸鱼印 + 衬线标题与 48px 短线',
+      settings: '点缀色、深浅偏好与装饰层开关直接联动左侧工作台',
     }
     wbHint.textContent = hints[scene] || ''
+    applyAccentVars()
+    void BASE_ACCENT_KEYS
   }
 
   function setScheme(next) {
@@ -1649,6 +1819,16 @@ ${bootEntranceCss()}
   }
   for (const btn of document.querySelectorAll('[data-scene-btn]')) {
     btn.addEventListener('click', () => { scene = btn.dataset.sceneBtn; syncUi() })
+  }
+  for (const btn of document.querySelectorAll('[data-accent-btn]')) {
+    btn.addEventListener('click', () => { accent = btn.dataset.accentBtn; stock = false; syncUi() })
+  }
+  for (const btn of document.querySelectorAll('[data-layer-btn]')) {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.layerBtn
+      layers[key] = !layers[key]
+      syncUi()
+    })
   }
 
   document.getElementById('wbOpenSettings').addEventListener('click', () => { scene = 'settings'; syncUi() })

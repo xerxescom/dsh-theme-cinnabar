@@ -1,6 +1,6 @@
 import { join } from 'node:path'
-import { gate, generate } from '../palette.mjs'
-import { check, pkg, tokens, report, baseline } from './context.mjs'
+import { ACCENTS, gate, generate } from '../palette.mjs'
+import { check, pkg, tokens, report, baseline, clientSource } from './context.mjs'
 
 // --------------------------------------------------------------------------
 // report.json describes the current tokens.json, and the gate is clean
@@ -53,4 +53,38 @@ check(
   'report gate is clean',
   Array.isArray(report.failures) && report.failures.length === 0,
   `${report.failures?.length ?? 'missing'} broken pairs recorded`,
+)
+
+// Every accent preset in ACCENTS must be reported with zero contrast failures.
+const expectedAccents = Object.keys(ACCENTS)
+const reportedAccents = report.accents ?? {}
+const accentGateIssues = []
+for (const id of expectedAccents) {
+  const entry = reportedAccents[id]
+  if (!entry) accentGateIssues.push(`missing ${id}`)
+  else if (!Array.isArray(entry.failures) || entry.failures.length > 0) accentGateIssues.push(`${id} has ${entry.failures?.length ?? 'unknown'} failure(s)`)
+  else if ((entry.motion?.contrast ?? []).some((row) => row.ratio < row.floor)) accentGateIssues.push(`${id} motion contrast below floor`)
+}
+check(
+  'accent presets pass all contrast gates',
+  accentGateIssues.length === 0,
+  accentGateIssues.length === 0 ? expectedAccents.map((id) => reportedAccents[id].name).join(' / ') : accentGateIssues.join('; '),
+)
+
+const embeddedAccents = /const ACCENT_PRESETS = (\{[\s\S]*?\});/.exec(clientSource)?.[1]
+let parsedAccents = null
+try {
+  if (embeddedAccents !== undefined) parsedAccents = JSON.parse(embeddedAccents)
+} catch {
+  parsedAccents = null
+}
+const missingEmbeddedAccents = expectedAccents.filter((id) => parsedAccents?.[id] === undefined)
+check(
+  'client bundle carries all accent presets',
+  parsedAccents !== null && missingEmbeddedAccents.length === 0,
+  parsedAccents === null
+    ? 'ACCENT_PRESETS not found or invalid JSON in lib/client.js'
+    : missingEmbeddedAccents.length === 0
+      ? expectedAccents.join(', ')
+      : `missing: ${missingEmbeddedAccents.join(', ')}`,
 )

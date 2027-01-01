@@ -14,11 +14,11 @@ check(
 // third-party theme id selected at boot is reverted. The palette must therefore
 // be a token layer over the built-in preference, never a registered theme.
 
-const paletteIsLayer = /ctx\.theme\.overrideTokens\(SOURCE, PALETTE\)/.test(clientSource) && /for \(const name of Object\.keys\(PALETTE_LIGHT\)\)/.test(clientSource)
+const paletteIsLayer = /ctx\.theme\.overrideTokens\(SOURCE, buildPalette\(/.test(clientSource) && /for \(const name of Object\.keys\(PALETTE_LIGHT\)\)/.test(clientSource)
 check(
   "palette is a layer, not a theme id",
   paletteIsLayer,
-  paletteIsLayer ? "{light,dark} pairs folded over the active built-in theme" : "applyPalette must call overrideTokens(SOURCE, PALETTE) with both schemes",
+  paletteIsLayer ? "{light,dark} pairs folded over the active built-in theme" : "applyPalette must call overrideTokens(SOURCE, buildPalette(...)) with both schemes",
 )
 
 const noThirdPartyThemeId = !/ctx\.theme\.register\(/.test(clientSource)
@@ -37,7 +37,7 @@ check(
 
 const wiring = [
   ['injects theme + slots + sessions', /const inject = \["theme", "slots", "sessions"\]/.test(clientSource)],
-  ['installs one token layer', /ctx\.theme\.overrideTokens\(SOURCE, PALETTE\)/.test(clientSource)],
+  ['installs one token layer', /ctx\.theme\.overrideTokens\(SOURCE, buildPalette\(/.test(clientSource)],
   ['registers a settings row', /ctx\.slots\.register\(/.test(clientSource)],
   ['remembers the switch', /localStorage\??\.setItem\(STORAGE_KEY/.test(clientSource)],
   ['writes the built-in scheme', /function chooseScheme\(ctx, id\)/.test(clientSource) && /ctx\.theme\.setTheme\(id\)/.test(clientSource)],

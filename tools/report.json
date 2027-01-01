@@ -1119,5 +1119,1055 @@
 		"--shiki-token-function": "shiki:contrast",
 		"--shiki-token-punctuation": "shiki:contrast",
 		"--shiki-token-link": "shiki:contrast"
+	},
+	"accents": {
+		"cinnabar": {
+			"id": "cinnabar",
+			"name": "朱砂",
+			"swatch": {
+				"light": "#c41002",
+				"dark": "#f07461"
+			},
+			"motion": {
+				"selection": {
+					"light": "#ffbfb4",
+					"dark": "#884a40"
+				},
+				"selectionText": {
+					"light": "#12110e",
+					"dark": "#fef9f1"
+				},
+				"focusHalo": {
+					"light": "color-mix(in srgb, #c41002 28%, transparent)",
+					"dark": "color-mix(in srgb, #f07461 28%, transparent)"
+				},
+				"contrast": [
+					{
+						"pair": "selection-text on selection (light)",
+						"ratio": 12.01482896257201,
+						"floor": 4.5
+					},
+					{
+						"pair": "selection-text on selection (dark)",
+						"ratio": 6.46195960693284,
+						"floor": 4.5
+					}
+				]
+			},
+			"prose": {
+				"light": {
+					"quoteBg": "#f7e9e4",
+					"quoteRule": "#dc786e",
+					"zebra": "#f4f1ec",
+					"zebraHover": "#f0ede8",
+					"headRule": "#e59f97",
+					"codeEdge": "#f4dbd5",
+					"imageShadow": "rgba(74, 52, 36, 0.18)"
+				},
+				"dark": {
+					"quoteBg": "#1d1b18",
+					"quoteRule": "#944e42",
+					"zebra": "#2e2b27",
+					"zebraHover": "#34312d",
+					"headRule": "#714036",
+					"codeEdge": "#3c2a24",
+					"imageShadow": "rgba(0, 0, 0, 0.55)"
+				},
+				"contrast": [
+					{
+						"mode": "light",
+						"fg": "--dsw-alias-label-primary",
+						"on": "quoteBg",
+						"ratio": 15.941413374698843,
+						"floor": 7,
+						"why": "引用块"
+					},
+					{
+						"mode": "light",
+						"fg": "--dsw-alias-label-secondary",
+						"on": "quoteBg",
+						"ratio": 4.910460574550185,
+						"floor": 4.5,
+						"why": "引用块"
+					},
+					{
+						"mode": "light",
+						"fg": "--dsw-alias-link",
+						"on": "quoteBg",
+						"ratio": 5.1811602181479115,
+						"floor": 4.5,
+						"why": "引用块"
+					},
+					{
+						"mode": "light",
+						"fg": "--dsw-alias-label-primary",
+						"on": "zebra",
+						"ratio": 16.758934324111753,
+						"floor": 7,
+						"why": "表格斑马行"
+					},
+					{
+						"mode": "light",
+						"fg": "--dsw-alias-label-secondary",
+						"on": "zebra",
+						"ratio": 5.16228293788795,
+						"floor": 4.5,
+						"why": "表格斑马行"
+					},
+					{
+						"mode": "light",
+						"fg": "--dsw-alias-label-primary",
+						"on": "zebraHover",
+						"ratio": 16.169136384852877,
+						"floor": 7,
+						"why": "表格悬停行"
+					},
+					{
+						"mode": "dark",
+						"fg": "--dsw-alias-label-primary",
+						"on": "quoteBg",
+						"ratio": 16.392188683868326,
+						"floor": 7,
+						"why": "引用块"
+					},
+					{
+						"mode": "dark",
+						"fg": "--dsw-alias-label-secondary",
+						"on": "quoteBg",
+						"ratio": 11.70634867830122,
+						"floor": 4.5,
+						"why": "引用块"
+					},
+					{
+						"mode": "dark",
+						"fg": "--dsw-alias-link",
+						"on": "quoteBg",
+						"ratio": 6.03484968738222,
+						"floor": 4.5,
+						"why": "引用块"
+					},
+					{
+						"mode": "dark",
+						"fg": "--dsw-alias-label-primary",
+						"on": "zebra",
+						"ratio": 13.436888018739042,
+						"floor": 7,
+						"why": "表格斑马行"
+					},
+					{
+						"mode": "dark",
+						"fg": "--dsw-alias-label-secondary",
+						"on": "zebra",
+						"ratio": 9.595844663101294,
+						"floor": 4.5,
+						"why": "表格斑马行"
+					},
+					{
+						"mode": "dark",
+						"fg": "--dsw-alias-label-primary",
+						"on": "zebraHover",
+						"ratio": 12.342434576354467,
+						"floor": 7,
+						"why": "表格悬停行"
+					}
+				],
+				"failures": []
+			},
+			"access": {
+				"light": {
+					"label-secondary": "#52504c",
+					"label-tertiary": "#676460",
+					"label-caption": "#787166",
+					"link": "#aa1307",
+					"border-l1": "#12110e75",
+					"border-l2": "#12110e8f"
+				},
+				"dark": {
+					"label-secondary": "#d6d5d2",
+					"label-tertiary": "#b4b1ac",
+					"label-caption": "#958e82",
+					"link": "#fe9381",
+					"border-l1": "#fef9f157",
+					"border-l2": "#fef9f175"
+				},
+				"contrast": [
+					{
+						"mode": "light",
+						"token": "--dsw-alias-label-secondary",
+						"ratio": 7.527511588153077,
+						"floor": 7,
+						"why": "次级文字"
+					},
+					{
+						"mode": "light",
+						"token": "--dsw-alias-label-tertiary",
+						"ratio": 5.506889785942088,
+						"floor": 5.5,
+						"why": "辅助文字"
+					},
+					{
+						"mode": "light",
+						"token": "--dsw-alias-label-caption",
+						"ratio": 4.5149097976223835,
+						"floor": 4.5,
+						"why": "说明文字"
+					},
+					{
+						"mode": "light",
+						"token": "--dsw-alias-link",
+						"ratio": 7.004733603715288,
+						"floor": 7,
+						"why": "链接"
+					},
+					{
+						"mode": "light",
+						"token": "--dsw-alias-border-l1",
+						"ratio": 3.080594180725744,
+						"floor": 3,
+						"why": "边框"
+					},
+					{
+						"mode": "light",
+						"token": "--dsw-alias-border-l2",
+						"ratio": 4.2415138100786,
+						"floor": 4.2,
+						"why": "边框"
+					},
+					{
+						"mode": "dark",
+						"token": "--dsw-alias-label-secondary",
+						"ratio": 11.049690603498117,
+						"floor": 7,
+						"why": "次级文字"
+					},
+					{
+						"mode": "dark",
+						"token": "--dsw-alias-label-tertiary",
+						"ratio": 7.587998706514316,
+						"floor": 5.5,
+						"why": "辅助文字"
+					},
+					{
+						"mode": "dark",
+						"token": "--dsw-alias-label-caption",
+						"ratio": 4.9963430740991015,
+						"floor": 4.5,
+						"why": "说明文字"
+					},
+					{
+						"mode": "dark",
+						"token": "--dsw-alias-link",
+						"ratio": 7.494876543759094,
+						"floor": 7,
+						"why": "链接"
+					},
+					{
+						"mode": "dark",
+						"token": "--dsw-alias-border-l1",
+						"ratio": 3.018972436153559,
+						"floor": 3,
+						"why": "边框"
+					},
+					{
+						"mode": "dark",
+						"token": "--dsw-alias-border-l2",
+						"ratio": 4.336464787896525,
+						"floor": 4.2,
+						"why": "边框"
+					}
+				],
+				"failures": []
+			},
+			"failures": [],
+			"passCount": 58,
+			"totalPairs": 58,
+			"shikiCount": 18
+		},
+		"indigo": {
+			"id": "indigo",
+			"name": "靛青",
+			"swatch": {
+				"light": "#066cb3",
+				"dark": "#5db1fc"
+			},
+			"motion": {
+				"selection": {
+					"light": "#abd6ff",
+					"dark": "#446d92"
+				},
+				"selectionText": {
+					"light": "#12110e",
+					"dark": "#fef9f1"
+				},
+				"focusHalo": {
+					"light": "color-mix(in srgb, #066cb3 28%, transparent)",
+					"dark": "color-mix(in srgb, #5db1fc 28%, transparent)"
+				},
+				"contrast": [
+					{
+						"pair": "selection-text on selection (light)",
+						"ratio": 12.40218595906745,
+						"floor": 4.5
+					},
+					{
+						"pair": "selection-text on selection (dark)",
+						"ratio": 5.206082434501284,
+						"floor": 4.5
+					}
+				]
+			},
+			"prose": {
+				"light": {
+					"quoteBg": "#ebefee",
+					"quoteRule": "#74abcf",
+					"zebra": "#f4f1ec",
+					"zebraHover": "#f0ede8",
+					"headRule": "#9dc2da",
+					"codeEdge": "#dde6ea",
+					"imageShadow": "rgba(74, 52, 36, 0.18)"
+				},
+				"dark": {
+					"quoteBg": "#1d1b18",
+					"quoteRule": "#437097",
+					"zebra": "#2e2b27",
+					"zebraHover": "#34312d",
+					"headRule": "#395771",
+					"codeEdge": "#2a3137",
+					"imageShadow": "rgba(0, 0, 0, 0.55)"
+				},
+				"contrast": [
+					{
+						"mode": "light",
+						"fg": "--dsw-alias-label-primary",
+						"on": "quoteBg",
+						"ratio": 16.28572706862435,
+						"floor": 7,
+						"why": "引用块"
+					},
+					{
+						"mode": "light",
+						"fg": "--dsw-alias-label-secondary",
+						"on": "quoteBg",
+						"ratio": 5.016520105129975,
+						"floor": 4.5,
+						"why": "引用块"
+					},
+					{
+						"mode": "light",
+						"fg": "--dsw-alias-link",
+						"on": "quoteBg",
+						"ratio": 4.762107667739718,
+						"floor": 4.5,
+						"why": "引用块"
+					},
+					{
+						"mode": "light",
+						"fg": "--dsw-alias-label-primary",
+						"on": "zebra",
+						"ratio": 16.758934324111753,
+						"floor": 7,
+						"why": "表格斑马行"
+					},
+					{
+						"mode": "light",
+						"fg": "--dsw-alias-label-secondary",
+						"on": "zebra",
+						"ratio": 5.16228293788795,
+						"floor": 4.5,
+						"why": "表格斑马行"
+					},
+					{
+						"mode": "light",
+						"fg": "--dsw-alias-label-primary",
+						"on": "zebraHover",
+						"ratio": 16.169136384852877,
+						"floor": 7,
+						"why": "表格悬停行"
+					},
+					{
+						"mode": "dark",
+						"fg": "--dsw-alias-label-primary",
+						"on": "quoteBg",
+						"ratio": 16.392188683868326,
+						"floor": 7,
+						"why": "引用块"
+					},
+					{
+						"mode": "dark",
+						"fg": "--dsw-alias-label-secondary",
+						"on": "quoteBg",
+						"ratio": 11.70634867830122,
+						"floor": 4.5,
+						"why": "引用块"
+					},
+					{
+						"mode": "dark",
+						"fg": "--dsw-alias-link",
+						"on": "quoteBg",
+						"ratio": 7.4946044675464245,
+						"floor": 4.5,
+						"why": "引用块"
+					},
+					{
+						"mode": "dark",
+						"fg": "--dsw-alias-label-primary",
+						"on": "zebra",
+						"ratio": 13.436888018739042,
+						"floor": 7,
+						"why": "表格斑马行"
+					},
+					{
+						"mode": "dark",
+						"fg": "--dsw-alias-label-secondary",
+						"on": "zebra",
+						"ratio": 9.595844663101294,
+						"floor": 4.5,
+						"why": "表格斑马行"
+					},
+					{
+						"mode": "dark",
+						"fg": "--dsw-alias-label-primary",
+						"on": "zebraHover",
+						"ratio": 12.342434576354467,
+						"floor": 7,
+						"why": "表格悬停行"
+					}
+				],
+				"failures": []
+			},
+			"access": {
+				"light": {
+					"label-secondary": "#52504c",
+					"label-tertiary": "#676460",
+					"label-caption": "#787166",
+					"link": "#00538d",
+					"border-l1": "#12110e75",
+					"border-l2": "#12110e8f"
+				},
+				"dark": {
+					"label-secondary": "#d6d5d2",
+					"label-tertiary": "#b4b1ac",
+					"label-caption": "#958e82",
+					"link": "#5db1fc",
+					"border-l1": "#fef9f157",
+					"border-l2": "#fef9f175"
+				},
+				"contrast": [
+					{
+						"mode": "light",
+						"token": "--dsw-alias-label-secondary",
+						"ratio": 7.527511588153077,
+						"floor": 7,
+						"why": "次级文字"
+					},
+					{
+						"mode": "light",
+						"token": "--dsw-alias-label-tertiary",
+						"ratio": 5.506889785942088,
+						"floor": 5.5,
+						"why": "辅助文字"
+					},
+					{
+						"mode": "light",
+						"token": "--dsw-alias-label-caption",
+						"ratio": 4.5149097976223835,
+						"floor": 4.5,
+						"why": "说明文字"
+					},
+					{
+						"mode": "light",
+						"token": "--dsw-alias-link",
+						"ratio": 7.494990171956453,
+						"floor": 7,
+						"why": "链接"
+					},
+					{
+						"mode": "light",
+						"token": "--dsw-alias-border-l1",
+						"ratio": 3.080594180725744,
+						"floor": 3,
+						"why": "边框"
+					},
+					{
+						"mode": "light",
+						"token": "--dsw-alias-border-l2",
+						"ratio": 4.2415138100786,
+						"floor": 4.2,
+						"why": "边框"
+					},
+					{
+						"mode": "dark",
+						"token": "--dsw-alias-label-secondary",
+						"ratio": 11.049690603498117,
+						"floor": 7,
+						"why": "次级文字"
+					},
+					{
+						"mode": "dark",
+						"token": "--dsw-alias-label-tertiary",
+						"ratio": 7.587998706514316,
+						"floor": 5.5,
+						"why": "辅助文字"
+					},
+					{
+						"mode": "dark",
+						"token": "--dsw-alias-label-caption",
+						"ratio": 4.9963430740991015,
+						"floor": 4.5,
+						"why": "说明文字"
+					},
+					{
+						"mode": "dark",
+						"token": "--dsw-alias-link",
+						"ratio": 7.074200746769508,
+						"floor": 7,
+						"why": "链接"
+					},
+					{
+						"mode": "dark",
+						"token": "--dsw-alias-border-l1",
+						"ratio": 3.018972436153559,
+						"floor": 3,
+						"why": "边框"
+					},
+					{
+						"mode": "dark",
+						"token": "--dsw-alias-border-l2",
+						"ratio": 4.336464787896525,
+						"floor": 4.2,
+						"why": "边框"
+					}
+				],
+				"failures": []
+			},
+			"failures": [],
+			"passCount": 58,
+			"totalPairs": 58,
+			"shikiCount": 18
+		},
+		"pine": {
+			"id": "pine",
+			"name": "竹青",
+			"swatch": {
+				"light": "#037649",
+				"dark": "#43c686"
+			},
+			"motion": {
+				"selection": {
+					"light": "#a8d7bb",
+					"dark": "#3c7757"
+				},
+				"selectionText": {
+					"light": "#12110e",
+					"dark": "#fef9f1"
+				},
+				"focusHalo": {
+					"light": "color-mix(in srgb, #037649 28%, transparent)",
+					"dark": "color-mix(in srgb, #43c686 28%, transparent)"
+				},
+				"contrast": [
+					{
+						"pair": "selection-text on selection (light)",
+						"ratio": 11.780468396095458,
+						"floor": 4.5
+					},
+					{
+						"pair": "selection-text on selection (dark)",
+						"ratio": 5.04842736911225,
+						"floor": 4.5
+					}
+				]
+			},
+			"prose": {
+				"light": {
+					"quoteBg": "#ebefe8",
+					"quoteRule": "#72b095",
+					"zebra": "#f4f1ec",
+					"zebraHover": "#f0ede8",
+					"headRule": "#9cc6b2",
+					"codeEdge": "#dce8de",
+					"imageShadow": "rgba(74, 52, 36, 0.18)"
+				},
+				"dark": {
+					"quoteBg": "#1d1b18",
+					"quoteRule": "#357b56",
+					"zebra": "#2e2b27",
+					"zebraHover": "#34312d",
+					"headRule": "#2f5f44",
+					"codeEdge": "#273429",
+					"imageShadow": "rgba(0, 0, 0, 0.55)"
+				},
+				"contrast": [
+					{
+						"mode": "light",
+						"fg": "--dsw-alias-label-primary",
+						"on": "quoteBg",
+						"ratio": 16.223357219511218,
+						"floor": 7,
+						"why": "引用块"
+					},
+					{
+						"mode": "light",
+						"fg": "--dsw-alias-label-secondary",
+						"on": "quoteBg",
+						"ratio": 4.997308214821882,
+						"floor": 4.5,
+						"why": "引用块"
+					},
+					{
+						"mode": "light",
+						"fg": "--dsw-alias-link",
+						"on": "quoteBg",
+						"ratio": 4.888122205559466,
+						"floor": 4.5,
+						"why": "引用块"
+					},
+					{
+						"mode": "light",
+						"fg": "--dsw-alias-label-primary",
+						"on": "zebra",
+						"ratio": 16.758934324111753,
+						"floor": 7,
+						"why": "表格斑马行"
+					},
+					{
+						"mode": "light",
+						"fg": "--dsw-alias-label-secondary",
+						"on": "zebra",
+						"ratio": 5.16228293788795,
+						"floor": 4.5,
+						"why": "表格斑马行"
+					},
+					{
+						"mode": "light",
+						"fg": "--dsw-alias-label-primary",
+						"on": "zebraHover",
+						"ratio": 16.169136384852877,
+						"floor": 7,
+						"why": "表格悬停行"
+					},
+					{
+						"mode": "dark",
+						"fg": "--dsw-alias-label-primary",
+						"on": "quoteBg",
+						"ratio": 16.392188683868326,
+						"floor": 7,
+						"why": "引用块"
+					},
+					{
+						"mode": "dark",
+						"fg": "--dsw-alias-label-secondary",
+						"on": "quoteBg",
+						"ratio": 11.70634867830122,
+						"floor": 4.5,
+						"why": "引用块"
+					},
+					{
+						"mode": "dark",
+						"fg": "--dsw-alias-link",
+						"on": "quoteBg",
+						"ratio": 7.904188327003322,
+						"floor": 4.5,
+						"why": "引用块"
+					},
+					{
+						"mode": "dark",
+						"fg": "--dsw-alias-label-primary",
+						"on": "zebra",
+						"ratio": 13.436888018739042,
+						"floor": 7,
+						"why": "表格斑马行"
+					},
+					{
+						"mode": "dark",
+						"fg": "--dsw-alias-label-secondary",
+						"on": "zebra",
+						"ratio": 9.595844663101294,
+						"floor": 4.5,
+						"why": "表格斑马行"
+					},
+					{
+						"mode": "dark",
+						"fg": "--dsw-alias-label-primary",
+						"on": "zebraHover",
+						"ratio": 12.342434576354467,
+						"floor": 7,
+						"why": "表格悬停行"
+					}
+				],
+				"failures": []
+			},
+			"access": {
+				"light": {
+					"label-secondary": "#52504c",
+					"label-tertiary": "#676460",
+					"label-caption": "#787166",
+					"link": "#005d38",
+					"border-l1": "#12110e75",
+					"border-l2": "#12110e8f"
+				},
+				"dark": {
+					"label-secondary": "#d6d5d2",
+					"label-tertiary": "#b4b1ac",
+					"label-caption": "#958e82",
+					"link": "#43c686",
+					"border-l1": "#fef9f157",
+					"border-l2": "#fef9f175"
+				},
+				"contrast": [
+					{
+						"mode": "light",
+						"token": "--dsw-alias-label-secondary",
+						"ratio": 7.527511588153077,
+						"floor": 7,
+						"why": "次级文字"
+					},
+					{
+						"mode": "light",
+						"token": "--dsw-alias-label-tertiary",
+						"ratio": 5.506889785942088,
+						"floor": 5.5,
+						"why": "辅助文字"
+					},
+					{
+						"mode": "light",
+						"token": "--dsw-alias-label-caption",
+						"ratio": 4.5149097976223835,
+						"floor": 4.5,
+						"why": "说明文字"
+					},
+					{
+						"mode": "light",
+						"token": "--dsw-alias-link",
+						"ratio": 7.492346989116167,
+						"floor": 7,
+						"why": "链接"
+					},
+					{
+						"mode": "light",
+						"token": "--dsw-alias-border-l1",
+						"ratio": 3.080594180725744,
+						"floor": 3,
+						"why": "边框"
+					},
+					{
+						"mode": "light",
+						"token": "--dsw-alias-border-l2",
+						"ratio": 4.2415138100786,
+						"floor": 4.2,
+						"why": "边框"
+					},
+					{
+						"mode": "dark",
+						"token": "--dsw-alias-label-secondary",
+						"ratio": 11.049690603498117,
+						"floor": 7,
+						"why": "次级文字"
+					},
+					{
+						"mode": "dark",
+						"token": "--dsw-alias-label-tertiary",
+						"ratio": 7.587998706514316,
+						"floor": 5.5,
+						"why": "辅助文字"
+					},
+					{
+						"mode": "dark",
+						"token": "--dsw-alias-label-caption",
+						"ratio": 4.9963430740991015,
+						"floor": 4.5,
+						"why": "说明文字"
+					},
+					{
+						"mode": "dark",
+						"token": "--dsw-alias-link",
+						"ratio": 7.460809333917976,
+						"floor": 7,
+						"why": "链接"
+					},
+					{
+						"mode": "dark",
+						"token": "--dsw-alias-border-l1",
+						"ratio": 3.018972436153559,
+						"floor": 3,
+						"why": "边框"
+					},
+					{
+						"mode": "dark",
+						"token": "--dsw-alias-border-l2",
+						"ratio": 4.336464787896525,
+						"floor": 4.2,
+						"why": "边框"
+					}
+				],
+				"failures": []
+			},
+			"failures": [],
+			"passCount": 58,
+			"totalPairs": 58,
+			"shikiCount": 18
+		},
+		"ink": {
+			"id": "ink",
+			"name": "松烟",
+			"swatch": {
+				"light": "#6b5b40",
+				"dark": "#b6a993"
+			},
+			"motion": {
+				"selection": {
+					"light": "#cdc3b2",
+					"dark": "#6f685d"
+				},
+				"selectionText": {
+					"light": "#12110e",
+					"dark": "#fef9f1"
+				},
+				"focusHalo": {
+					"light": "color-mix(in srgb, #6b5b40 28%, transparent)",
+					"dark": "color-mix(in srgb, #b6a993 28%, transparent)"
+				},
+				"contrast": [
+					{
+						"pair": "selection-text on selection (light)",
+						"ratio": 10.829259901519189,
+						"floor": 4.5
+					},
+					{
+						"pair": "selection-text on selection (dark)",
+						"ratio": 5.252789930627625,
+						"floor": 4.5
+					}
+				]
+			},
+			"prose": {
+				"light": {
+					"quoteBg": "#f1eee7",
+					"quoteRule": "#aba190",
+					"zebra": "#f4f1ec",
+					"zebraHover": "#f0ede8",
+					"headRule": "#c4bcae",
+					"codeEdge": "#e9e4dd",
+					"imageShadow": "rgba(74, 52, 36, 0.18)"
+				},
+				"dark": {
+					"quoteBg": "#1d1b18",
+					"quoteRule": "#746b5d",
+					"zebra": "#2e2b27",
+					"zebraHover": "#34312d",
+					"headRule": "#5b5449",
+					"codeEdge": "#35302a",
+					"imageShadow": "rgba(0, 0, 0, 0.55)"
+				},
+				"contrast": [
+					{
+						"mode": "light",
+						"fg": "--dsw-alias-label-primary",
+						"on": "quoteBg",
+						"ratio": 16.294924206603532,
+						"floor": 7,
+						"why": "引用块"
+					},
+					{
+						"mode": "light",
+						"fg": "--dsw-alias-label-secondary",
+						"on": "quoteBg",
+						"ratio": 5.019353115126263,
+						"floor": 4.5,
+						"why": "引用块"
+					},
+					{
+						"mode": "light",
+						"fg": "--dsw-alias-link",
+						"on": "quoteBg",
+						"ratio": 5.671460337647781,
+						"floor": 4.5,
+						"why": "引用块"
+					},
+					{
+						"mode": "light",
+						"fg": "--dsw-alias-label-primary",
+						"on": "zebra",
+						"ratio": 16.758934324111753,
+						"floor": 7,
+						"why": "表格斑马行"
+					},
+					{
+						"mode": "light",
+						"fg": "--dsw-alias-label-secondary",
+						"on": "zebra",
+						"ratio": 5.16228293788795,
+						"floor": 4.5,
+						"why": "表格斑马行"
+					},
+					{
+						"mode": "light",
+						"fg": "--dsw-alias-label-primary",
+						"on": "zebraHover",
+						"ratio": 16.169136384852877,
+						"floor": 7,
+						"why": "表格悬停行"
+					},
+					{
+						"mode": "dark",
+						"fg": "--dsw-alias-label-primary",
+						"on": "quoteBg",
+						"ratio": 16.392188683868326,
+						"floor": 7,
+						"why": "引用块"
+					},
+					{
+						"mode": "dark",
+						"fg": "--dsw-alias-label-secondary",
+						"on": "quoteBg",
+						"ratio": 11.70634867830122,
+						"floor": 4.5,
+						"why": "引用块"
+					},
+					{
+						"mode": "dark",
+						"fg": "--dsw-alias-link",
+						"on": "quoteBg",
+						"ratio": 7.4337128219375534,
+						"floor": 4.5,
+						"why": "引用块"
+					},
+					{
+						"mode": "dark",
+						"fg": "--dsw-alias-label-primary",
+						"on": "zebra",
+						"ratio": 13.436888018739042,
+						"floor": 7,
+						"why": "表格斑马行"
+					},
+					{
+						"mode": "dark",
+						"fg": "--dsw-alias-label-secondary",
+						"on": "zebra",
+						"ratio": 9.595844663101294,
+						"floor": 4.5,
+						"why": "表格斑马行"
+					},
+					{
+						"mode": "dark",
+						"fg": "--dsw-alias-label-primary",
+						"on": "zebraHover",
+						"ratio": 12.342434576354467,
+						"floor": 7,
+						"why": "表格悬停行"
+					}
+				],
+				"failures": []
+			},
+			"access": {
+				"light": {
+					"label-secondary": "#52504c",
+					"label-tertiary": "#676460",
+					"label-caption": "#787166",
+					"link": "#5e4e34",
+					"border-l1": "#12110e75",
+					"border-l2": "#12110e8f"
+				},
+				"dark": {
+					"label-secondary": "#d6d5d2",
+					"label-tertiary": "#b4b1ac",
+					"label-caption": "#958e82",
+					"link": "#b6a993",
+					"border-l1": "#fef9f157",
+					"border-l2": "#fef9f175"
+				},
+				"contrast": [
+					{
+						"mode": "light",
+						"token": "--dsw-alias-label-secondary",
+						"ratio": 7.527511588153077,
+						"floor": 7,
+						"why": "次级文字"
+					},
+					{
+						"mode": "light",
+						"token": "--dsw-alias-label-tertiary",
+						"ratio": 5.506889785942088,
+						"floor": 5.5,
+						"why": "辅助文字"
+					},
+					{
+						"mode": "light",
+						"token": "--dsw-alias-label-caption",
+						"ratio": 4.5149097976223835,
+						"floor": 4.5,
+						"why": "说明文字"
+					},
+					{
+						"mode": "light",
+						"token": "--dsw-alias-link",
+						"ratio": 7.514022381862098,
+						"floor": 7,
+						"why": "链接"
+					},
+					{
+						"mode": "light",
+						"token": "--dsw-alias-border-l1",
+						"ratio": 3.080594180725744,
+						"floor": 3,
+						"why": "边框"
+					},
+					{
+						"mode": "light",
+						"token": "--dsw-alias-border-l2",
+						"ratio": 4.2415138100786,
+						"floor": 4.2,
+						"why": "边框"
+					},
+					{
+						"mode": "dark",
+						"token": "--dsw-alias-label-secondary",
+						"ratio": 11.049690603498117,
+						"floor": 7,
+						"why": "次级文字"
+					},
+					{
+						"mode": "dark",
+						"token": "--dsw-alias-label-tertiary",
+						"ratio": 7.587998706514316,
+						"floor": 5.5,
+						"why": "辅助文字"
+					},
+					{
+						"mode": "dark",
+						"token": "--dsw-alias-label-caption",
+						"ratio": 4.9963430740991015,
+						"floor": 4.5,
+						"why": "说明文字"
+					},
+					{
+						"mode": "dark",
+						"token": "--dsw-alias-link",
+						"ratio": 7.016724768323467,
+						"floor": 7,
+						"why": "链接"
+					},
+					{
+						"mode": "dark",
+						"token": "--dsw-alias-border-l1",
+						"ratio": 3.018972436153559,
+						"floor": 3,
+						"why": "边框"
+					},
+					{
+						"mode": "dark",
+						"token": "--dsw-alias-border-l2",
+						"ratio": 4.336464787896525,
+						"floor": 4.2,
+						"why": "边框"
+					}
+				],
+				"failures": []
+			},
+			"failures": [],
+			"passCount": 58,
+			"totalPairs": 58,
+			"shikiCount": 18
+		}
 	}
 }

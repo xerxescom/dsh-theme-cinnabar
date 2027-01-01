@@ -77,6 +77,19 @@ export const FAMILIES = {
 }
 
 /** Families the theme leaves exactly as the baseline defines them. */
+/**
+ * Accent presets (墨韵系列). Every preset shares the warm paper / warm ink
+ * neutral ladder and only moves the accent seed, accent hover wash, link
+ * syntax token, and accent contrast ceiling. Each preset is solved through the
+ * exact same readability, reading-surface, motion, and high-contrast gates.
+ */
+export const ACCENTS = {
+  cinnabar: { id: 'cinnabar', name: '朱砂', hue: 30, chroma: 1.6, minChroma: 0.2, maxLightness: { light: 0.52, dark: 0.70 } },
+  indigo: { id: 'indigo', name: '靛青', hue: 248, chroma: 1.25, minChroma: 0.13, maxLightness: { light: 0.52, dark: 0.76 } },
+  pine: { id: 'pine', name: '竹青', hue: 158, chroma: 1.1, minChroma: 0.10, maxLightness: { light: 0.50, dark: 0.74 } },
+  ink: { id: 'ink', name: '松烟', hue: 80, chroma: 0.25, minChroma: 0.012, maxLightness: { light: 0.48, dark: 0.74 } },
+}
+
 export const PRESERVED_FAMILIES = ['--dsw-static-green', '--dsw-static-amber', '--dsw-static-red']
 
 /**
@@ -572,9 +585,9 @@ export function matchLuminance(target, chroma, hue, alpha) {
   }
   return best
 }
-function familyOf(name) {
+function familyOf(name, families = FAMILIES) {
   let best = null
-  for (const [prefix, spec] of Object.entries(FAMILIES)) {
+  for (const [prefix, spec] of Object.entries(families)) {
     if (!name.startsWith(prefix)) continue
     if (best === null || prefix.length > best.key.length) best = { key: prefix, spec }
   }
@@ -637,12 +650,40 @@ export function darkenToMeet(value, against, target) {
 }
 
 /**
- * Build the final token map.
- * @returns {{ tokens: Record<string, { light: string, dark: string }>, provenance: Record<string, string> }}
+ * Build the final token map for one accent preset.
+ * @param {typeof ACCENTS.cinnabar} [accent]
+ * @returns {{ baseline: any, tokens: Record<string, { light: string, dark: string }>, provenance: Record<string, string>, typography: typeof TYPOGRAPHY, radius: typeof RADIUS }}
  */
-export function generate() {
+export function generate(accent = ACCENTS.cinnabar) {
   const baseline = readBaseline()
   const { modes, shiki } = baseline
+
+  const families = {
+    ...FAMILIES,
+    '--dsw-static-deepseek': {
+      hue: accent.hue,
+      chroma: accent.chroma,
+      minChroma: accent.minChroma,
+      label: accent.id,
+    },
+  }
+  const semanticHues = {
+    ...SEMANTIC_HUES,
+    '--dsw-alias-interactive-bg-hover-accent': {
+      hue: accent.hue,
+      chroma: Math.min(accent.chroma, 1.4),
+    },
+  }
+  const shikiRoles = {
+    ...SHIKI_ROLES,
+    '--shiki-token-link': { hue: accent.hue, chroma: accent.chroma },
+  }
+  const targets = {
+    ...TARGETS,
+    '--dsw-static-deepseek-500': { target: 5.6, maxLightness: accent.maxLightness },
+    '--dsw-static-deepseek-450': { target: 5.6, maxLightness: accent.maxLightness },
+    '--dsw-static-deepseek-400': { target: 5.6, maxLightness: accent.maxLightness },
+  }
 
   /** @type {Record<string, { light: string, dark: string }>} */
   const tokens = {}
@@ -656,11 +697,11 @@ export function generate() {
   //    that still need volume control (`maxLightness`), which must go through
   //    the same path or the cap is never applied.
   for (const name of baseline.ramps) {
-    const family = familyOf(name)
+    const family = familyOf(name, families)
     if (family === null || isPreserved(name)) continue
     // State families keep their baseline volume; the neutral/surface families may
     // carry a lightness cap, which recolourContrast applies.
-    const spec = TARGETS[name] ?? (isPreserved(name) ? null : (family.spec.maxLightness === undefined ? null : {}))
+    const spec = targets[name] ?? (isPreserved(name) ? null : (family.spec.maxLightness === undefined ? null : {}))
     const lv = recolour(light[name], family.spec, 'light')
     const dv = recolour(dark[name], family.spec, 'dark')
     if (lv === null && dv === null) continue
@@ -689,7 +730,7 @@ export function generate() {
 
     const lHex = tokens[hitLight.source].light
     const dHex = tokens[hitDark.source].dark
-    const spec = SEMANTIC_HUES[name]
+    const spec = semanticHues[name]
     if (spec !== undefined) {
       tokens[name] = { light: remap(lHex, spec), dark: remap(dHex, spec) }
       provenance[name] = 'semantic:hue'
@@ -760,7 +801,7 @@ export function generate() {
   if (codeBlock !== undefined) {
     tokens['--shiki-foreground'] = { light: tokens['--dsw-alias-label-primary'].light, dark: tokens['--dsw-alias-label-primary'].dark }
     tokens['--shiki-background'] = { ...codeBlock }
-    for (const [name, spec] of Object.entries(SHIKI_ROLES)) {
+    for (const [name, spec] of Object.entries(shikiRoles)) {
       if (name === '--shiki-foreground' || name === '--shiki-background') continue
       /** @type {{ light: string, dark: string } | null} */
       let entry = null
@@ -1038,7 +1079,6 @@ if (isMain) {
   const { baseline, tokens, provenance, typography, radius } = generate()
   const result = gate(tokens)
   const sorted = Object.fromEntries(Object.entries(tokens).sort(([a], [b]) => a.localeCompare(b)))
-  writeFileSync(join(HERE, 'tokens.json'), JSON.stringify({ tokens: sorted, typography, radius }, null, '\t') + '\n')
 
   const drift = {
     light: luminanceDrift(tokens, baseline.modes.light, 'light').slice(0, 5),
@@ -1050,6 +1090,72 @@ if (isMain) {
   // check.mjs re-measures them from tokens.json on every run.
   const prose = deriveProse(tokens)
   const access = deriveAccess(tokens)
+  const motion = deriveMotion(tokens)
+
+  /** @type {Record<string, any>} */
+  const accentTokens = {}
+  /** @type {Record<string, any>} */
+  const accentReports = {}
+  let accentFailed = false
+
+  for (const preset of Object.values(ACCENTS)) {
+    if (preset.id === 'cinnabar') {
+      const swatch = {
+        light: tokens['--dsw-alias-state-business-primary'].light,
+        dark: tokens['--dsw-alias-state-business-primary'].dark,
+      }
+      accentTokens[preset.id] = { id: preset.id, name: preset.name, swatch, tokens: {} }
+      const motionFails = motion.contrast.filter((c) => c.ratio < c.floor)
+      accentReports[preset.id] = {
+        id: preset.id,
+        name: preset.name,
+        swatch,
+        motion,
+        prose,
+        access,
+        failures: [...result.failures, ...prose.failures, ...access.failures, ...motionFails],
+        passCount: result.pairs.filter((p) => p.status === 'PASS').length,
+        totalPairs: result.pairs.length,
+        shikiCount: result.shiki.length,
+      }
+      continue
+    }
+
+    const alt = generate(preset)
+    const altGate = gate(alt.tokens)
+    const altProse = deriveProse(alt.tokens)
+    const altAccess = deriveAccess(alt.tokens)
+    const altMotion = deriveMotion(alt.tokens)
+    const altMotionFails = altMotion.contrast.filter((c) => c.ratio < c.floor)
+    const delta = {}
+    for (const [name, pair] of Object.entries(alt.tokens).sort(([a], [b]) => a.localeCompare(b))) {
+      const base = tokens[name]
+      if (base === undefined || base.light !== pair.light || base.dark !== pair.dark) {
+        delta[name] = pair
+      }
+    }
+    const swatch = {
+      light: alt.tokens['--dsw-alias-state-business-primary'].light,
+      dark: alt.tokens['--dsw-alias-state-business-primary'].dark,
+    }
+    const failures = [...altGate.failures, ...altProse.failures, ...altAccess.failures, ...altMotionFails]
+    if (failures.length > 0) accentFailed = true
+    accentTokens[preset.id] = { id: preset.id, name: preset.name, swatch, tokens: delta }
+    accentReports[preset.id] = {
+      id: preset.id,
+      name: preset.name,
+      swatch,
+      motion: altMotion,
+      prose: altProse,
+      access: altAccess,
+      failures,
+      passCount: altGate.pairs.filter((p) => p.status === 'PASS').length,
+      totalPairs: altGate.pairs.length,
+      shikiCount: altGate.shiki.length,
+    }
+  }
+
+  writeFileSync(join(HERE, 'tokens.json'), JSON.stringify({ tokens: sorted, typography, radius, accents: accentTokens }, null, '\t') + '\n')
 
   const report = {
     generatedFrom: `@deepseek-ai/dsh-client-ui-theme@${baseline.pkg.version}`,
@@ -1061,14 +1167,15 @@ if (isMain) {
       shiki: Object.keys(SHIKI_ROLES).length,
     },
     surface: SURFACE,
-    motion: deriveMotion(tokens),
-    access: deriveAccess(tokens),
+    motion,
+    access,
     prose,
     pairs: result.pairs,
     shiki: result.shiki,
     failures: result.failures,
     luminanceDrift: drift,
     provenance,
+    accents: accentReports,
   }
   writeFileSync(join(HERE, 'report.json'), JSON.stringify(report, null, '\t') + '\n')
 
@@ -1078,6 +1185,10 @@ if (isMain) {
   console.log(`tokens written: ${Object.keys(tokens).length} (ramps ${baseline.ramps.length}, semantic ${baseline.semantic.length})`)
   console.log(`readability: ${pass} PASS / ${inherited} INHERITED / ${result.failures.length} BROKEN over ${result.pairs.length} pairs`)
   console.log(`reading surface: ${prose.contrast.length - prose.failures.length} PASS / ${prose.failures.length} BROKEN over ${prose.contrast.length} tinted rows`)
+  console.log(`accents: ${Object.values(accentReports).map((a) => `${a.name}(${a.swatch.light}/${a.swatch.dark}, ${a.passCount}/${a.totalPairs}, delta ${Object.keys(accentTokens[a.id].tokens).length}, fail ${a.failures.length})`).join(' · ')}`)
+  for (const a of Object.values(accentReports)) {
+    for (const f of a.failures) console.log(`  BROKEN [${a.id}] ${f.mode ?? ''} ${f.fg ?? f.token ?? f.pair} on ${f.bg ?? f.on ?? '-'} = ${(f.ratio ?? 0).toFixed(2)} (floor ${f.floor})`)
+  }
   for (const f of prose.failures) console.log(`  BROKEN ${f.mode} ${f.fg} on ${f.on} = ${f.ratio.toFixed(2)} (floor ${f.floor})`)
   for (const f of result.failures) console.log(`  BROKEN ${f.mode} ${f.fg ?? f.token} on ${f.bg ?? 'code-block'} = ${f.ratio.toFixed(2)}`)
   for (const f of result.pairs.filter((p) => p.status === 'INHERITED')) {
@@ -1093,5 +1204,5 @@ if (isMain) {
   console.log('lowest ratios:')
   for (const p of worst) console.log(`  ${p.ratio.toFixed(2)}  ${p.mode} ${p.why}`)
   console.log(`max luminance drift (ramps): light ${drift.light[0]?.drift.toFixed(4)} / dark ${drift.dark[0]?.drift.toFixed(4)}`)
-  if (result.failures.length > 0 || prose.failures.length > 0 || access.failures.length > 0) process.exitCode = 1
+  if (result.failures.length > 0 || prose.failures.length > 0 || access.failures.length > 0 || accentFailed) process.exitCode = 1
 }

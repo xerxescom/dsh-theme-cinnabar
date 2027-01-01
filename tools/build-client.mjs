@@ -45,6 +45,8 @@ const report = JSON.parse(readFileSync(join(HERE, 'report.json'), 'utf8'))
 const tokens = data.tokens ?? {}
 const typography = data.typography ?? {}
 const radius = data.radius ?? {}
+const accentsData = data.accents ?? {}
+const accentsReport = report.accents ?? {}
 if (Object.keys(tokens).length === 0) throw new Error('tokens.json has no tokens')
 
 for (const block of ['motion', 'prose', 'access']) {
@@ -73,6 +75,25 @@ const rows = (mode) => {
   return `{\n${[...colour, ...extra].join('\n')}\n\t\t}`
 }
 
+const accentPresets = {}
+for (const [id, entry] of Object.entries(accentsData)) {
+  const rep = accentsReport[id]
+  if (id === 'cinnabar' || !rep) {
+    accentPresets[id] = { id: entry.id, name: entry.name, swatch: entry.swatch, tokens: entry.tokens ?? {}, variablesCss: '' }
+    continue
+  }
+  const variablesCss = [
+    motionVariables({
+      selection: rep.motion.selection,
+      selectionText: rep.motion.selectionText,
+      focusHalo: rep.motion.focusHalo,
+    }),
+    proseVariables(rep.prose),
+    accessVariables(rep.access),
+  ].join('\n\n')
+  accentPresets[id] = { id: entry.id, name: entry.name, swatch: entry.swatch, tokens: entry.tokens ?? {}, variablesCss }
+}
+
 const values = {
   __PACKAGE_ID__: q(pkg.name),
   __SOURCE__: q(pkg.name),
@@ -80,6 +101,7 @@ const values = {
   __WHALE_PATH__: q(WHALE_PATH),
   __PALETTE_LIGHT__: rows('light'),
   __PALETTE_DARK__: rows('dark'),
+  __ACCENT_PRESETS__: q(accentPresets),
   __MOTION_VARIABLES__: q(
     motionVariables({
       selection: report.motion.selection,

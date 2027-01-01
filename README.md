@@ -1,6 +1,8 @@
 # dsh-theme-cinnabar 朱砂
 
-**宣纸暖白与墨黑朱砂**——为 DeepSeek Harness 打造的阅读优先主题。高对比度护眼排版（58 组配对全过对比度门禁）、双色液态玻璃输入框、细腻纸纹与侧栏运行状态提示，不改动原有深浅偏好，设置里一键开关。
+**中文** | [English](README.en.md)
+
+**宣纸暖白与墨黑朱砂**——为 DeepSeek Harness 打造的阅读优先主题。内置 **朱砂 / 靛青 / 竹青 / 松烟** 四套墨韵点缀色（全部 58/58 组配对过对比度门禁）、双色液态玻璃输入框、细腻纸纹与侧栏运行状态提示，不改动原有深浅偏好；纸纹、回合版框、液态玻璃和启动动画均可单独开关。
 
 [在线试看（交互预览 & 重播启动动画）](https://xerxescom.github.io/dsh-theme-cinnabar/) · [快速安装](#快速安装) · [它做了什么](#它做了什么) · [文档](#文档)
 
@@ -20,15 +22,15 @@
 2. 搜索 **`朱砂`** 或 **`dsh-theme-cinnabar`**
 3. 点击安装，然后**重启客户端**生效
 
-装上**默认开启**。想临时切回原生外观，或单独开关启动动画，前往 **设置 → 通用 → 朱砂 · 主题**。主题沿用 DeepSeek Harness 自带的「浅色 / 深色 / 跟随系统」偏好，**选过一次深色，重启还是深色**。
+装上**默认开启**。前往 **设置 → 通用 → 朱砂 · 主题** 可以一键开关主题、切换四套点缀色（朱砂 / 靛青 / 竹青 / 松烟），以及独立开关 **启动动画 / 纸纹 / 回合版框 / 液态玻璃**。主题沿用 DeepSeek Harness 自带的「浅色 / 深色 / 跟随系统」偏好，**选过一次深色，重启还是深色**。
 
-### CLI 安装（其他 profile）
+### CLI 安装（`web` 及其他 profile）
 
 ```sh
-dsh plugin --profile <profile> add dsh-theme-cinnabar
+dsh plugin --profile web add dsh-theme-cinnabar
 ```
 
-重启对应进程后生效。桌面端的 `desktop` profile 由 Electron 独占，CLI 会拒绝，请直接走上方「插件 → 发现」安装（本地开发用软链方式见 [docs/install.md](docs/install.md#用本地检出改代码时)）。
+重启对应进程后生效（其他 profile 将 `web` 换成对应名称即可）。桌面端的 `desktop` profile 由 Electron 独占，CLI 会拒绝，请直接走上方「插件 → 发现」安装（本地开发用软链方式见 [docs/install.md](docs/install.md#用本地检出改代码时)）。
 
 <details>
 <summary><b>开发者命令</b>（本地检出与调试）</summary>
@@ -86,7 +88,9 @@ npm run live                  # 对着运行中的桌面端核对真实 DOM（�
 
 ## 目标平台
 
-**验收范围只有桌面端（Electron）的 `desktop` profile。** 主题本身是 web 客户端的一层样式，别的 profile 装进去大概率也生效，但本项目**只在桌面端量过对比度、跑过探针**，所以不宣称支持 `web` profile——那边装错也判断不出是代码问题还是 profile 问题。桌面端启动时才读 bundle，所以改完要重启客户端。详见 [docs/install.md](docs/install.md#验收目标desktop-profile)。
+主题本身是标准 `platform: "web"` 客户端样式层，支持通过 **`dsh plugin --profile web add dsh-theme-cinnabar`** 装进 `web` 及其他 CLI 管理的 profile；**桌面端（Electron `desktop` profile）**请通过「插件 → 发现」安装并重启生效。
+
+注：本仓库的对比度测量、真机 DOM 探针与截图回归默认以**桌面端 `app.asar` 基线**为准；如果你在 `web` profile 下发现样式差异，欢迎提 Issue 并附上 DSH 版本与截图。详见 [docs/install.md](docs/install.md#适用范围desktop-与-web-profile)。
 
 ## 文档
 
