@@ -203,14 +203,45 @@ export function resolveSyntaxRoles(roles, accent) {
 }
 
 /**
- * The reading surface.
+ * Orthogonal paper / ink surface axis. Every light surface pairs with every
+ * dark surface and every accent preset (4 accents × 2 light × 2 dark = 16
+ * combinations), all verified through the readability, prose, motion,
+ * high-contrast, and dark-stack separation gates.
+ */
+export const SURFACES = {
+  light: {
+    xuan: { id: 'xuan', name: '宣纸', hex: '#faf7f2', paperLightnessCap: 0.978, paperChroma: 0.011, diffDeltaL: 0 },
+    sujian: { id: 'sujian', name: '素笺', hex: '#fdfcf9', paperLightnessCap: 0.992, paperChroma: 0.005, diffDeltaL: 0.012 },
+  },
+  dark: {
+    warm: {
+      id: 'warm',
+      name: '暖墨',
+      hex: '#23201c',
+      ladder: { 950: 0.245, 900: 0.278, 875: 0.308, 850: 0.338, 800: 0.368, neutral850: 0.368, neutral800: 0.398 },
+      minChroma: 0.008,
+      diffDeltaL: 0,
+    },
+    obsidian: {
+      id: 'obsidian',
+      name: '玄墨',
+      hex: '#181614',
+      ladder: { 950: 0.200, 900: 0.233, 875: 0.264, 850: 0.295, 800: 0.326, neutral850: 0.326, neutral800: 0.358 },
+      minChroma: 0.005,
+      diffDeltaL: -0.045,
+    },
+  },
+}
+
+/**
+ * The default reading surface (宣纸 / 暖墨).
  *
  * Dark is `#23201c` at OKLCH L 0.245: warm ink rather than black. Below about
  * L 0.25 the warm tint stops registering on most panels and the whole UI reads
  * as a black field; the four ladder steps above it are spaced ~0.03 L so cards,
  * bubbles and menus separate without needing stronger borders.
  */
-export const SURFACE = { light: '#faf7f2', dark: '#23201c' }
+export const SURFACE = { light: SURFACES.light.xuan.hex, dark: SURFACES.dark.warm.hex }
 
 /**
  * Non-colour axes. The `--dsh-*` names are what the "font" rows in Settings write
@@ -404,11 +435,11 @@ const TINT_ONLY = ['--dsw-static-amber', '--dsw-static-green', '--dsw-static-blu
  * @param {'light' | 'dark'} mode
  * @returns {string | null} null when the value is not a literal colour.
  */
-export function recolourContrast(value, spec, mode) {
+export function recolourContrast(value, spec, mode, backdropHex = SURFACE[mode]) {
   const rgba = isColor(value) ? parseColor(value) : null
   if (rgba === null) return null
   const alpha = rgba[3]
-  const backdrop = parseColor(SURFACE[mode])
+  const backdrop = parseColor(backdropHex)
   const surfaceLum = luminance(backdrop)
 
   // Start from the tinted colour, then move it only as far as the target needs.
@@ -733,16 +764,23 @@ export function darkenToMeet(value, against, target) {
 }
 
 /**
- * Build the final token map for one accent preset.
+ * Build the final token map for one accent preset and surface pair.
  * @param {typeof ACCENTS.cinnabar} [accent]
+ * @param {{ light: typeof SURFACES.light.xuan, dark: typeof SURFACES.dark.warm }} [surfaceSpec]
  * @returns {{ baseline: any, tokens: Record<string, { light: string, dark: string }>, provenance: Record<string, string>, typography: typeof TYPOGRAPHY, radius: typeof RADIUS }}
  */
-export function generate(accent = ACCENTS.cinnabar) {
+export function generate(accent = ACCENTS.cinnabar, surfaceSpec = { light: SURFACES.light.xuan, dark: SURFACES.dark.warm }) {
   const baseline = readBaseline()
   const { modes, shiki } = baseline
+  const lightSurface = surfaceSpec.light ?? SURFACES.light.xuan
+  const darkSurface = surfaceSpec.dark ?? SURFACES.dark.warm
+  const activeSurface = { light: lightSurface.hex, dark: darkSurface.hex }
 
   const families = {
     ...FAMILIES,
+    '--dsw-static-neutral-bluish-00': { hue: 80, chroma: 1, minChroma: lightSurface.paperChroma, lightnessCap: { light: lightSurface.paperLightnessCap }, label: 'paper' },
+    '--dsw-static-neutral-00': { hue: 80, chroma: 1, minChroma: lightSurface.paperChroma, lightnessCap: { light: lightSurface.paperLightnessCap }, label: 'paper' },
+    '--dsw-static-neutral-': { hue: 80, chroma: 2.2, minChroma: darkSurface.minChroma, label: 'ash' },
     '--dsw-static-deepseek': {
       hue: accent.hue,
       chroma: accent.chroma,
@@ -762,8 +800,16 @@ export function generate(accent = ACCENTS.cinnabar) {
     '--shiki-token-link': { hue: accent.hue, chroma: accent.chroma },
   }
   const jsonTreeRoles = resolveSyntaxRoles(JSON_TREE_ROLES, accent)
+  const ladder = darkSurface.ladder
   const targets = {
     ...TARGETS,
+    '--dsw-static-neutral-bluish-950': { target: 14, fixedLightness: { dark: ladder[950] } },
+    '--dsw-static-neutral-bluish-900': { target: 10, fixedLightness: { dark: ladder[900] }, minChroma: darkSurface.minChroma },
+    '--dsw-static-neutral-bluish-875': { fixedLightness: { dark: ladder[875] }, minChroma: darkSurface.minChroma },
+    '--dsw-static-neutral-bluish-850': { fixedLightness: { dark: ladder[850] }, minChroma: darkSurface.minChroma },
+    '--dsw-static-neutral-bluish-800': { target: 6.5, maxLightness: { light: 0.46 }, fixedLightness: { dark: ladder[800] }, minChroma: darkSurface.minChroma + 0.001 },
+    '--dsw-static-neutral-850': { target: 1.0, maxLightness: { light: 0.4 }, fixedLightness: { dark: ladder.neutral850 }, minChroma: darkSurface.minChroma },
+    '--dsw-static-neutral-800': { target: 1.0, maxLightness: { light: 0.46 }, fixedLightness: { dark: ladder.neutral800 }, minChroma: darkSurface.minChroma },
     '--dsw-static-deepseek-500': { target: 5.6, maxLightness: accent.maxLightness },
     '--dsw-static-deepseek-450': { target: 5.6, maxLightness: accent.maxLightness },
     '--dsw-static-deepseek-400': { target: 5.6, maxLightness: accent.maxLightness },
@@ -791,8 +837,8 @@ export function generate(accent = ACCENTS.cinnabar) {
     if (lv === null && dv === null) continue
     // Family first, then the per-seed spec: the seed's target/cap must win over
     // the family's defaults, never the other way round.
-    const l = spec === null || lv === null ? lv : recolourContrast(light[name], { ...family.spec, ...spec }, 'light')
-    const d = spec === null || dv === null ? dv : recolourContrast(dark[name], { ...family.spec, ...spec }, 'dark')
+    const l = spec === null || lv === null ? lv : recolourContrast(light[name], { ...family.spec, ...spec }, 'light', activeSurface.light)
+    const d = spec === null || dv === null ? dv : recolourContrast(dark[name], { ...family.spec, ...spec }, 'dark', activeSurface.dark)
     tokens[name] = { light: l ?? light[name], dark: d ?? dark[name] }
     provenance[name] = spec === null ? `ramp:${family.spec.label}` : `ramp:${family.spec.label}:contrast`
   }
@@ -861,7 +907,7 @@ export function generate(accent = ACCENTS.cinnabar) {
       // A foreground is measured against the surface it will be typed on, so the
       // seed is first made *horizontal* (same hue, low chroma) before the target
       // ratio is solved — a saturated seed can leave the target out of gamut.
-      const fixed = recolourContrast(toHex([...oklchToSrgb(toOklch(parseColor(seed)).L, 0.02, fix.hue), 1]), { hue: fix.hue, chroma: 1, target: fix.target }, mode)
+      const fixed = recolourContrast(toHex([...oklchToSrgb(toOklch(parseColor(seed)).L, 0.02, fix.hue), 1]), { hue: fix.hue, chroma: 1, target: fix.target }, mode, activeSurface[mode])
       if (fixed === null) continue
       if (entry === null) entry = { light: fixed, dark: fixed }
       entry[mode] = fixed
@@ -883,10 +929,10 @@ export function generate(accent = ACCENTS.cinnabar) {
   }
 
   // 5. The reading surface itself.
-  tokens['--dsw-alias-bg-base'] = { light: SURFACE.light, dark: SURFACE.dark }
+  tokens['--dsw-alias-bg-base'] = { light: activeSurface.light, dark: activeSurface.dark }
   provenance['--dsw-alias-bg-base'] = 'surface'
-  light['--dsw-alias-bg-base'] = SURFACE.light
-  dark['--dsw-alias-bg-base'] = SURFACE.dark
+  light['--dsw-alias-bg-base'] = activeSurface.light
+  dark['--dsw-alias-bg-base'] = activeSurface.dark
 
   applySemanticOverrides()
 
@@ -997,11 +1043,12 @@ export function generate(accent = ACCENTS.cinnabar) {
   }
 
   // 8d. File diff surfaces and markers (`dsh-client-ui-deliverables`).
+  const clampL = (L) => Math.min(1, Math.max(0, L))
   for (const [name, spec] of Object.entries(DIFF_SURFACES)) {
     if (!baseline.semantic.includes(name)) continue
     tokens[name] = {
-      light: toHex([...oklchToSrgb(...spec.light), 1]),
-      dark: toHex([...oklchToSrgb(...spec.dark), 1]),
+      light: toHex([...oklchToSrgb(clampL(spec.light[0] + (lightSurface.diffDeltaL ?? 0)), spec.light[1], spec.light[2]), 1]),
+      dark: toHex([...oklchToSrgb(clampL(spec.dark[0] + (darkSurface.diffDeltaL ?? 0)), spec.dark[1], spec.dark[2]), 1]),
     }
     provenance[name] = 'diff:surface'
   }
@@ -1110,7 +1157,7 @@ export function deriveMotion(tokens) {
   const out = { selection: {}, selectionText: {}, focusHalo: {}, contrast: [] }
 
   for (const mode of /** @type {const} */ (['light', 'dark'])) {
-    const surface = parseColor(SURFACE[mode])
+    const surface = parseColor(tokens['--dsw-alias-bg-base']?.[mode] ?? SURFACE[mode])
     const ink = tokens['--dsw-alias-label-primary'][mode]
     const accentHex = tokens[accent]?.[mode] ?? (mode === 'light' ? '#c41002' : '#db6150')
 
@@ -1321,7 +1368,109 @@ if (isMain) {
     }
   }
 
-  writeFileSync(join(HERE, 'tokens.json'), JSON.stringify({ tokens: sorted, typography, radius, accents: accentTokens }, null, '\t') + '\n')
+  const measureDarkSteps = (map) => {
+    const keys = ['--dsw-alias-bg-base', '--dsw-specific-sidebar-fill', '--dsw-alias-bg-layer-1', '--dsw-alias-bg-layer-2', '--dsw-alias-bg-layer-3']
+    const ls = keys.map((k) => toOklch(parseColor(map[k].dark)).L)
+    return ls.slice(1).map((L, i) => Number((L - ls[i]).toFixed(4)))
+  }
+
+  // Orthogonal paper / ink surfaces: store light/dark deltas against the default
+  // Xuan Paper / Warm Ink palette, then verify all 16 (4 accents × 2 × 2) combos.
+  const sujianGen = generate(ACCENTS.cinnabar, { light: SURFACES.light.sujian, dark: SURFACES.dark.warm })
+  const obsidianGen = generate(ACCENTS.cinnabar, { light: SURFACES.light.xuan, dark: SURFACES.dark.obsidian })
+  const lightDelta = {}
+  const darkDelta = {}
+  for (const name of Object.keys(tokens).sort((a, b) => a.localeCompare(b))) {
+    if (sujianGen.tokens[name] && sujianGen.tokens[name].light !== tokens[name].light) lightDelta[name] = sujianGen.tokens[name].light
+    if (obsidianGen.tokens[name] && obsidianGen.tokens[name].dark !== tokens[name].dark) darkDelta[name] = obsidianGen.tokens[name].dark
+  }
+  const surfaceTokens = {
+    light: {
+      xuan: { id: 'xuan', name: SURFACES.light.xuan.name, swatch: SURFACES.light.xuan.hex, tokens: {} },
+      sujian: { id: 'sujian', name: SURFACES.light.sujian.name, swatch: SURFACES.light.sujian.hex, tokens: lightDelta },
+    },
+    dark: {
+      warm: { id: 'warm', name: SURFACES.dark.warm.name, swatch: SURFACES.dark.warm.hex, tokens: {} },
+      obsidian: { id: 'obsidian', name: SURFACES.dark.obsidian.name, swatch: SURFACES.dark.obsidian.hex, tokens: darkDelta },
+    },
+  }
+  const surfaceReports = {
+    light: {
+      xuan: { id: 'xuan', name: SURFACES.light.xuan.name, hex: SURFACES.light.xuan.hex, deltaCount: 0, prose, access },
+      sujian: {
+        id: 'sujian',
+        name: SURFACES.light.sujian.name,
+        hex: SURFACES.light.sujian.hex,
+        deltaCount: Object.keys(lightDelta).length,
+        prose: deriveProse(sujianGen.tokens),
+        access: deriveAccess(sujianGen.tokens),
+      },
+    },
+    dark: {
+      warm: {
+        id: 'warm',
+        name: SURFACES.dark.warm.name,
+        hex: SURFACES.dark.warm.hex,
+        deltaCount: 0,
+        darkSteps: measureDarkSteps(tokens),
+        prose,
+        access,
+      },
+      obsidian: {
+        id: 'obsidian',
+        name: SURFACES.dark.obsidian.name,
+        hex: SURFACES.dark.obsidian.hex,
+        deltaCount: Object.keys(darkDelta).length,
+        darkSteps: measureDarkSteps(obsidianGen.tokens),
+        prose: deriveProse(obsidianGen.tokens),
+        access: deriveAccess(obsidianGen.tokens),
+      },
+    },
+  }
+
+  // Verify the exact client merge logic over all 4 × 2 × 2 = 16 combinations.
+  const matrixResults = []
+  const matrixFailures = []
+  for (const accentPreset of Object.values(ACCENTS)) {
+    for (const lightPreset of Object.values(SURFACES.light)) {
+      for (const darkPreset of Object.values(SURFACES.dark)) {
+        const merged = {}
+        const aDelta = accentTokens[accentPreset.id].tokens
+        const lDelta = surfaceTokens.light[lightPreset.id].tokens
+        const dDelta = surfaceTokens.dark[darkPreset.id].tokens
+        for (const name of Object.keys(tokens)) {
+          const base = aDelta[name] ?? tokens[name]
+          merged[name] = {
+            light: lDelta[name] ?? base.light,
+            dark: dDelta[name] ?? base.dark,
+          }
+        }
+        const mGate = gate(merged)
+        const mProse = deriveProse(merged)
+        const mAccess = deriveAccess(merged)
+        const mMotion = deriveMotion(merged)
+        const mMotionFails = mMotion.contrast.filter((c) => c.ratio < c.floor)
+        const mSteps = measureDarkSteps(merged)
+        const mStepFails = mSteps.filter((d) => !Number.isFinite(d) || d < 0.025)
+        const fails = [...mGate.failures, ...mProse.failures, ...mAccess.failures, ...mMotionFails]
+        const key = `${accentPreset.id}/${lightPreset.id}/${darkPreset.id}`
+        if (fails.length > 0 || mStepFails.length > 0) {
+          matrixFailures.push({ combo: key, failures: fails, darkSteps: mSteps })
+        }
+        matrixResults.push({
+          combo: key,
+          passCount: mGate.pairs.filter((p) => p.status === 'PASS').length,
+          totalPairs: mGate.pairs.length,
+          broken: fails.length,
+          minDarkStep: Math.min(...mSteps),
+        })
+      }
+    }
+  }
+  const surfaceMatrix = { total: matrixResults.length, failures: matrixFailures, combos: matrixResults }
+  if (matrixFailures.length > 0) accentFailed = true
+
+  writeFileSync(join(HERE, 'tokens.json'), JSON.stringify({ tokens: sorted, typography, radius, accents: accentTokens, surfaces: surfaceTokens }, null, '\t') + '\n')
 
   const apcaPick = (items) =>
     items
@@ -1357,6 +1506,8 @@ if (isMain) {
     luminanceDrift: drift,
     provenance,
     accents: accentReports,
+    surfaces: surfaceReports,
+    surfaceMatrix,
   }
   writeFileSync(join(HERE, 'report.json'), JSON.stringify(report, null, '\t') + '\n')
 
@@ -1367,6 +1518,10 @@ if (isMain) {
   console.log(`readability: ${pass} PASS / ${inherited} INHERITED / ${result.failures.length} BROKEN over ${result.pairs.length} pairs`)
   console.log(`reading surface: ${prose.contrast.length - prose.failures.length} PASS / ${prose.failures.length} BROKEN over ${prose.contrast.length} tinted rows`)
   console.log(`accents: ${Object.values(accentReports).map((a) => `${a.name}(${a.swatch.light}/${a.swatch.dark}, ${a.passCount}/${a.totalPairs}, delta ${Object.keys(accentTokens[a.id].tokens).length}, fail ${a.failures.length})`).join(' · ')}`)
+  console.log(`surfaces: ${surfaceMatrix.total - surfaceMatrix.failures.length}/${surfaceMatrix.total} matrix PASS (sujian Δ${Object.keys(lightDelta).length}, obsidian Δ${Object.keys(darkDelta).length}, obsidian steps ${surfaceReports.dark.obsidian.darkSteps.join('/')})`)
+  for (const mf of surfaceMatrix.failures) {
+    console.log(`  BROKEN MATRIX [${mf.combo}] failures=${mf.failures.length} steps=${mf.darkSteps.join('/')}`)
+  }
   for (const a of Object.values(accentReports)) {
     for (const f of a.failures) console.log(`  BROKEN [${a.id}] ${f.mode ?? ''} ${f.fg ?? f.token ?? f.pair} on ${f.bg ?? f.on ?? '-'} = ${(f.ratio ?? 0).toFixed(2)} (floor ${f.floor})`)
   }

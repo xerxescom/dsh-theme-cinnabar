@@ -59,6 +59,7 @@ const wiring = [
   ['marks round-frame closing rows without subtree observer', /ROUND_END_ATTRIBUTE/.test(clientSource) && /function applyRoundFrames\(/.test(clientSource) && /childList:\s*true/.test(clientSource) && !/subtree:\s*true/.test(clientSource)],
   ['ships scene presets and per-scheme preference', /const PRESETS = \{/.test(clientSource) && /PER_SCHEME_KEY/.test(clientSource) && /SCHEME_PREFS_KEY/.test(clientSource)],
   ['registers optional shortcuts commands', /ctx\.inject\(\["shortcuts"\]/.test(clientSource) && /cinnabar\.cycleAccent/.test(clientSource) && /cinnabar\.cycleGlass/.test(clientSource)],
+  ['ships orthogonal paper/ink surface presets', /SURFACE_PRESETS/.test(clientSource) && /SURFACE_LIGHT_KEY/.test(clientSource) && /SURFACE_DARK_KEY/.test(clientSource) && /ATTR_SURFACE_LIGHT/.test(clientSource) && /ATTR_SURFACE_DARK/.test(clientSource)],
   ['caps round pills against superellipse', (() => {
     const pills = [...clientSource.matchAll(/borderRadius:\s*"999px"/g)].length
     const round = [...clientSource.matchAll(/cornerShape:\s*"round"/g)].length

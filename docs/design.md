@@ -551,7 +551,8 @@ DSH 的 Markdown 样式给勾选框 `accent-color: var(--dsw-alias-label-seconda
   - 对 `[data-diff-hunk-header]`、`[data-changed-files]`、`[data-plan-card]`、`[data-subagent-panel]`、`[data-team-task-details]` 做克制的纸墨底色、边线与页边细线对齐（均附 `forced-colors: active` 退路，不改尺寸、边距与阴影）。
 - **文件 Diff 调色（`tools/palette.mjs`）**：将 `--dsw-alias-file-diff-added-{bg,gutter,marker}` 与 `--dsw-alias-file-diff-deleted-{bg,gutter,marker}` 6 个 token 纳入暖纸/暖墨重解（修复深色原生行号槽 `#132016` 低于纸面 `#23201c` 形成的冷暗凹陷，以及浅色薄荷绿底与宣纸冲突），并补齐 4 组对比度门禁（增删行正文 ≥ 7.0:1，增删行号 ≥ 4.5:1）。
 - **集成终端审计（`dsh-client-ui-sidebar-terminal`）**：经检查 `client.terminal.js` 的 `TerminalTheme.update(background, foreground)`，终端画布会自动继承 `--dsw-alias-bg-base` 与 `--dsw-alias-label-primary`；但宿主未向 CSS 暴露 16 色 xterm ANSI 槽位，本主题不侵入式 monkey-patch xterm。
-- **插件专属配置页、双语与快捷键（`src/client.js`）**：注册 `plugins.bundle.config` 槽位（与通用设置页共享同一 store）；接入 `ctx.locale` 实时切换中英文文案；提供 3 套场景预设（文房标准 / 纯粹阅读 / 晶透光影）与可选的浅深独立配色记忆；全部可选层（点缀色 / 纸纹 / 版框 / 液态玻璃）通过 `body` 上的 `data-cinnabar-*` 属性切换，单张 `<style>` 挂载后永不重写，且切换均接入 View Transition；可选注入 `ctx.shortcuts` 注册 4 条无默认热键冲突的命令；并为全部 `999px` 胶囊与圆点补齐 `cornerShape: "round"` 以适配超椭圆圆角。
+- **插件专属配置页、双语与快捷键（`src/client.js`）**：注册 `plugins.bundle.config` 槽位（与通用设置页共享同一 store）；接入 `ctx.locale` 实时切换中英文文案；提供 3 套场景预设（文房标准 / 纯粹阅读 / 晶透光影）与可选的浅深独立配色记忆；全部可选层（点缀色 / 纸墨基底 / 纸纹 / 版框 / 液态玻璃）通过 `body` 上的 `data-cinnabar-*` 属性切换，单张 `<style>` 挂载后永不重写，且切换均接入 View Transition；可选注入 `ctx.shortcuts` 注册 4 条无默认热键冲突的命令；并为全部 `999px` 胶囊与圆点补齐 `cornerShape: "round"` 以适配超椭圆圆角。
+- **纸墨基底正交轴（`tools/palette.mjs` / `tools/build-client.mjs`）**：独立于 4 套点缀色的第二维基底选择——浅色提供「宣纸 `#faf7f2`（默认）」「素笺 `#fdfcf9`（低彩度高洁暖白，Δ39）」，深色提供「暖墨 `#23201c`（默认）」「玄墨 `#181614`（更深低发光暗墨，Δ57，层级间隔 0.030–0.032 L ≥ 0.025）」。客户端按增量 overlay 合并（不复制 PNG 纸纹瓷砖），全量 **4 × 2 × 2 = 16** 组组合通过 WCAG 2.1、阅读面、动效、高对比与暗阶间隔门禁。
 
 ## 系统适配
 

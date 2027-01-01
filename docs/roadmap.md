@@ -21,8 +21,8 @@
 
 | 维度 | 现状 |
 |---|---|
-| 配色与门禁 | 189 个 token + 8 个非颜色声明，4 套点缀色（朱砂 / 靛青 / 竹青 / 松烟），82/82 组配对 PASS（含色相排斥、菜单分组标题与文件 Diff 4 组配对）+ APCA-W3 `0.0.98G-4g` 双轨审计 |
-| 离线校验 | 门禁 119/119、运行时冒烟 75/75、宿主契约 20/20、核心回归 4/4（含像素差分）、点缀色/玻璃回归 12/12、60 轮流式 RecalcStyle +15.4ms（标准）/ +15.52ms（晶透） |
+| 配色与门禁 | 189 个 token + 8 个非颜色声明，4 套点缀色（朱砂 / 靛青 / 竹青 / 松烟）× 2 浅（宣纸 / 素笺）× 2 深（暖墨 / 玄墨）= **16/16 正交矩阵 PASS**，82/82 组配对 PASS + APCA-W3 `0.0.98G-4g` 双轨审计 |
+| 离线校验 | 门禁 122/122、运行时冒烟 79/79、宿主契约 20/20、核心回归 4/4（含像素差分）、点缀色/玻璃回归 12/12、60 轮流式 RecalcStyle +15.4ms（标准）/ +15.52ms（晶透） |
 | 真机验收 | DSH `0.4.0-rc.2` 深色（DPR 1.75）`live-check` 12/12 通过，`--reading` 正文 14px/24px 对比度 14.55:1；详见 [docs/limitations.md](limitations.md#已验证宿主版本) |
 | 上游巡检 | `.github/workflows/host-drift.yml` 每日读取 Windows x64 更新源与 npm `latest/next/alpha` 频道 |
 | 历史遗留观测项 | 含嵌套元素的专用阅读验收会话（`live-check --reading`）与 Windows 高对比/实机缩放复核仍保留为真机验收常备项 |
@@ -177,7 +177,11 @@
   4. 全部新依赖钩子登记进 `host-contract.mjs` 与 `live-check.mjs`。
 - **验收标准**：`npm run verify` + `host:drift` + 回归矩阵与桌面端真机核验全过。
 
-### [ ] P2-2 · 底色/纸质正交轴（宣纸 / 素笺 / 暖墨 / 玄墨）
+### [x] P2-2 · 底色/纸质正交轴（宣纸 / 素笺 / 暖墨 / 玄墨）
+- **完成记录（2027-01-01）**：
+  - `tools/palette.mjs` 导出 `SURFACES`（浅：`xuan` `#faf7f2` / `sujian` `#fdfcf9` Δ39；深：`warm` `#23201c` / `obsidian` `#181614` Δ57），并自动求解/校验全部 **4 × 2 × 2 = 16** 组正交组合（WCAG 2.1 + 阅读面 + 动效 + 高对比 + 暗阶间隔 ≥ 0.025：`warm` min `0.029`、`obsidian` min `0.030`），**16/16 PASS**；
+  - `tools/build-client.mjs` 按增量 delta 打包并自动去重相同的内联 PNG 纸纹瓷砖（省去 ~13.5 KB 重复字节），排除点缀色变量以避免与 `data-cinnabar-accent` 冲突；
+  - `src/client.js` 新增 `data-cinnabar-surface-light` / `data-cinnabar-surface-dark`、持久化存储键、双语「纸墨基底」设置行及 View Transition 切换；`tools/checks/04-surface.mjs` 与 `tools/smoke.mjs` 补齐 3 项门禁与 4 项冒烟（**122/122** + **79/79**）。
 - **涉及文件**：[tools/palette.mjs](../tools/palette.mjs)、[tools/build-client.mjs](../tools/build-client.mjs)、[src/client.js](../src/client.js)、[tools/checks/04-surface.mjs](../tools/checks/04-surface.mjs)。
 - **详细设计**：
   1. 抽象 `SURFACES` 预设：浅色提供「宣纸 `#faf7f2`（默认）」「素笺（低彩度高洁暖白）」；深色提供「暖墨 `#23201c`（默认）」「玄墨（更深 OLED 低发光暗墨）」。

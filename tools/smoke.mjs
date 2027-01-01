@@ -604,6 +604,57 @@ verify(
   `lightRestored=${psLightRestored} darkRestored=${psDarkRestored}`,
 )
 
+// Orthogonal paper / ink surface axis
+const surfLight = mount()
+surfLight.theme.adopt('light')
+press(surfLight, (node) => node.props?.['aria-label'] === '底色基底：素笺')
+const sujianLayer = [...surfLight.theme.layers.values()][0]
+verify(
+  'switching light surface to sujian updates attr, palette, and storage',
+  surfLight.document.body.getAttribute('data-cinnabar-surface-light') === 'sujian'
+    && sujianLayer?.tokens['--dsw-alias-bg-base']?.light === '#fdfcf9'
+    && surfLight.localStorage.getItem('dsh-theme-cinnabar:surface-light') === 'sujian',
+  `bg=${sujianLayer?.tokens['--dsw-alias-bg-base']?.light}`,
+)
+
+const surfDark = mount()
+surfDark.theme.adopt('dark')
+press(surfDark, (node) => node.props?.['aria-label'] === '底色基底：玄墨')
+const obsidianLayer = [...surfDark.theme.layers.values()][0]
+verify(
+  'switching dark surface to obsidian updates attr, palette, and storage',
+  surfDark.document.body.getAttribute('data-cinnabar-surface-dark') === 'obsidian'
+    && obsidianLayer?.tokens['--dsw-alias-bg-base']?.dark === '#181614'
+    && surfDark.localStorage.getItem('dsh-theme-cinnabar:surface-dark') === 'obsidian',
+  `bg=${obsidianLayer?.tokens['--dsw-alias-bg-base']?.dark}`,
+)
+
+const comboBoot = mount({
+  storage: {
+    'dsh-theme-cinnabar:accent': 'indigo',
+    'dsh-theme-cinnabar:surface-light': 'sujian',
+    'dsh-theme-cinnabar:surface-dark': 'obsidian',
+  },
+})
+const comboLayer = [...comboBoot.theme.layers.values()][0]
+verify(
+  'stored accent and orthogonal surfaces restore together on boot',
+  comboBoot.document.body.getAttribute('data-cinnabar-accent') === 'indigo'
+    && comboBoot.document.body.getAttribute('data-cinnabar-surface-light') === 'sujian'
+    && comboBoot.document.body.getAttribute('data-cinnabar-surface-dark') === 'obsidian'
+    && comboLayer?.tokens['--dsw-alias-bg-base']?.light === '#fdfcf9'
+    && comboLayer?.tokens['--dsw-alias-bg-base']?.dark === '#181614',
+  `accent=${comboBoot.document.body.getAttribute('data-cinnabar-accent')} light=${comboLayer?.tokens['--dsw-alias-bg-base']?.light} dark=${comboLayer?.tokens['--dsw-alias-bg-base']?.dark}`,
+)
+
+press(comboBoot, (node) => node.props?.['aria-label'] === '启用朱砂主题')
+verify(
+  'turning theme off clears surface attributes',
+  !comboBoot.document.body.hasAttribute('data-cinnabar-surface-light')
+    && !comboBoot.document.body.hasAttribute('data-cinnabar-surface-dark'),
+  'surface attrs cleared',
+)
+
 // --------------------------------------------------------------------------
 // 4. A chip writes the persisted preference
 // --------------------------------------------------------------------------

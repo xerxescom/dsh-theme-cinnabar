@@ -48,6 +48,8 @@ const typography = data.typography ?? {}
 const radius = data.radius ?? {}
 const accentsData = data.accents ?? {}
 const accentsReport = report.accents ?? {}
+const surfacesData = data.surfaces ?? { light: {}, dark: {} }
+const surfacesReport = report.surfaces ?? { light: {}, dark: {} }
 if (Object.keys(tokens).length === 0) throw new Error('tokens.json has no tokens')
 
 for (const block of ['motion', 'prose', 'access']) {
@@ -101,6 +103,64 @@ for (const [id, entry] of Object.entries(accentsData)) {
 }
 const accentVariablesCss = accentVariableBlocks.join('\n\n')
 
+const stripAccentVars = (css) =>
+  css
+    .split('\n')
+    .filter((line) => !/^\s*--cinnabar-(?:quote-rule|access-link):/.test(line))
+    .join('\n')
+
+const basePaperVars = paperVariables(derivePaper(tokens))
+const basePaperLines = new Set(basePaperVars.split('\n').map((l) => l.trim()))
+
+const extractSchemeDecls = (css, scheme) => {
+  const re = scheme === 'dark' ? /^body\[data-ds-dark-theme\]\s*\{([\s\S]*?)^\}/gm : /^body\s*\{([\s\S]*?)^\}/gm
+  const decls = []
+  for (const m of css.matchAll(re)) {
+    const cleaned = stripAccentVars(m[1])
+      .split('\n')
+      .filter((line) => {
+        const trimmed = line.trim()
+        // Avoid duplicating the identical baked PNG noise tile (~7 KB per scheme).
+        if (trimmed.includes('data:image/png') && basePaperLines.has(trimmed)) return false
+        return true
+      })
+      .join('\n')
+      .trim()
+    if (cleaned.length > 0) decls.push(cleaned)
+  }
+  return decls.join('\n')
+}
+
+const surfacePresets = { light: {}, dark: {} }
+const surfaceVariableBlocks = []
+for (const scheme of ['light', 'dark']) {
+  for (const [id, entry] of Object.entries(surfacesData[scheme] ?? {})) {
+    surfacePresets[scheme][id] = { id: entry.id, name: entry.name, swatch: entry.swatch, tokens: entry.tokens ?? {} }
+    const rep = surfacesReport[scheme]?.[id]
+    if (!rep || Object.keys(entry.tokens ?? {}).length === 0) continue
+    const merged = {}
+    for (const [name, pair] of Object.entries(tokens)) {
+      merged[name] = {
+        light: scheme === 'light' ? (entry.tokens[name] ?? pair.light) : pair.light,
+        dark: scheme === 'dark' ? (entry.tokens[name] ?? pair.dark) : pair.dark,
+      }
+    }
+    const rawVars = [
+      proseVariables(rep.prose),
+      paperVariables(derivePaper(merged)),
+      accessVariables(rep.access),
+    ].join('\n\n')
+    const decls = extractSchemeDecls(rawVars, scheme)
+    if (decls.length > 0) {
+      const sel = scheme === 'dark'
+        ? `body[data-ds-dark-theme][data-cinnabar-surface-dark="${id}"]`
+        : `body[data-cinnabar-surface-light="${id}"]`
+      surfaceVariableBlocks.push(`${sel} {\n${decls}\n}`)
+    }
+  }
+}
+const surfaceVariablesCss = surfaceVariableBlocks.join('\n\n')
+
 const values = {
   __PACKAGE_ID__: q(pkg.name),
   __SOURCE__: q(pkg.name),
@@ -110,6 +170,8 @@ const values = {
   __PALETTE_DARK__: rows('dark'),
   __ACCENT_PRESETS__: q(accentPresets),
   __ACCENT_VARIABLES_CSS__: q(accentVariablesCss),
+  __SURFACE_PRESETS__: q(surfacePresets),
+  __SURFACE_VARIABLES_CSS__: q(surfaceVariablesCss),
   __MOTION_VARIABLES__: q(
     motionVariables({
       selection: report.motion.selection,
