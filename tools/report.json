@@ -2,7 +2,7 @@
 	"generatedFrom": "@deepseek-ai/dsh-client-ui-theme@0.4.0-rc.2",
 	"baselineSource": "desktop app.asar",
 	"counts": {
-		"tokens": 183,
+		"tokens": 189,
 		"ramps": 82,
 		"semantic": 149,
 		"shiki": 9
@@ -293,15 +293,23 @@
 				"ratio": 8.676980137583847
 			},
 			{
-				"mode": "dark",
-				"why": "侧栏选中项",
+				"mode": "light",
+				"why": "Diff 删除行正文",
 				"fg": "--dsw-alias-label-primary",
-				"bg": "--dsw-specific-sidebar-nav-item-active",
-				"apcaLc": -92.08,
-				"ratio": 8.833370857426369
+				"bg": "--dsw-alias-file-diff-deleted-bg",
+				"apcaLc": 91.71,
+				"ratio": 15.392908271192434
 			}
 		],
 		"weakestText": [
+			{
+				"mode": "dark",
+				"why": "Diff 删除行号",
+				"fg": "--dsw-alias-file-diff-deleted-marker",
+				"bg": "--dsw-alias-file-diff-deleted-gutter",
+				"apcaLc": -42.24,
+				"ratio": 4.992363345292958
+			},
 			{
 				"mode": "light",
 				"why": "浮卡辅助",
@@ -314,14 +322,6 @@
 				"mode": "dark",
 				"why": "链接",
 				"fg": "--dsw-alias-link",
-				"bg": "--dsw-alias-bg-base",
-				"apcaLc": -45.62,
-				"ratio": 5.696329719598586
-			},
-			{
-				"mode": "dark",
-				"why": "业务色（链接/按钮）",
-				"fg": "--dsw-alias-state-business-primary",
 				"bg": "--dsw-alias-bg-base",
 				"apcaLc": -45.62,
 				"ratio": 5.696329719598586
@@ -1132,6 +1132,86 @@
 			"ratio": 6.1686269904571756,
 			"apcaLc": -54.95,
 			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-label-primary",
+			"bg": "--dsw-alias-file-diff-added-bg",
+			"floor": 7,
+			"why": "Diff 新增行正文",
+			"mode": "light",
+			"ratio": 16.243828322684326,
+			"apcaLc": 95.15,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-label-primary",
+			"bg": "--dsw-alias-file-diff-added-bg",
+			"floor": 7,
+			"why": "Diff 新增行正文",
+			"mode": "dark",
+			"ratio": 13.045792535847141,
+			"apcaLc": -99.64,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-label-primary",
+			"bg": "--dsw-alias-file-diff-deleted-bg",
+			"floor": 7,
+			"why": "Diff 删除行正文",
+			"mode": "light",
+			"ratio": 15.392908271192434,
+			"apcaLc": 91.71,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-label-primary",
+			"bg": "--dsw-alias-file-diff-deleted-bg",
+			"floor": 7,
+			"why": "Diff 删除行正文",
+			"mode": "dark",
+			"ratio": 13.425241606310795,
+			"apcaLc": -100.01,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-file-diff-added-marker",
+			"bg": "--dsw-alias-file-diff-added-gutter",
+			"floor": 4.5,
+			"why": "Diff 新增行号",
+			"mode": "light",
+			"ratio": 4.512134911696291,
+			"apcaLc": 66.67,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-file-diff-added-marker",
+			"bg": "--dsw-alias-file-diff-added-gutter",
+			"floor": 4.5,
+			"why": "Diff 新增行号",
+			"mode": "dark",
+			"ratio": 6.925151625373849,
+			"apcaLc": -56.91,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-file-diff-deleted-marker",
+			"bg": "--dsw-alias-file-diff-deleted-gutter",
+			"floor": 4.5,
+			"why": "Diff 删除行号",
+			"mode": "light",
+			"ratio": 5.340577536181891,
+			"apcaLc": 69.85,
+			"status": "PASS"
+		},
+		{
+			"fg": "--dsw-alias-file-diff-deleted-marker",
+			"bg": "--dsw-alias-file-diff-deleted-gutter",
+			"floor": 4.5,
+			"why": "Diff 删除行号",
+			"mode": "dark",
+			"ratio": 4.992363345292958,
+			"apcaLc": -42.24,
+			"status": "PASS"
 		}
 	],
 	"shiki": [
@@ -1282,8 +1362,8 @@
 				"drift": 0.1404115077076428
 			},
 			{
-				"name": "--dsw-static-neutral-bluish-600",
-				"drift": 0.10222149991203125
+				"name": "--dsw-alias-file-diff-added-marker",
+				"drift": 0.10381541385666046
 			}
 		],
 		"dark": [
@@ -1490,7 +1570,13 @@
 		"--dsw-alias-json-tree-property": "json-tree:contrast",
 		"--dsw-alias-json-tree-keyword": "json-tree:contrast",
 		"--dsw-alias-json-tree-number": "json-tree:contrast",
-		"--dsw-alias-json-tree-string": "json-tree:contrast"
+		"--dsw-alias-json-tree-string": "json-tree:contrast",
+		"--dsw-alias-file-diff-added-bg": "diff:surface",
+		"--dsw-alias-file-diff-added-gutter": "diff:surface",
+		"--dsw-alias-file-diff-deleted-bg": "diff:surface",
+		"--dsw-alias-file-diff-deleted-gutter": "diff:surface",
+		"--dsw-alias-file-diff-added-marker": "diff:contrast",
+		"--dsw-alias-file-diff-deleted-marker": "diff:contrast"
 	},
 	"accents": {
 		"cinnabar": {
@@ -1763,8 +1849,8 @@
 				"failures": []
 			},
 			"failures": [],
-			"passCount": 74,
-			"totalPairs": 74,
+			"passCount": 82,
+			"totalPairs": 82,
 			"shikiCount": 18
 		},
 		"indigo": {
@@ -2037,8 +2123,8 @@
 				"failures": []
 			},
 			"failures": [],
-			"passCount": 74,
-			"totalPairs": 74,
+			"passCount": 82,
+			"totalPairs": 82,
 			"shikiCount": 18
 		},
 		"pine": {
@@ -2311,8 +2397,8 @@
 				"failures": []
 			},
 			"failures": [],
-			"passCount": 74,
-			"totalPairs": 74,
+			"passCount": 82,
+			"totalPairs": 82,
 			"shikiCount": 18
 		},
 		"ink": {
@@ -2585,8 +2671,8 @@
 				"failures": []
 			},
 			"failures": [],
-			"passCount": 74,
-			"totalPairs": 74,
+			"passCount": 82,
+			"totalPairs": 82,
 			"shikiCount": 18
 		}
 	}

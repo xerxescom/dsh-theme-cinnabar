@@ -21,8 +21,8 @@
 
 | 维度 | 现状 |
 |---|---|
-| 配色与门禁 | 183 个 token + 8 个非颜色声明，4 套点缀色（朱砂 / 靛青 / 竹青 / 松烟），74/74 组配对 PASS（含色相排斥与菜单分组标题）+ APCA-W3 `0.0.98G-4g` 双轨审计 |
-| 离线校验 | 门禁 116/116、运行时冒烟 75/75、宿主契约 17/17、核心回归 4/4（含像素差分）、点缀色/玻璃回归 12/12、60 轮流式 RecalcStyle +15.4ms（标准）/ +15.52ms（晶透） |
+| 配色与门禁 | 189 个 token + 8 个非颜色声明，4 套点缀色（朱砂 / 靛青 / 竹青 / 松烟），82/82 组配对 PASS（含色相排斥、菜单分组标题与文件 Diff 4 组配对）+ APCA-W3 `0.0.98G-4g` 双轨审计 |
+| 离线校验 | 门禁 119/119、运行时冒烟 75/75、宿主契约 20/20、核心回归 4/4（含像素差分）、点缀色/玻璃回归 12/12、60 轮流式 RecalcStyle +15.4ms（标准）/ +15.52ms（晶透） |
 | 真机验收 | DSH `0.4.0-rc.2` 深色（DPR 1.75）`live-check` 12/12 通过，`--reading` 正文 14px/24px 对比度 14.55:1；详见 [docs/limitations.md](limitations.md#已验证宿主版本) |
 | 上游巡检 | `.github/workflows/host-drift.yml` 每日读取 Windows x64 更新源与 npm `latest/next/alpha` 频道 |
 | 历史遗留观测项 | 含嵌套元素的专用阅读验收会话（`live-check --reading`）与 Windows 高对比/实机缩放复核仍保留为真机验收常备项 |
@@ -159,7 +159,12 @@
 
 ## 阶段 P2 · DSH 0.4+ 全工作台纵深与高阶个性化（目标：`0.21.0`–`0.22.0`）
 
-### [ ] P2-1 · 全工作台深度主题化（Diff / 计划卡 / 子代理 / 终端）
+### [x] P2-1 · 全工作台深度主题化（Diff / 计划卡 / 子代理 / 终端）
+- **完成记录（2027-01-01）**：
+  - `tools/palette.mjs` 纳入 6 个文件 Diff token（`--dsw-alias-file-diff-added-{bg,gutter,marker}` / `deleted-{bg,gutter,marker}`）并补齐 4 组对比度配对（增删行正文 ≥ 7.0:1、行号 ≥ 4.5:1），4 套点缀色均 82/82 PASS（共 189 token）；
+  - `tools/workbench.mjs` 扩充 13 条零几何改动规则覆盖 `[data-diff-hunk-header]`、`[data-changed-files]`、`[data-plan-card]`、`[data-subagent-panel]`、`[data-team-task-details]`（均附 `forced-colors` 退路）；
+  - `tools/host-contract.mjs` 新增 3 组宿主契约（17 → 20），`tools/preview.mjs` 补齐 Diff 对比原生示例与计划卡预览，`tools/live-check.mjs` 新增文件 Diff token 探针；
+  - 集成终端审计结果已记录于 [docs/limitations.md](limitations.md)：`TerminalTheme` 自动继承背景/前景 token，未暴露 16 色 ANSI 接口，不侵入式 monkey-patch。
 - **背景**：已从 DSH `0.4.0-rc.2` `app.asar` 确认以下真实 token 与稳定 `data-*` 钩子：
   - Diff（`dsh-client-ui-deliverables`）：`--dsw-alias-file-diff-added-{bg,gutter,marker}`、`--dsw-alias-file-diff-deleted-{bg,gutter,marker}`、`[data-diff-code]`、`[data-diff-hunk-header]`、`[data-changed-files]`；
   - 计划与编排（`dsh-client-ui-plan` / `dsh-client-ui-subagent` / `dsh-client-ui-agent-team`）：`[data-plan-card]`、`[data-plan-preview]`、`[data-subagent-panel]`、`[data-team-task-details]`；

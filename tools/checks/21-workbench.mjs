@@ -24,18 +24,28 @@ check(
   workbenchWired ? 'same <style>, same cleanup path' : 'WORKBENCH_CSS is defined but never injected',
 )
 
+const ALLOWED_PREFIXES = [
+  'body [data-dockkit-host]',
+  'body [data-diff-hunk-header]',
+  'body [data-changed-files]',
+  'body [data-plan-card]',
+  'body [data-subagent-panel]',
+  'body [data-team-task-details]',
+]
 const stripped = workbenchSource.replace(/\/\*[\s\S]*?\*\//g, '')
 const ruleMatches = [...stripped.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
   .map((match) => ({ selector: match[1].trim(), body: match[2] }))
   .filter((rule) => rule.selector.length > 0 && !rule.selector.startsWith('@'))
-const leaks = ruleMatches.filter((rule) => !rule.selector.startsWith('body [data-dockkit-host]'))
+const leaks = ruleMatches.filter((rule) =>
+  rule.selector.split(',').some((sel) => !ALLOWED_PREFIXES.some((prefix) => sel.trim().startsWith(prefix))),
+)
 const geometry = ruleMatches.filter((rule) => /(?:^|[;\s])(?:width|height|padding|margin|box-shadow)\s*:/.test(rule.body))
 check(
-  'workbench layer stays inside dockkit tabs without geometry changes',
+  'workbench layer stays inside documented hooks without geometry changes',
   ruleMatches.length > 0 && leaks.length === 0 && geometry.length === 0,
   leaks.length > 0
     ? `unexpected selector: ${leaks[0].selector}`
     : geometry.length > 0
       ? `geometry restated in: ${geometry[0].selector}`
-      : `${ruleMatches.length} rules scoped to dockkit tabs`,
+      : `${ruleMatches.length} rules scoped to ${ALLOWED_PREFIXES.length} workbench hooks`,
 )

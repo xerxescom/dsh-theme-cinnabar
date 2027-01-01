@@ -73,6 +73,14 @@ const EXPECT = {
     light: tokens['--dsw-alias-state-business-primary'].light,
     dark: tokens['--dsw-alias-state-business-primary'].dark,
   },
+  diffAddedBg: {
+    light: tokens['--dsw-alias-file-diff-added-bg'].light,
+    dark: tokens['--dsw-alias-file-diff-added-bg'].dark,
+  },
+  diffDeletedBg: {
+    light: tokens['--dsw-alias-file-diff-deleted-bg'].light,
+    dark: tokens['--dsw-alias-file-diff-deleted-bg'].dark,
+  },
   prose: report.prose,
   paperPanel: {
     light: shadowLayers('light'),
@@ -186,6 +194,18 @@ function probeSource(expect) {
   link.toLowerCase() === expect.link[mode].toLowerCase()
     ? pass('链接色是朱砂', link)
     : fail('链接色是朱砂', 'link=' + link + '，期望 ' + expect.link[mode])
+
+  const diffAddedBg = getComputedStyle(body).getPropertyValue('--dsw-alias-file-diff-added-bg').trim()
+  const diffDeletedBg = getComputedStyle(body).getPropertyValue('--dsw-alias-file-diff-deleted-bg').trim()
+  const diffOk =
+    diffAddedBg.toLowerCase() === expect.diffAddedBg[mode].toLowerCase() &&
+    diffDeletedBg.toLowerCase() === expect.diffDeletedBg[mode].toLowerCase()
+  diffOk
+    ? pass('文件 Diff 底色 token 已装入', 'add=' + diffAddedBg + ' del=' + diffDeletedBg)
+    : fail(
+      '文件 Diff 底色 token 已装入',
+      'add=' + diffAddedBg + '（期望 ' + expect.diffAddedBg[mode] + '），del=' + diffDeletedBg + '（期望 ' + expect.diffDeletedBg[mode] + '）',
+    )
 
   // 2. The reading surface painted — only meaningful inside a message row.
   const quote = document.querySelector('[data-chat-turn] blockquote')

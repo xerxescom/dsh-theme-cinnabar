@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>朱砂 Cinnabar — DeepSeek Harness 暖墨朱砂主题预览</title>
-<meta name="description" content="宣纸暖白与墨黑朱砂：74 组对比度门禁、双色液态玻璃输入框、回合版框与侧栏运行状态提示，不改动原深浅偏好。">
+<meta name="description" content="宣纸暖白与墨黑朱砂：82 组对比度门禁、双色液态玻璃输入框、回合版框与侧栏运行状态提示，不改动原深浅偏好。">
 <style>
 /* ---- theme tokens (generated from tools/tokens.json) ---- */
 body {
@@ -48,6 +48,12 @@ body {
   --dsw-alias-chart-messages: #439ac9;
   --dsw-alias-chart-system: #8d8a86;
   --dsw-alias-chart-tools: #aa90cb;
+  --dsw-alias-file-diff-added-bg: #dff3e3;
+  --dsw-alias-file-diff-added-gutter: #e8f6eb;
+  --dsw-alias-file-diff-added-marker: #068040;
+  --dsw-alias-file-diff-deleted-bg: #fde2df;
+  --dsw-alias-file-diff-deleted-gutter: #ffebe8;
+  --dsw-alias-file-diff-deleted-marker: #b72d2d;
   --dsw-alias-hovercard-bg: #2e2c28;
   --dsw-alias-hovercard-label-primary: #fcf7f0;
   --dsw-alias-hovercard-label-secondary: #d0cecb;
@@ -244,6 +250,12 @@ body[data-ds-dark-theme] {
   --dsw-alias-chart-messages: #4aa1d0;
   --dsw-alias-chart-system: #b4b1ac;
   --dsw-alias-chart-tools: #b096d0;
+  --dsw-alias-file-diff-added-bg: #1e3223;
+  --dsw-alias-file-diff-added-gutter: #1a2b1f;
+  --dsw-alias-file-diff-added-marker: #56c67b;
+  --dsw-alias-file-diff-deleted-bg: #402421;
+  --dsw-alias-file-diff-deleted-gutter: #361f1d;
+  --dsw-alias-file-diff-deleted-marker: #ff5a54;
   --dsw-alias-hovercard-bg: #393733;
   --dsw-alias-hovercard-label-primary: #ffffff;
   --dsw-alias-hovercard-label-secondary: #d6d5d2;
@@ -464,6 +476,12 @@ body[data-ds-dark-theme] {
   --dsw-alias-markdown-inline-code: #f4f4f5;
   --dsw-alias-markdown-code-block: #f8f9fa;
   --dsw-alias-markdown-code-block-banner: #eef0f3;
+  --dsw-alias-file-diff-added-bg: #e6f4e7;
+  --dsw-alias-file-diff-added-gutter: #edf7ed;
+  --dsw-alias-file-diff-added-marker: #01a241;
+  --dsw-alias-file-diff-deleted-bg: #fce6e2;
+  --dsw-alias-file-diff-deleted-gutter: #fdece9;
+  --dsw-alias-file-diff-deleted-marker: #ba2723;
   --shiki-background: #f8f9fa;
   --shiki-foreground: #24292e;
   --shiki-token-keyword: #cf222e;
@@ -501,6 +519,12 @@ body[data-ds-dark-theme] #workbench[data-stock] {
   --dsw-alias-markdown-inline-code: #27272a;
   --dsw-alias-markdown-code-block: #1b1b1f;
   --dsw-alias-markdown-code-block-banner: #232329;
+  --dsw-alias-file-diff-added-bg: #1f3124;
+  --dsw-alias-file-diff-added-gutter: #132016;
+  --dsw-alias-file-diff-added-marker: #41c977;
+  --dsw-alias-file-diff-deleted-bg: #3c1f1b;
+  --dsw-alias-file-diff-deleted-gutter: #28130e;
+  --dsw-alias-file-diff-deleted-marker: #fa423e;
   --shiki-background: #1b1b1f;
   --shiki-foreground: #e4e4e7;
   --shiki-token-keyword: #ff7b72;
@@ -1225,6 +1249,51 @@ body[data-ds-dark-theme] .segmented button[aria-pressed="true"] {
   overflow-x: auto;
 }
 .wb-code-card[data-code-wrap="true"] pre { white-space: pre-wrap; word-break: break-word; }
+.wb-plan-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin: 8px 0 10px;
+  padding: 10px 14px;
+  border: 0.5px solid var(--dsw-alias-border-l1);
+  border-radius: 12px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.wb-plan-card-meta { color: var(--dsw-alias-label-tertiary); font-size: 11.5px; }
+.wb-changed-files {
+  margin: 8px 0 12px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--dsw-alias-bg-layer-1);
+  font-size: 12px;
+}
+.wb-diff-hunk {
+  padding: 5px 12px;
+  border-block: 0.5px solid var(--dsw-alias-border-l1);
+  color: var(--dsw-alias-label-secondary);
+  font-family: "JetBrains Mono", "SF Mono", Consolas, monospace;
+  font-size: 11px;
+}
+.wb-diff-line {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  font-family: "JetBrains Mono", "SF Mono", Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+.wb-diff-line span:first-child { text-align: right; padding-right: 8px; }
+.wb-diff-line span:last-child { padding: 0 10px; color: var(--dsw-alias-label-primary); }
+.wb-diff-add { background: var(--dsw-alias-file-diff-added-bg); }
+.wb-diff-add span:first-child { background: var(--dsw-alias-file-diff-added-gutter); color: var(--dsw-alias-file-diff-added-marker); }
+.wb-diff-del { background: var(--dsw-alias-file-diff-deleted-bg); }
+.wb-diff-del span:first-child { background: var(--dsw-alias-file-diff-deleted-gutter); color: var(--dsw-alias-file-diff-deleted-marker); }
 .tok-k { color: var(--shiki-token-keyword); }
 .tok-f { color: var(--shiki-token-function); }
 .tok-s { color: var(--shiki-token-string); }
@@ -2833,9 +2902,9 @@ body[data-ds-dark-theme] #workbench:not([data-stock]) #workbench:not([data-stock
 
 
 
-/* ---- right workbench ---------------------------------------------------
-   A short bookmark rule under the selected tab of the active pane. Quiet tabs
-   (single-tab panes that cannot be switched) stay unadorned. */
+/* ---- right workbench & deliverables ------------------------------------
+   A short bookmark rule under the selected tab of the active pane, plus quiet
+   paper-and-ink surface/border tuning on DSH 0.4 workbench cards. */
 #workbench:not([data-stock]) [data-dockkit-host] [data-dockkit-pane-active] [data-dockkit-tab][aria-selected="true"]:not([data-dockkit-tab-quiet]) {
   background-image: linear-gradient(var(--dsw-alias-state-business-primary), var(--dsw-alias-state-business-primary));
   background-repeat: no-repeat;
@@ -2843,11 +2912,63 @@ body[data-ds-dark-theme] #workbench:not([data-stock]) #workbench:not([data-stock
   background-position: 10px 100%;
 }
 
+#workbench:not([data-stock]) [data-diff-hunk-header] {
+  background-color: var(--dsw-alias-markdown-code-block-banner);
+  color: var(--dsw-alias-label-secondary);
+  border-block-color: var(--dsw-alias-border-l1);
+}
+
+#workbench:not([data-stock]) [data-changed-files] {
+  border-color: var(--dsw-alias-border-l2);
+}
+
+#workbench:not([data-stock]) [data-plan-card] {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 26%, var(--dsw-alias-border-l2));
+}
+
+#workbench:not([data-stock]) [data-plan-card]:hover {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 46%, var(--dsw-alias-border-l2));
+}
+
+#workbench:not([data-stock]) [data-subagent-panel] {
+  background-color: var(--dsw-alias-bg-layer-1);
+  border-color: var(--dsw-alias-border-l2);
+}
+
+#workbench:not([data-stock]) [data-team-task-details] {
+  background-image: linear-gradient(var(--dsw-alias-border-l2), var(--dsw-alias-border-l2));
+  background-repeat: no-repeat;
+  background-size: 2px calc(100% - 8px);
+  background-position: 14px 0;
+}
+
 @media (forced-colors: active) {
   #workbench:not([data-stock]) [data-dockkit-host] [data-dockkit-pane-active] [data-dockkit-tab][aria-selected="true"]:not([data-dockkit-tab-quiet]) {
     background-image: none;
     text-decoration: underline;
     text-underline-offset: 4px;
+  }
+
+  #workbench:not([data-stock]) [data-diff-hunk-header] {
+    background-color: Canvas;
+    color: CanvasText;
+    border-block-color: CanvasText;
+  }
+
+  #workbench:not([data-stock]) [data-changed-files] {
+    border-color: CanvasText;
+  }
+
+  #workbench:not([data-stock]) [data-plan-card] {
+    border-color: CanvasText;
+  }
+
+  #workbench:not([data-stock]) [data-subagent-panel] {
+    border-color: CanvasText;
+  }
+
+  #workbench:not([data-stock]) [data-team-task-details] {
+    background-image: none;
   }
 }
 
@@ -4060,9 +4181,9 @@ body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"
       <button type="button" class="btn" id="replayBootHero">▶ 播放 1.5s 落印动画</button>
     </div>
     <div class="hero-stats">
-      <span><strong>74/74</strong> 对比度门禁全过</span>
+      <span><strong>82/82</strong> 对比度门禁全过</span>
       <span><strong>4</strong> 套墨韵点缀色</span>
-      <span><strong>183</strong> 对语义色</span>
+      <span><strong>189</strong> 对语义色</span>
       <span><strong>MIT</strong> 开源</span>
     </div>
   </section>
@@ -4235,6 +4356,15 @@ body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"
                       </div>
                     </div>
                   </div>
+                  <button type="button" class="wb-plan-card" data-plan-card="demo">
+                    <span><strong>执行计划</strong> · 更新茶坊与瓦舍索引</span>
+                    <span class="wb-plan-card-meta">3 个步骤 →</span>
+                  </button>
+                  <div class="wb-changed-files" data-changed-files>
+                    <div class="wb-diff-hunk" data-diff-hunk-header>@@ -12,2 +12,2 @@ notes/search-notes.ts</div>
+                    <div class="wb-diff-line wb-diff-del"><span>-12</span><span>return entries.filter((item) =&gt; item.text.includes(q))</span></div>
+                    <div class="wb-diff-line wb-diff-add"><span>+12</span><span>return entries.filter((item) =&gt; item.text.includes(q) || item.tags.includes('茶坊'))</span></div>
+                  </div>
                   <p>继续向下滚动，这段正文会从底部的<strong>液态玻璃输入框</strong>背后模糊滑过。默认「润泽」档浅色 92% / 22px、深色 88% / 26px；切换到「晶透」档则进一步放开通透度（浅色 82% / 26px、深色 76% / 30px）。输入框下面那行状态读数另垫了一张纸，正文不会透出来干扰阅读。</p>
                   <p>点击顶部「<strong>对比原生</strong>」，整个工作台会立刻切回 DSH 原生白/灰配色、蓝强调色和聊天圆角气泡，两者的层次感与阅读舒适度一眼可见。</p>
                 </div>
@@ -4385,7 +4515,7 @@ body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"
         <span class="feat-tag">01 · 可读性门禁</span>
         <h3>暖纸暖墨，不牺牲对比度</h3>
         <p>正文、气泡、引用、代码块、链接和状态胶囊全部按 OKLCH 暖中性阶（80°）重解，任何一对低于下限生成器直接拒绝产出。</p>
-        <div class="metric">浅色正文 17.67:1 · 深色正文 15.47:1 · 74/74 PASS</div>
+        <div class="metric">浅色正文 17.67:1 · 深色正文 15.47:1 · 82/82 PASS</div>
       </article>
       <article class="feat">
         <span class="feat-tag">02 · 多表面液态玻璃</span>
@@ -4403,7 +4533,7 @@ body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"
         <span class="feat-tag">04 · 墨韵系列与自由开关</span>
         <h3>四套点缀色，装饰层各自可控</h3>
         <p>内置朱砂、靛青、竹青、松烟四套点缀色，共用暖纸/暖墨基底并全部通过门禁；液态玻璃（关闭 / 润泽 / 晶透）、纸纹、回合版框与启动动画均可单独开关。</p>
-        <div class="metric">朱砂 / 靛青 / 竹青 / 松烟 · 全部 74/74 PASS</div>
+        <div class="metric">朱砂 / 靛青 / 竹青 / 松烟 · 全部 82/82 PASS</div>
       </article>
     </div>
   </section>
@@ -4433,7 +4563,7 @@ body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"
 
   <section>
     <details class="proof">
-      <summary>全部 74 组可读性配对实测数据（门禁结果）</summary>
+      <summary>全部 82 组可读性配对实测数据（门禁结果）</summary>
       <div class="proof-body">
         <table>
           <thead><tr><th>模式</th><th>场景</th><th class="num">WCAG</th><th class="num">APCA Lc</th><th class="num">下限</th><th>结果</th></tr></thead>
@@ -4512,6 +4642,14 @@ body:not([data-ds-dark-theme]) #workbench:not([data-stock])[data-glass="crystal"
           <tr><td>深色</td><td>JSON 树数值</td><td class="num">7.46</td><td class="num">-64.8</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
           <tr><td>浅色</td><td>JSON 树字符串</td><td class="num">4.74</td><td class="num">+69.9</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
           <tr><td>深色</td><td>JSON 树字符串</td><td class="num">6.17</td><td class="num">-55.0</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>Diff 新增行正文</td><td class="num">16.24</td><td class="num">+95.2</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>Diff 新增行正文</td><td class="num">13.05</td><td class="num">-99.6</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>Diff 删除行正文</td><td class="num">15.39</td><td class="num">+91.7</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>Diff 删除行正文</td><td class="num">13.43</td><td class="num">-100.0</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>Diff 新增行号</td><td class="num">4.51</td><td class="num">+66.7</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>Diff 新增行号</td><td class="num">6.93</td><td class="num">-56.9</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>Diff 删除行号</td><td class="num">5.34</td><td class="num">+69.8</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>Diff 删除行号</td><td class="num">4.99</td><td class="num">-42.2</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
           </tbody>
         </table>
       </div>

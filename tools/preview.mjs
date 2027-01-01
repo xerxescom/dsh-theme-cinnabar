@@ -253,6 +253,12 @@ ${paperVarsCss}
   --dsw-alias-markdown-inline-code: #f4f4f5;
   --dsw-alias-markdown-code-block: #f8f9fa;
   --dsw-alias-markdown-code-block-banner: #eef0f3;
+  --dsw-alias-file-diff-added-bg: #e6f4e7;
+  --dsw-alias-file-diff-added-gutter: #edf7ed;
+  --dsw-alias-file-diff-added-marker: #01a241;
+  --dsw-alias-file-diff-deleted-bg: #fce6e2;
+  --dsw-alias-file-diff-deleted-gutter: #fdece9;
+  --dsw-alias-file-diff-deleted-marker: #ba2723;
   --shiki-background: #f8f9fa;
   --shiki-foreground: #24292e;
   --shiki-token-keyword: #cf222e;
@@ -290,6 +296,12 @@ body[data-ds-dark-theme] #workbench[data-stock] {
   --dsw-alias-markdown-inline-code: #27272a;
   --dsw-alias-markdown-code-block: #1b1b1f;
   --dsw-alias-markdown-code-block-banner: #232329;
+  --dsw-alias-file-diff-added-bg: #1f3124;
+  --dsw-alias-file-diff-added-gutter: #132016;
+  --dsw-alias-file-diff-added-marker: #41c977;
+  --dsw-alias-file-diff-deleted-bg: #3c1f1b;
+  --dsw-alias-file-diff-deleted-gutter: #28130e;
+  --dsw-alias-file-diff-deleted-marker: #fa423e;
   --shiki-background: #1b1b1f;
   --shiki-foreground: #e4e4e7;
   --shiki-token-keyword: #ff7b72;
@@ -1014,6 +1026,51 @@ body[data-ds-dark-theme] .segmented button[aria-pressed="true"] {
   overflow-x: auto;
 }
 .wb-code-card[data-code-wrap="true"] pre { white-space: pre-wrap; word-break: break-word; }
+.wb-plan-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin: 8px 0 10px;
+  padding: 10px 14px;
+  border: 0.5px solid var(--dsw-alias-border-l1);
+  border-radius: 12px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.wb-plan-card-meta { color: var(--dsw-alias-label-tertiary); font-size: 11.5px; }
+.wb-changed-files {
+  margin: 8px 0 12px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--dsw-alias-bg-layer-1);
+  font-size: 12px;
+}
+.wb-diff-hunk {
+  padding: 5px 12px;
+  border-block: 0.5px solid var(--dsw-alias-border-l1);
+  color: var(--dsw-alias-label-secondary);
+  font-family: "JetBrains Mono", "SF Mono", Consolas, monospace;
+  font-size: 11px;
+}
+.wb-diff-line {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  font-family: "JetBrains Mono", "SF Mono", Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+.wb-diff-line span:first-child { text-align: right; padding-right: 8px; }
+.wb-diff-line span:last-child { padding: 0 10px; color: var(--dsw-alias-label-primary); }
+.wb-diff-add { background: var(--dsw-alias-file-diff-added-bg); }
+.wb-diff-add span:first-child { background: var(--dsw-alias-file-diff-added-gutter); color: var(--dsw-alias-file-diff-added-marker); }
+.wb-diff-del { background: var(--dsw-alias-file-diff-deleted-bg); }
+.wb-diff-del span:first-child { background: var(--dsw-alias-file-diff-deleted-gutter); color: var(--dsw-alias-file-diff-deleted-marker); }
 .tok-k { color: var(--shiki-token-keyword); }
 .tok-f { color: var(--shiki-token-function); }
 .tok-s { color: var(--shiki-token-string); }
@@ -1627,6 +1684,15 @@ ${bootEntranceCss()}
                         <span class="wb-approval-btn primary">允许</span>
                       </div>
                     </div>
+                  </div>
+                  <button type="button" class="wb-plan-card" data-plan-card="demo">
+                    <span><strong>执行计划</strong> · 更新茶坊与瓦舍索引</span>
+                    <span class="wb-plan-card-meta">3 个步骤 →</span>
+                  </button>
+                  <div class="wb-changed-files" data-changed-files>
+                    <div class="wb-diff-hunk" data-diff-hunk-header>@@ -12,2 +12,2 @@ notes/search-notes.ts</div>
+                    <div class="wb-diff-line wb-diff-del"><span>-12</span><span>return entries.filter((item) =&gt; item.text.includes(q))</span></div>
+                    <div class="wb-diff-line wb-diff-add"><span>+12</span><span>return entries.filter((item) =&gt; item.text.includes(q) || item.tags.includes('茶坊'))</span></div>
                   </div>
                   <p>继续向下滚动，这段正文会从底部的<strong>液态玻璃输入框</strong>背后模糊滑过。默认「润泽」档浅色 ${Math.round(GLASS_LIGHT.fill * 100)}% / ${GLASS_LIGHT.blurPx}px、深色 ${Math.round(GLASS.fill * 100)}% / ${GLASS.blurPx}px；切换到「晶透」档则进一步放开通透度（浅色 ${Math.round(GLASS_CRYSTAL_LIGHT.fill * 100)}% / ${GLASS_CRYSTAL_LIGHT.blurPx}px、深色 ${Math.round(GLASS_CRYSTAL.fill * 100)}% / ${GLASS_CRYSTAL.blurPx}px）。输入框下面那行状态读数另垫了一张纸，正文不会透出来干扰阅读。</p>
                   <p>点击顶部「<strong>对比原生</strong>」，整个工作台会立刻切回 DSH 原生白/灰配色、蓝强调色和聊天圆角气泡，两者的层次感与阅读舒适度一眼可见。</p>

@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { apcaContrast, parseColor, toOklch } from '../color.mjs'
-import { ACCENTS, JSON_TREE_HOVER, JSON_TREE_ROLES, SEMANTIC_HUES, SHIKI_ROLES, gate, generate, hueDistance } from '../palette.mjs'
+import { ACCENTS, DIFF_MARKERS, DIFF_SURFACES, JSON_TREE_HOVER, JSON_TREE_ROLES, SEMANTIC_HUES, SHIKI_ROLES, gate, generate, hueDistance } from '../palette.mjs'
 import { check, data, pkg, tokens, report, baseline, baselineMode, clientSource } from './context.mjs'
 
 // --------------------------------------------------------------------------
@@ -88,11 +88,17 @@ if (tokens[JSON_TREE_HOVER.token] === undefined || report.provenance?.[JSON_TREE
 for (const name of Object.keys(JSON_TREE_ROLES)) {
   if (tokens[name] === undefined || report.provenance?.[name] !== 'json-tree:contrast') workbenchTokenIssues.push(name)
 }
+for (const name of Object.keys(DIFF_SURFACES)) {
+  if (tokens[name] === undefined || report.provenance?.[name] !== 'diff:surface') workbenchTokenIssues.push(name)
+}
+for (const name of Object.keys(DIFF_MARKERS)) {
+  if (tokens[name] === undefined || report.provenance?.[name] !== 'diff:contrast') workbenchTokenIssues.push(name)
+}
 check(
   'workbench tokens are themed',
   workbenchTokenIssues.length === 0,
   workbenchTokenIssues.length === 0
-    ? `document selection + ${Object.keys(JSON_TREE_ROLES).length + 1} JSON tree tokens active`
+    ? `document selection + ${Object.keys(JSON_TREE_ROLES).length + 1} JSON tree + ${Object.keys(DIFF_SURFACES).length + Object.keys(DIFF_MARKERS).length} diff tokens active`
     : `inactive: ${workbenchTokenIssues.join(', ')}`,
 )
 

@@ -51,6 +51,16 @@ const contracts = [
     'dsh-client-ui-dockkit': ['data-dockkit-float', 'data-dockkit-content'],
   }],
   ['shortcuts', { 'dsh-client-shortcuts': ['register', 'defaults', 'resolve'] }],
+  ['diff deliverables', { 'dsh-client-ui-deliverables': ['data-changed-files', 'data-diff-code', 'data-diff-hunk-header', '--dsw-alias-file-diff-added-bg', '--dsw-alias-file-diff-deleted-bg'] }],
+  ['plan & subagent', {
+    'dsh-client-ui-plan': ['data-plan-card', 'data-plan-preview'],
+    'dsh-client-ui-subagent': ['data-subagent-panel', 'data-subagent-current'],
+    'dsh-client-ui-agent-team': ['data-team-task-details'],
+  }],
+  ['right sidebar & terminal', {
+    'dsh-client-ui-sidebar-right': ['data-sidebar-right-panel', '--dsw-specific-sidebar-right-flash'],
+    'dsh-client-ui-sidebar-terminal': ['data-sidebar-right-guide-entry'],
+  }],
   ['theme and overlay', { 'dsh-client-ui-theme': ['data-ds-dark-theme', 'data-menu-material'] }],
 ]
 

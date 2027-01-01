@@ -546,7 +546,11 @@ DSH 的 Markdown 样式给勾选框 `accent-color: var(--dsw-alias-label-seconda
 ## DSH 0.4 工作台、工具行与多语言
 
 - **工具行与思考块（`tools/toolrow.mjs`）**：绑定 `[data-tool]`、`[data-program-call]`、`[data-variant="others"]`、`[data-team-command]`、`[data-variant="think"]` 与 `[data-state]`，在页边画 2px 竖线（完成淡墨、运行中半浓强调色、已停止淡墨、失败实心强调色）；思考块改虚线竖线与衬线斜体草稿样式。
-- **右侧工作台页签（`tools/workbench.mjs`）**：在 `[data-dockkit-host] [data-dockkit-pane-active]` 当前活跃页签下缘画 18px 书签短线（强制颜色模式下改为下划线），不修改页签几何。
+- **右侧工作台与交付面板（`tools/workbench.mjs`）**：
+  - 在 `[data-dockkit-host] [data-dockkit-pane-active]` 当前活跃页签下缘画 18px 书签短线（强制颜色模式下改为下划线）；
+  - 对 `[data-diff-hunk-header]`、`[data-changed-files]`、`[data-plan-card]`、`[data-subagent-panel]`、`[data-team-task-details]` 做克制的纸墨底色、边线与页边细线对齐（均附 `forced-colors: active` 退路，不改尺寸、边距与阴影）。
+- **文件 Diff 调色（`tools/palette.mjs`）**：将 `--dsw-alias-file-diff-added-{bg,gutter,marker}` 与 `--dsw-alias-file-diff-deleted-{bg,gutter,marker}` 6 个 token 纳入暖纸/暖墨重解（修复深色原生行号槽 `#132016` 低于纸面 `#23201c` 形成的冷暗凹陷，以及浅色薄荷绿底与宣纸冲突），并补齐 4 组对比度门禁（增删行正文 ≥ 7.0:1，增删行号 ≥ 4.5:1）。
+- **集成终端审计（`dsh-client-ui-sidebar-terminal`）**：经检查 `client.terminal.js` 的 `TerminalTheme.update(background, foreground)`，终端画布会自动继承 `--dsw-alias-bg-base` 与 `--dsw-alias-label-primary`；但宿主未向 CSS 暴露 16 色 xterm ANSI 槽位，本主题不侵入式 monkey-patch xterm。
 - **插件专属配置页、双语与快捷键（`src/client.js`）**：注册 `plugins.bundle.config` 槽位（与通用设置页共享同一 store）；接入 `ctx.locale` 实时切换中英文文案；提供 3 套场景预设（文房标准 / 纯粹阅读 / 晶透光影）与可选的浅深独立配色记忆；全部可选层（点缀色 / 纸纹 / 版框 / 液态玻璃）通过 `body` 上的 `data-cinnabar-*` 属性切换，单张 `<style>` 挂载后永不重写，且切换均接入 View Transition；可选注入 `ctx.shortcuts` 注册 4 条无默认热键冲突的命令；并为全部 `999px` 胶囊与圆点补齐 `cornerShape: "round"` 以适配超椭圆圆角。
 
 ## 系统适配

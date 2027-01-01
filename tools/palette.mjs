@@ -156,6 +156,25 @@ export const JSON_TREE_ROLES = {
   '--dsw-alias-json-tree-string': { hue: 150, chroma: 0.9, altHue: 115, floor: 4.5, why: 'JSON 树字符串' },
 }
 
+/**
+ * File diff surface and gutter tokens (`dsh-client-ui-deliverables`).
+ * Baseline dark gutters (`#132016` / `#28130e`) dip below our warm ink surface
+ * (`#23201c`, L 0.245), creating cold sunken holes; light tints (`#e6f4e7`)
+ * read as clinical mint against warm paper. Re-anchor both schemes on warm
+ * ink/paper planes with gentle mineral green/vermilion chroma.
+ */
+export const DIFF_SURFACES = {
+  '--dsw-alias-file-diff-added-bg': { light: [0.945, 0.030, 152], dark: [0.295, 0.038, 152] },
+  '--dsw-alias-file-diff-added-gutter': { light: [0.960, 0.022, 152], dark: [0.270, 0.032, 152] },
+  '--dsw-alias-file-diff-deleted-bg': { light: [0.935, 0.030, 26], dark: [0.295, 0.044, 26] },
+  '--dsw-alias-file-diff-deleted-gutter': { light: [0.955, 0.022, 26], dark: [0.270, 0.036, 26] },
+}
+
+export const DIFF_MARKERS = {
+  '--dsw-alias-file-diff-added-marker': { hue: 152, chroma: 0.9, floor: 4.5, bgToken: '--dsw-alias-file-diff-added-gutter', why: 'Diff 新增行号' },
+  '--dsw-alias-file-diff-deleted-marker': { hue: 26, chroma: 0.95, floor: 4.5, bgToken: '--dsw-alias-file-diff-deleted-gutter', why: 'Diff 删除行号' },
+}
+
 /** Circular angular distance in degrees [0, 180]. */
 export function hueDistance(a, b) {
   const diff = Math.abs((((a - b) % 360) + 360) % 360)
@@ -283,6 +302,12 @@ const PAIRS = [
     why: spec.why,
     ...(spec.indicator ? { indicator: true } : {}),
   })),
+  // 0.4 file diff deliverables: body code text over added/deleted lines and
+  // markers over their respective gutters.
+  { fg: '--dsw-alias-label-primary', bg: '--dsw-alias-file-diff-added-bg', floor: 7.0, why: 'Diff 新增行正文' },
+  { fg: '--dsw-alias-label-primary', bg: '--dsw-alias-file-diff-deleted-bg', floor: 7.0, why: 'Diff 删除行正文' },
+  { fg: '--dsw-alias-file-diff-added-marker', bg: '--dsw-alias-file-diff-added-gutter', floor: 4.5, why: 'Diff 新增行号' },
+  { fg: '--dsw-alias-file-diff-deleted-marker', bg: '--dsw-alias-file-diff-deleted-gutter', floor: 4.5, why: 'Diff 删除行号' },
 ]
 
 /** Code-highlight pairs: same gate, measured against the code block. */
@@ -968,6 +993,28 @@ export function generate(accent = ACCENTS.cinnabar) {
         tokens[name] = { light: lFixed, dark: dFixed }
         provenance[name] = 'json-tree:contrast'
       }
+    }
+  }
+
+  // 8d. File diff surfaces and markers (`dsh-client-ui-deliverables`).
+  for (const [name, spec] of Object.entries(DIFF_SURFACES)) {
+    if (!baseline.semantic.includes(name)) continue
+    tokens[name] = {
+      light: toHex([...oklchToSrgb(...spec.light), 1]),
+      dark: toHex([...oklchToSrgb(...spec.dark), 1]),
+    }
+    provenance[name] = 'diff:surface'
+  }
+  for (const [name, spec] of Object.entries(DIFF_MARKERS)) {
+    if (tokens[spec.bgToken] === undefined) continue
+    const lRaw = resolveToken(name, modes.light)
+    const dRaw = resolveToken(name, modes.dark)
+    if (lRaw === null || dRaw === null || !isColor(lRaw) || !isColor(dRaw)) continue
+    const lFixed = recolourPair(lRaw, { hue: spec.hue, chroma: spec.chroma, floor: spec.floor, bgToken: spec.bgToken }, tokens, 'light')
+    const dFixed = recolourPair(dRaw, { hue: spec.hue, chroma: spec.chroma, floor: spec.floor, bgToken: spec.bgToken }, tokens, 'dark')
+    if (lFixed !== null && dFixed !== null) {
+      tokens[name] = { light: lFixed, dark: dFixed }
+      provenance[name] = 'diff:contrast'
     }
   }
 
