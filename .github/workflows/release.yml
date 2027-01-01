@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 仅执行校验与打包预演，不发布 npm 也不创建 GitHub Release
+        description: 校验打包并实测 npm OIDC 换票，不发布 npm 也不创建 GitHub Release
         type: boolean
         default: true
 
@@ -32,7 +32,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          registry-url: https://registry.npmjs.org
 
       - name: 校验版本与宿主标记
         run: |
@@ -68,7 +67,7 @@ jobs:
           npm init -y >/dev/null
           packages=$(node "$GITHUB_WORKSPACE/tools/host-drift.mjs" --packages | sed "s/.*/@deepseek-ai\/&@${HOST_VERSION}/")
           # shellcheck disable=SC2086
-          npm i --no-audit --no-fund $packages
+          npm i --ignore-scripts --no-audit --no-fund $packages
           cd "$GITHUB_WORKSPACE"
           DSH_UI_THEME_DIR="$RUNNER_TEMP/base/node_modules/@deepseek-ai/dsh-client-ui-theme" \
             node tools/check.mjs --baseline-mode=npm-ci
@@ -79,9 +78,36 @@ jobs:
           npm pack --dry-run --ignore-scripts --json | node tools/release-check.mjs > "$RUNNER_TEMP/release-notes.md"
           cat "$RUNNER_TEMP/release-notes.md"
 
+      # npm CLI 换票失败可能回退到普通认证，最终只报 PUT 404。
+      # 预演时直接检查同一包的交换接口，不保存或打印任何凭据。
+      - name: 验证 npm Trusted Publisher
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs'
+          const { name } = JSON.parse(readFileSync('package.json', 'utf8'))
+          const issuer = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL)
+          issuer.searchParams.set('audience', 'npm:registry.npmjs.org')
+          async function request(url, method, token, field, label) {
+            if (!token) throw new Error(label + ' 缺少授权')
+            const response = await fetch(url, {
+              method, redirect: 'error', signal: AbortSignal.timeout(30000),
+              headers: { authorization: 'Bearer ' + token, accept: 'application/json' },
+            })
+            if (!response.ok) throw new Error(label + ' HTTP ' + response.status)
+            const value = (await response.json())[field]
+            if (!value) throw new Error(label + ' 未返回凭据')
+            return value
+          }
+          const jwt = await request(issuer, 'GET', process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN, 'value', 'GitHub OIDC')
+          await request('https://registry.npmjs.org/-/npm/v1/oidc/token/exchange/package/' + encodeURIComponent(name),
+            'POST', jwt, 'token', 'npm 换票失败，请核对包设置中的仓库、release.yml 和环境')
+          console.log(name + ' OIDC 换票成功，未执行发布')
+          NODE
+
       - name: 通过 OIDC 发布到 npm
         if: ${{ github.event_name == 'push' || inputs.dry_run == false }}
-        run: npm publish --provenance --access public
+        run: npm publish --registry=https://registry.npmjs.org --provenance --access public
 
       - name: 创建 GitHub Release
         if: ${{ github.event_name == 'push' }}

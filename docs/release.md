@@ -76,7 +76,7 @@ git push origin main
 git push origin "v$V"
 ```
 
-也可以在 GitHub Actions 页面手动触发 `release` 工作流（`dry_run` 默认为 `true`，可先预演打包与门禁）。
+也可以在 GitHub Actions 页面手动触发 `release` 工作流（`dry_run` 默认为 `true`，会检查打包并实测 GitHub OIDC 与 npm 换票，不上传包。换票成功后仍需确认授权包含直接发布）。
 
 若临时需要从本地 CLI 发布（需账号已开启 2FA）：
 
@@ -178,7 +178,7 @@ node tools/live-check.mjs
 - [ ] 描述一句话、句号结尾、能被源码核对（数字与 API 名会被逐条核）
 - [ ] 提交后 CI 只看 `dsh.bundle`、仓库年龄、分类与格式；评审会读源码，别让描述跑在实现前面
 
-### npm 发布凭据：已迁移至 OIDC Trusted Publishing
+### npm 发布凭据与 OIDC Trusted Publishing 验证
 
 实测于 2026-11-26（`dsh-theme-cinnabar@0.16.0` 首发）并结合 2027-01 节点调整：
 
@@ -189,7 +189,8 @@ node tools/live-check.mjs
   1. 打开包 `dsh-theme-cinnabar` 的 **Settings → Trusted Publisher**；
   2. Provider 选择 **GitHub Actions**；
   3. 填写 Organization/Owner：`xerxescom`，Repository：`dsh-theme-cinnabar`，Workflow filename：`release.yml`；
-  4. 保存后即可推 `v*` tag 自动完成校验、发布与 GitHub Release 创建（无需保存任何 `NPM_TOKEN` secret）。
+  4. 环境留空，允许直接发布（Publish）。保存后先运行 `gh workflow run release.yml --ref main -f dry_run=true`，确认「验证 npm Trusted Publisher」成功。
+  5. 正式发布时推送对应版本标签。若 npm 返回 PUT 404，先用预演区分换票失败与发布被拒。来源证明签名成功不能证明包授权有效。不要重跑已在 npm 登记的版本。
 - 历史踩坑备忘：
   - **bypass-2FA 的 token 不能做治理类操作**——`npm unpublish` 仍须现场过交互式 2FA。
   - 新包首发会先挂一个 `0.0.0-stage` 空壳（340 B、无 `dsh.bundle`），真实版本晚 1–2 分钟才登记；
