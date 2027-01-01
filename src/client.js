@@ -496,42 +496,44 @@ window.__ModuleLoader__.load({
 				const accent = state.accent;
 				const layers = state.layers;
 				const label = accentName(accent);
-				return h("div", { style: ROW_STYLE },
-					h("div", { style: HEAD_STYLE },
-						h("div", null,
-							h("div", { style: TITLE_STYLE }, h("span", { "aria-hidden": true, style: SEAL_STYLE }), t("title", { accent: label })),
-							h("div", { style: HINT_STYLE }, on
-								? scheme === "system" ? t("hint.system", { accent: label }) : t("hint.scheme", { label: schemeLabel(accent, scheme) })
-								: t("hint.off")),
-						),
-						// The switch. Off retracts the token layer and the stylesheet, so the
-						// built-in appearance comes back untouched.
-						h("button", {
-							type: "button",
-							role: "switch",
-							"aria-checked": on,
-							"aria-label": t("switch.aria"),
-							onClick: () => props.setEnabled(!on),
-							style: switchStyle(on),
-						}, h("span", { style: knobStyle(on) })),
-					),
-					// Scheme chips. They write the built-in preference, which is the one the
-					// settings document keeps — that is why the choice survives a restart.
-					on && h("div", { style: SCHEME_STYLE },
-						["light", "dark"].map((id) => h(
-							"button",
-							{
-								key: id,
+				return h("div", { style: props.framed ? FRAMED_ROW_STYLE : ROW_STYLE },
+					h("div", { style: SECTION_FIRST_STYLE },
+						h("div", { style: HEAD_STYLE },
+							h("div", null,
+								h("div", { style: TITLE_STYLE }, h("span", { "aria-hidden": true, style: SEAL_STYLE }), t("title", { accent: label })),
+								h("div", { style: HINT_STYLE }, on
+									? scheme === "system" ? t("hint.system", { accent: label }) : t("hint.scheme", { label: schemeLabel(accent, scheme) })
+									: t("hint.off")),
+							),
+							// The switch. Off retracts the token layer and the stylesheet, so the
+							// built-in appearance comes back untouched.
+							h("button", {
 								type: "button",
-								"aria-pressed": scheme === id,
-								onClick: () => props.setScheme(id),
-								style: chipStyle(scheme === id),
-							},
-							schemeLabel(accent, id),
-						)),
+								role: "switch",
+								"aria-checked": on,
+								"aria-label": t("switch.aria"),
+								onClick: () => props.setEnabled(!on),
+								style: switchStyle(on),
+							}, h("span", { style: knobStyle(on) })),
+						),
+						// Scheme chips. They write the built-in preference, which is the one the
+						// settings document keeps — that is why the choice survives a restart.
+						on && h("div", { style: SCHEME_STYLE },
+							["light", "dark"].map((id) => h(
+								"button",
+								{
+									key: id,
+									type: "button",
+									"aria-pressed": scheme === id,
+									onClick: () => props.setScheme(id),
+									style: schemeChipStyle(scheme === id),
+								},
+								schemeLabel(accent, id),
+							)),
+						),
 					),
 					// Accent presets (墨韵系列): same warm paper / ink base, different accent.
-					on && h("div", { style: SUB_ROW_STYLE },
+					on && h("div", { style: SECTION_ROW_STYLE },
 						h("div", { style: SUBTITLE_STYLE }, t("accent.label")),
 						h("div", { role: "radiogroup", "aria-label": t("accent.groupAria"), style: ACCENT_GROUP_STYLE },
 							ACCENT_ORDER.map((id) => {
@@ -554,22 +556,7 @@ window.__ModuleLoader__.load({
 						),
 					),
 					// Optional decorative layers: keep what you love, turn off what gets in your way.
-					on && h("div", { style: DIVIDER_STYLE }),
-					on && h("div", { style: SUB_ROW_STYLE },
-						h("div", null,
-							h("div", { style: SUBTITLE_STYLE }, t("motion.title")),
-							h("div", { style: HINT_STYLE }, motion ? t("motion.on") : t("motion.off")),
-						),
-						h("button", {
-							type: "button",
-							role: "switch",
-							"aria-checked": motion,
-							"aria-label": t("motion.aria"),
-							onClick: () => props.setMotion(!motion),
-							style: switchStyle(motion),
-						}, h("span", { style: knobStyle(motion) })),
-					),
-					on && h("div", { style: LAYER_ROW_STYLE },
+					on && h("div", { style: SECTION_ROW_STYLE },
 						h("div", { style: SUBTITLE_STYLE }, t("layers.label")),
 						h("div", { style: ACCENT_GROUP_STYLE },
 							[
@@ -586,6 +573,20 @@ window.__ModuleLoader__.load({
 								style: chipStyle(layers[key]),
 							}, text)),
 						),
+					),
+					on && h("div", { style: SECTION_LAST_STYLE },
+						h("div", null,
+							h("div", { style: SUBTITLE_STYLE }, t("motion.title")),
+							h("div", { style: HINT_STYLE }, motion ? t("motion.on") : t("motion.off")),
+						),
+						h("button", {
+							type: "button",
+							role: "switch",
+							"aria-checked": motion,
+							"aria-label": t("motion.aria"),
+							onClick: () => props.setMotion(!motion),
+							style: switchStyle(motion),
+						}, h("span", { style: knobStyle(motion) })),
 					),
 				);
 			}
@@ -668,7 +669,7 @@ window.__ModuleLoader__.load({
 
 			function CinnabarBundleConfig(props) {
 				if (props && props.view === "summary") return t("summary");
-				return h(CinnabarRow, { useStore, setEnabled, setScheme, setAccent, setLayer, setMotion });
+				return h(CinnabarRow, { framed: true, useStore, setEnabled, setScheme, setAccent, setLayer, setMotion });
 			}
 
 			ctx.slots.inject("plugins.bundle.config", () => ctx.slots.register({
@@ -677,25 +678,52 @@ window.__ModuleLoader__.load({
 			}, CinnabarBundleConfig));
 		}
 
-		const ROW_STYLE = { display: "flex", flexDirection: "column", gap: "8px" };
+		const ROW_STYLE = { display: "flex", flexDirection: "column" };
+		const FRAMED_ROW_STYLE = {
+			display: "flex",
+			flexDirection: "column",
+			padding: "0 16px",
+			border: "0.5px solid var(--dsw-alias-settings-card-stroke, var(--dsw-alias-border-l2))",
+			borderRadius: "var(--dsw-radius-xl, 20px)",
+			background: "var(--dsw-alias-settings-card-fill, var(--dsw-alias-bg-layer-2))",
+		};
+		const SECTION_FIRST_STYLE = { display: "flex", flexDirection: "column", padding: "16px 0" };
+		const SECTION_ROW_STYLE = {
+			display: "flex",
+			alignItems: "center",
+			justifyContent: "space-between",
+			gap: "16px",
+			flexWrap: "wrap",
+			padding: "14px 0",
+			borderTop: "0.5px solid var(--dsw-alias-border-l2)",
+		};
+		const SECTION_LAST_STYLE = {
+			display: "flex",
+			alignItems: "center",
+			justifyContent: "space-between",
+			gap: "16px",
+			padding: "14px 0 16px",
+			borderTop: "0.5px solid var(--dsw-alias-border-l2)",
+		};
 		const HEAD_STYLE = {
 			display: "flex",
 			alignItems: "center",
 			justifyContent: "space-between",
-			gap: "12px",
+			gap: "16px",
 		};
-		const TITLE_STYLE = { display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", fontWeight: "500" };
-		const SEAL_STYLE = { flex: "none", width: "12px", height: "12px", borderRadius: "2px", background: "var(--dsw-alias-state-business-primary)", boxShadow: "inset 0 0 0 1px rgba(255, 255, 255, 0.55)" };
-		const HINT_STYLE = { fontSize: "12px", opacity: 0.6, marginTop: "2px" };
-		const SCHEME_STYLE = { display: "flex", gap: "6px", flexWrap: "wrap" };
-		const ACCENT_GROUP_STYLE = { display: "flex", gap: "6px", flexWrap: "wrap", justifyContent: "flex-end" };
-		const LAYER_ROW_STYLE = {
+		const TITLE_STYLE = {
 			display: "flex",
 			alignItems: "center",
-			justifyContent: "space-between",
-			gap: "12px",
-			flexWrap: "wrap",
+			gap: "8px",
+			fontSize: "14px",
+			lineHeight: "22px",
+			fontWeight: "500",
+			color: "var(--dsw-alias-label-primary)",
 		};
+		const SEAL_STYLE = { flex: "none", width: "12px", height: "12px", borderRadius: "2px", background: "var(--dsw-alias-state-business-primary)", boxShadow: "inset 0 0 0 1px rgba(255, 255, 255, 0.45)" };
+		const HINT_STYLE = { fontSize: "12px", lineHeight: "18px", color: "var(--dsw-alias-label-tertiary)", marginTop: "4px" };
+		const SCHEME_STYLE = { display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "12px" };
+		const ACCENT_GROUP_STYLE = { display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end" };
 		const dotStyle = (color) => ({
 			display: "inline-block",
 			width: "9px",
@@ -709,39 +737,39 @@ window.__ModuleLoader__.load({
 		const accentChipStyle = (active) => ({
 			display: "inline-flex",
 			alignItems: "center",
-			gap: "5px",
+			gap: "6px",
 			font: "inherit",
-			fontSize: "12px",
-			padding: "3px 9px",
+			fontSize: "13px",
+			lineHeight: "20px",
+			fontWeight: active ? "500" : "400",
+			padding: "6px 12px",
 			borderRadius: "999px",
 			cornerShape: "round",
 			cursor: "pointer",
-			border: "1px solid " + (active ? "var(--dsw-alias-brand-primary)" : "var(--dsw-alias-border-l2)"),
-			background: active ? "var(--dsw-alias-bg-layer-3)" : "transparent",
-			color: "var(--dsw-alias-label-primary)",
+			border: "1px solid " + (active ? "var(--dsw-alias-state-business-primary)" : "transparent"),
+			background: active ? "var(--dsw-alias-appearance-selected-fill)" : "var(--dsw-alias-bg-module-platform)",
+			color: active ? "var(--dsw-alias-label-primary)" : "var(--dsw-alias-label-secondary)",
 		});
-		const SUB_ROW_STYLE = {
-			display: "flex",
-			alignItems: "center",
-			justifyContent: "space-between",
-			gap: "12px",
-			flexWrap: "wrap",
+		const SUBTITLE_STYLE = {
+			fontSize: "14px",
+			lineHeight: "22px",
+			fontWeight: "400",
+			color: "var(--dsw-alias-label-primary)",
 		};
-		const SUBTITLE_STYLE = { fontSize: "13px", fontWeight: "500" };
-		const DIVIDER_STYLE = { height: "1px", background: "var(--dsw-alias-border-l1)" };
 
 		/** The switch track. Colours come from tokens so it follows either palette. */
 		const switchStyle = (on) => ({
 			position: "relative",
 			flex: "none",
-			width: "36px",
-			height: "20px",
+			width: "40px",
+			height: "22px",
 			padding: 0,
 			border: "none",
 			borderRadius: "999px",
 			cornerShape: "round",
 			cursor: "pointer",
-			background: on ? "var(--dsw-alias-brand-primary)" : "var(--dsw-alias-bg-layer-3)",
+			background: on ? "var(--dsw-alias-state-business-primary)" : "var(--dsw-alias-bg-module-platform)",
+			boxShadow: on ? "none" : "inset 0 0 0 1px var(--dsw-alias-border-l2)",
 			transition: "background .15s",
 		});
 
@@ -749,26 +777,35 @@ window.__ModuleLoader__.load({
 		const knobStyle = (on) => ({
 			position: "absolute",
 			top: "2px",
-			left: on ? "18px" : "2px",
-			width: "16px",
-			height: "16px",
+			left: on ? "20px" : "2px",
+			width: "18px",
+			height: "18px",
 			borderRadius: "999px",
 			cornerShape: "round",
-			background: on ? "var(--dsw-alias-label-primary-foreground)" : "var(--dsw-alias-label-tertiary)",
+			background: on ? "var(--dsw-alias-label-on-color, #ffffff)" : "var(--dsw-alias-label-tertiary)",
 			transition: "left .15s",
 		});
 
-		/** A scheme chip: light / dark. */
+		/** A layer switch pill. */
 		const chipStyle = (active) => ({
 			font: "inherit",
-			fontSize: "12px",
-			padding: "3px 10px",
+			fontSize: "13px",
+			lineHeight: "20px",
+			fontWeight: active ? "500" : "400",
+			padding: "6px 12px",
 			borderRadius: "999px",
 			cornerShape: "round",
 			cursor: "pointer",
-			border: "1px solid " + (active ? "var(--dsw-alias-brand-primary)" : "var(--dsw-alias-border-l2)"),
-			background: active ? "var(--dsw-alias-bg-layer-3)" : "transparent",
-			color: "var(--dsw-alias-label-primary)",
+			border: "1px solid " + (active ? "var(--dsw-alias-state-business-primary)" : "transparent"),
+			background: active ? "var(--dsw-alias-appearance-selected-fill)" : "var(--dsw-alias-bg-module-platform)",
+			color: active ? "var(--dsw-alias-label-primary)" : "var(--dsw-alias-label-secondary)",
+		});
+
+		/** A scheme chip: light / dark. */
+		const schemeChipStyle = (active) => Object.assign({}, chipStyle(active), {
+			fontSize: "12px",
+			lineHeight: "18px",
+			padding: "5px 12px",
 		});
 
 		/** The one <style> this plugin owns; disabled (not removed) while the theme is off. */
