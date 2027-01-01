@@ -16,7 +16,7 @@ import { bootEntranceCss } from './motion.mjs'
 import { derivePaper, paperCss, paperVariables } from './paper.mjs'
 import { deriveProse, proseCss, proseVariables } from './prose.mjs'
 import { identityCss } from './identity.mjs'
-import { roundCss } from './round.mjs'
+import { roundCss, roundFallbackCss } from './round.mjs'
 import { toolrowCss } from './toolrow.mjs'
 import { workbenchCss } from './workbench.mjs'
 import { stampCss } from './stamp.mjs'
@@ -140,6 +140,7 @@ const workbenchCinnabarCss = scopeToWorkbench(
     proseCss(),
     identityCss(),
     roundCss(),
+    roundFallbackCss(),
     toolrowCss(),
     workbenchCss(),
     stampCss(),

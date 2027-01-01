@@ -56,6 +56,7 @@ const wiring = [
   ['registers locale dictionary', /locale\.register\(LOCALE_NS, MESSAGES\)/.test(clientSource) && /locale\/change/.test(clientSource)],
   ['registers plugin bundle config page', /plugins\.bundle\.config/.test(clientSource) && /key:\s*SOURCE/.test(clientSource)],
   ['switches layers via body attributes without rewriting stylesheet', /function syncBodyAttrs\(/.test(clientSource) && /function clearBodyAttrs\(/.test(clientSource) && /data-cinnabar-glass/.test(clientSource) && !/styleElement\.textContent\s*=/.test(clientSource)],
+  ['marks round-frame closing rows without subtree observer', /ROUND_END_ATTRIBUTE/.test(clientSource) && /function applyRoundFrames\(/.test(clientSource) && /childList:\s*true/.test(clientSource) && !/subtree:\s*true/.test(clientSource)],
   ['ships scene presets and per-scheme preference', /const PRESETS = \{/.test(clientSource) && /PER_SCHEME_KEY/.test(clientSource) && /SCHEME_PREFS_KEY/.test(clientSource)],
   ['registers optional shortcuts commands', /ctx\.inject\(\["shortcuts"\]/.test(clientSource) && /cinnabar\.cycleAccent/.test(clientSource) && /cinnabar\.cycleGlass/.test(clientSource)],
   ['caps round pills against superellipse', (() => {

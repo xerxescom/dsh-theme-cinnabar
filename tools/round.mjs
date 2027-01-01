@@ -9,9 +9,13 @@ export const ROUND = {
 }
 
 export function roundCss() {
-  // 过程组本身承接书脊，避免组内的工具行重复绘制。空槽位不参与收口。
+  // 过程组本身承接书脊，避免组内的工具行重复绘制。空槽位与收口底边由
+  // src/client.js 的 applyRoundFrames() 用非子树 MutationObserver 标在
+  // data-cinnabar-round-empty / data-cinnabar-round-end 上，彻底避开 Blink
+  // 在流式输出期间对兄弟 `:has(+ ...)` 与 `:nth-last-child(1 of ...)` 的
+  // 全局失效重算（60 帧实测 +582ms → ~14ms）。
   const scope = 'body:not([data-cinnabar-round="off"])'
-  const visible = '[data-chat-turn]:not([hidden], [data-turn-process-hidden], :empty, :has(> [data-slot="conversation.chat.node"]:empty))'
+  const visible = '[data-chat-turn]:not([hidden], [data-turn-process-hidden], :empty, [data-cinnabar-round-empty])'
   const row = `${scope} [data-chat-turn]:where(${visible}):not(:where([data-chat-turn] [data-chat-turn]))`
   const question = ':has([data-message-bubble])'
   return /* css */ `
@@ -82,6 +86,24 @@ ${row}${question} [data-message-bubble] {
 }
 
 /* 分别指定下角，使只含提问的一轮同时保有上、下圆角。 */
+${row}[data-cinnabar-round-end] {
+  border-bottom: ${ROUND.framePx}px solid var(--cinnabar-round-frame);
+  border-bottom-left-radius: ${ROUND.radiusPx}px;
+  border-bottom-right-radius: ${ROUND.radiusPx}px;
+  padding-bottom: 14px;
+}
+`
+}
+
+/**
+ * 仅供不运行 `lib/client.js` 的离线静态 HTML 渲染器使用（preview / regression /
+ * screenshots / render-harness）。严禁拼入 `lib/client.js`！
+ */
+export function roundFallbackCss() {
+  const scope = 'body:not([data-cinnabar-round="off"])'
+  const visible = '[data-chat-turn]:not([hidden], [data-turn-process-hidden], :empty, :has(> [data-slot="conversation.chat.node"]:empty))'
+  const row = `${scope} [data-chat-turn]:where(${visible}):not(:where([data-chat-turn] [data-chat-turn]))`
+  return /* css */ `
 ${row}:has(+ [data-chat-turn]:not([hidden]) [data-message-bubble]),
 ${row}:nth-last-child(1 of ${visible}) {
   border-bottom: ${ROUND.framePx}px solid var(--cinnabar-round-frame);

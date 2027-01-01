@@ -22,7 +22,7 @@
 | 维度 | 现状 |
 |---|---|
 | 配色与门禁 | 183 个 token + 8 个非颜色声明，4 套点缀色（朱砂 / 靛青 / 竹青 / 松烟），74/74 组配对 PASS（含色相排斥与菜单分组标题）+ APCA-W3 `0.0.98G-4g` 双轨审计 |
-| 离线校验 | 门禁 115/115、运行时冒烟 73/73、宿主契约 17/17、核心回归 4/4（含像素差分）、点缀色/玻璃回归 12/12 |
+| 离线校验 | 门禁 116/116、运行时冒烟 75/75、宿主契约 17/17、核心回归 4/4（含像素差分）、点缀色/玻璃回归 12/12、60 轮流式 RecalcStyle +15.4ms（标准）/ +15.52ms（晶透） |
 | 真机验收 | DSH `0.4.0-rc.2` 深色（DPR 1.75）`live-check` 12/12 通过，`--reading` 正文 14px/24px 对比度 14.55:1；详见 [docs/limitations.md](limitations.md#已验证宿主版本) |
 | 上游巡检 | `.github/workflows/host-drift.yml` 每日读取 Windows x64 更新源与 npm `latest/next/alpha` 频道 |
 | 历史遗留观测项 | 含嵌套元素的专用阅读验收会话（`live-check --reading`）与 Windows 高对比/实机缩放复核仍保留为真机验收常备项 |
@@ -135,7 +135,9 @@
 - **完成记录（2027-01-01）**：
   - `tools/png.mjs` 新增零依赖 `decodePng` 与 `diffPng`（朱砂红差分热力图）；
   - `tools/regression.mjs` 新增 `--accents`（12/12 通过：4 点缀色 × 浅深 + 关闭/晶透 × 浅深）与 `--compare` 像素差分（`--core --compare` 4/4，diff 0.00%）；
-  - 新增 `npm run bench`（`tools/bench-perf.mjs`），60 轮深色实测发现重要优化点：滚屏帧耗时 `stock 16.67ms` vs `cinnabar 16.65ms` 基本持平、属性切换 `7.6–8.7ms`，但流式追加 60 帧的 `RecalcStyleDuration` 为 `stock +2.97ms` vs `cinnabar +581.96ms`（~9.7ms/帧，高度怀疑来自 `round.mjs` 的 `:has()`/`:nth-last-child(1 of ...)` 复杂选择器），后续可单列选择器性能优化专项。
+  - 新增 `npm run bench`（`tools/bench-perf.mjs`），60 轮深色实测定位并修复流式 `RecalcStyleDuration` 瓶颈：
+    - `tools/round.mjs` 将兄弟 `:has(+ ...)` / `:nth-last-child(1 of ...)` 拆分为仅限静态离线渲染器的 `roundFallbackCss()`，线上 `roundCss()` 改用 `[data-cinnabar-round-end]` / `:not([data-cinnabar-round-empty])` 属性选择器，由 `src/client.js` 的 `applyRoundFrames()` 通过非子树 `MutationObserver({ childList: true })` 维护（流式吐字期间 0 次触发）；
+    - 60 轮深色基准（`npm run bench -- --turns 60`）实测：`stock +2.31ms`、`cinnabar-standard +15.4ms`（由 `+581.96ms` 降至 `+15.4ms`，**37.8× 提速**，toggle `7.77ms`）、`cinnabar-crystal +15.52ms`（由 `+585.45ms` 降至 `+15.52ms`，**37.7× 提速**，toggle `7.04ms`）；`regression -- --core` 4/4 与 `--accents` 12/12 全过。
 - **价值**：让“流畅不掉帧”和“像素变化可量化”成为工程硬指标。
 - **涉及文件**：新增 `tools/bench-perf.mjs`、扩展 [tools/regression.mjs](../tools/regression.mjs)、[package.json](../package.json)、[docs/development.md](development.md)。
 - **详细设计**：

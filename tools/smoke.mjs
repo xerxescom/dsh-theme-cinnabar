@@ -87,7 +87,7 @@ const createNode = (tag) => {
   return node
 }
 
-const createDocument = (rows = []) => {
+const createDocument = (rows = [], flow = null) => {
   const head = []
   const bodyStyle = new Map()
   const body = {
@@ -123,8 +123,14 @@ const createDocument = (rows = []) => {
     styles: head,
     createElement: (tag) => createNode(tag),
     createElementNS: (_ns, tag) => createNode(tag),
-    querySelector: () => null,
-    querySelectorAll: (selector) => (selector === "[data-row-key^='session:']" ? rows : []),
+    querySelector: (selector) => (selector === '[data-slot="conversation.chat.flow"]' ? flow : null),
+    querySelectorAll: (selector) => {
+      if (selector === "[data-row-key^='session:']") return rows
+      if (flow && selector.includes('data-cinnabar-round-end')) {
+        return flow.children.filter((el) => el.hasAttribute('data-cinnabar-round-end') || el.hasAttribute('data-cinnabar-round-empty'))
+      }
+      return []
+    },
     addEventListener: () => {},
     removeEventListener: () => {},
   }
@@ -246,8 +252,8 @@ const createContext = (theme, { locale, sessionStatus, sessions, shortcuts } = {
   }
 }
 
-const mount = ({ storage = {}, theme = createTheme(), viewTransition, reducedMotion = false, rows = [], locale, sessionStatus, sessions, shortcuts } = {}) => {
-  const document = createDocument(rows)
+const mount = ({ storage = {}, theme = createTheme(), viewTransition, reducedMotion = false, rows = [], flow = null, locale, sessionStatus, sessions, shortcuts } = {}) => {
+  const document = createDocument(rows, flow)
   if (viewTransition) document.startViewTransition = viewTransition
   const setThemeBefore = Object.getOwnPropertyDescriptor(theme, 'setTheme')
   const map = new Map(Object.entries(storage))
@@ -849,6 +855,50 @@ verify(
   'shortcut commands toggle state and unregister cleanly on unmount',
   scEffectsOk && shortcutCommands.size === 0,
   `effectsOk=${scEffectsOk} remaining=${shortcutCommands.size}`,
+)
+
+// Round-frame closing & empty-slot markers (replaces sibling :has() in CSS)
+const makeTurn = (attrs = {}, hasBubble = false, emptySlot = false) => {
+  const el = createNode('div')
+  el.setAttribute('data-chat-turn', '1')
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v)
+  if (emptySlot) {
+    const slot = createNode('div')
+    slot.setAttribute('data-slot', 'conversation.chat.node')
+    el.appendChild(slot)
+  } else {
+    const body = createNode('div')
+    body.textContent = 'x'
+    el.appendChild(body)
+  }
+  el.querySelector = (sel) => (sel === '[data-message-bubble]' && hasBubble ? {} : null)
+  return el
+}
+const mockFlow = createNode('div')
+mockFlow.setAttribute('data-slot', 'conversation.chat.flow')
+const tQ1 = makeTurn({}, true)
+const tA1 = makeTurn({})
+const tHidden = makeTurn({ 'data-turn-process-hidden': '' })
+const tEmptySlot = makeTurn({}, false, true)
+const tQ2 = makeTurn({}, true)
+const tA2 = makeTurn({})
+for (const child of [tQ1, tA1, tHidden, tEmptySlot, tQ2, tA2]) mockFlow.appendChild(child)
+const roundMount = mount({ flow: mockFlow })
+verify(
+  'round frames mark closing rows and empty slot rows',
+  !tQ1.hasAttribute('data-cinnabar-round-end')
+    && tA1.hasAttribute('data-cinnabar-round-end')
+    && tEmptySlot.hasAttribute('data-cinnabar-round-empty')
+    && !tHidden.hasAttribute('data-cinnabar-round-end')
+    && !tQ2.hasAttribute('data-cinnabar-round-end')
+    && tA2.hasAttribute('data-cinnabar-round-end'),
+  `end=[${[tQ1, tA1, tHidden, tEmptySlot, tQ2, tA2].map((e) => (e.hasAttribute('data-cinnabar-round-end') ? 1 : 0)).join(',')}] empty=${tEmptySlot.hasAttribute('data-cinnabar-round-empty')}`,
+)
+for (const cleanup of roundMount.effects) if (typeof cleanup === 'function') cleanup()
+verify(
+  'unmount clears round-frame row attributes',
+  [tQ1, tA1, tHidden, tEmptySlot, tQ2, tA2].every((e) => !e.hasAttribute('data-cinnabar-round-end') && !e.hasAttribute('data-cinnabar-round-empty')),
+  'all round-frame attributes cleared',
 )
 
 // --------------------------------------------------------------------------

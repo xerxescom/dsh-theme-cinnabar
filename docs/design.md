@@ -410,6 +410,8 @@ span（标题文字）           > span:first-child
 
 提问行画上沿，下一条提问之前的行或最后一条可见回合行画下沿。上下圆角分别设置，等待首个回答时一条提问也能四角闭合。
 
+**为什么不用兄弟 `:has()` 画收口底边。** 实测（60 轮深色，1280px）发现 `:has(+ [data-chat-turn]:not([hidden]) [data-message-bubble])` 与含 `:has()` 的 `:nth-last-child(1 of ...)` 会在流式追加文本时触发 Blink 全局失效重算，60 帧 `RecalcStyleDuration` 从原生 `+2.97ms` 飙升到 **`+581.96ms`**。因此 `lib/client.js` 改由 `applyRoundFrames()` 在 `[data-slot="conversation.chat.flow"]` 上挂**非子树** `MutationObserver({ childList: true })`（流式期间触发 0 次），线性标记 `data-cinnabar-round-end` 与 `data-cinnabar-round-empty`；兄弟 `:has()` 仅保留在 `roundFallbackCss()` 中供离线静态 HTML 渲染器使用，`tools/checks/18-contracts.mjs` 守住其不回流进客户端包。
+
 **没有轮次编号。** 试过 CSS counter，但 DSH 的历史消息是分页挂载的
 （`data-chat-paging-anchor`、`[hidden]` 行），编号会从"一"重新开始或跳号。页边上写一个
 错的号，比不写更糟。

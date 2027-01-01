@@ -94,6 +94,15 @@ check(
     : 'no nested :has() — sibling combinator plus descendant selector only',
 )
 
+const siblingHasBottleneck = /(:has\(\s*[+~]|nth-last-child\([^)]*:has\()/.test(roundCss())
+check(
+  'round-frame CSS avoids sibling :has() streaming bottleneck',
+  !siblingHasBottleneck,
+  siblingHasBottleneck
+    ? 'sibling :has() or :nth-last-child(1 of ...:has()) triggers global Blink RecalcStyle during streaming'
+    : 'uses data-cinnabar-round-end / -empty attributes marked by non-subtree observer',
+)
+
 // The background layer clears a container's own fill so the page shows through.
 // That only works while the container defaults to the surface colour; if DSH
 // ever gives it a different fill, clearing it would reveal the wrong backdrop.

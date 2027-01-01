@@ -96,6 +96,23 @@ async function runCase(cdp, fileUrl, variant) {
     await delay(100)
   }
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 820, deviceScaleFactor: 1.5, mobile: false })
+  if (variant !== 'stock') {
+    await cdp.evaluate(`(() => {
+      const flow = document.querySelector('[data-slot="conversation.chat.flow"]');
+      if (!flow) return;
+      const sync = () => {
+        const vis = [...flow.children].filter((el) => el.hasAttribute('data-chat-turn') && !el.hasAttribute('hidden') && !el.hasAttribute('data-turn-process-hidden'));
+        for (let i = 0; i < vis.length; i++) {
+          const next = vis[i + 1];
+          const isEnd = !next || next.querySelector('[data-message-bubble]') !== null;
+          if (isEnd) vis[i].setAttribute('data-cinnabar-round-end', '');
+          else vis[i].removeAttribute('data-cinnabar-round-end');
+        }
+      };
+      sync();
+      new MutationObserver(sync).observe(flow, { childList: true });
+    })()`)
+  }
   await cdp.evaluate('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
 
   const m0 = metricsMap((await cdp.send('Performance.getMetrics')).metrics)
@@ -195,7 +212,7 @@ async function main() {
   const browser = findBrowser()
   if (!browser) throw new Error('找不到 Chromium 系浏览器，可用 CHROME 指定程序路径')
 
-  const { baseline, hostSheets, pageCss, palette, themeSheet } = renderStyles({ workspace: true })
+  const { baseline, hostSheets, pageCss, palette, themeSheet } = renderStyles({ workspace: true, roundFallback: false })
   const modes = opts.mode === 'both' ? ['light', 'dark'] : [opts.mode]
   const variants = ['stock', 'cinnabar-standard', 'cinnabar-crystal']
 

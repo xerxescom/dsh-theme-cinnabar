@@ -2687,7 +2687,7 @@ body[data-ds-dark-theme] #workbench:not([data-stock]) #workbench:not([data-stock
   --cinnabar-round-fill: color-mix(in srgb, var(--dsw-alias-label-primary) 2.2%, var(--dsw-alias-bg-base));
 }
 
-#workbench:not([data-stock]):not([data-no-round]) [data-chat-turn]:where([data-chat-turn]:not([hidden], [data-turn-process-hidden], :empty, :has(> [data-slot="conversation.chat.node"]:empty))):not(:where([data-chat-turn] [data-chat-turn])) {
+#workbench:not([data-stock]):not([data-no-round]) [data-chat-turn]:where([data-chat-turn]:not([hidden], [data-turn-process-hidden], :empty, [data-cinnabar-round-empty])):not(:where([data-chat-turn] [data-chat-turn])) {
   border-left: 5px solid var(--cinnabar-round-frame);
   border-right: 1px solid var(--cinnabar-round-frame);
   padding-inline: 22px;
@@ -2713,7 +2713,7 @@ body[data-ds-dark-theme] #workbench:not([data-stock]) #workbench:not([data-stock
   overflow-x: auto;
 }
 
-#workbench:not([data-stock]):not([data-no-round]) [data-chat-turn]:where([data-chat-turn]:not([hidden], [data-turn-process-hidden], :empty, :has(> [data-slot="conversation.chat.node"]:empty))):not(:where([data-chat-turn] [data-chat-turn])):has([data-message-bubble]) {
+#workbench:not([data-stock]):not([data-no-round]) [data-chat-turn]:where([data-chat-turn]:not([hidden], [data-turn-process-hidden], :empty, [data-cinnabar-round-empty])):not(:where([data-chat-turn] [data-chat-turn])):has([data-message-bubble]) {
   position: relative;
   border-top: 1px solid var(--cinnabar-round-frame);
   border-top-left-radius: 12px;
@@ -2725,7 +2725,7 @@ body[data-ds-dark-theme] #workbench:not([data-stock]) #workbench:not([data-stock
   margin-top: 34px !important;
 }
 
-#workbench:not([data-stock]):not([data-no-round]) [data-chat-turn]:where([data-chat-turn]:not([hidden], [data-turn-process-hidden], :empty, :has(> [data-slot="conversation.chat.node"]:empty))):not(:where([data-chat-turn] [data-chat-turn])):has([data-message-bubble])::before {
+#workbench:not([data-stock]):not([data-no-round]) [data-chat-turn]:where([data-chat-turn]:not([hidden], [data-turn-process-hidden], :empty, [data-cinnabar-round-empty])):not(:where([data-chat-turn] [data-chat-turn])):has([data-message-bubble])::before {
   content: "";
   position: absolute;
   top: 16px;
@@ -2737,7 +2737,7 @@ body[data-ds-dark-theme] #workbench:not([data-stock]) #workbench:not([data-stock
   pointer-events: none;
 }
 
-#workbench:not([data-stock]):not([data-no-round]) [data-chat-turn]:where([data-chat-turn]:not([hidden], [data-turn-process-hidden], :empty, :has(> [data-slot="conversation.chat.node"]:empty))):not(:where([data-chat-turn] [data-chat-turn])):has([data-message-bubble]) [data-message-bubble] {
+#workbench:not([data-stock]):not([data-no-round]) [data-chat-turn]:where([data-chat-turn]:not([hidden], [data-turn-process-hidden], :empty, [data-cinnabar-round-empty])):not(:where([data-chat-turn] [data-chat-turn])):has([data-message-bubble]) [data-message-bubble] {
   font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Noto Serif SC",
     "Source Han Serif SC", "Songti SC", STSong, SimSun, serif;
   font-size: 15px;
@@ -2745,6 +2745,15 @@ body[data-ds-dark-theme] #workbench:not([data-stock]) #workbench:not([data-stock
 }
 
 /* 分别指定下角，使只含提问的一轮同时保有上、下圆角。 */
+#workbench:not([data-stock]):not([data-no-round]) [data-chat-turn]:where([data-chat-turn]:not([hidden], [data-turn-process-hidden], :empty, [data-cinnabar-round-empty])):not(:where([data-chat-turn] [data-chat-turn]))[data-cinnabar-round-end] {
+  border-bottom: 1px solid var(--cinnabar-round-frame);
+  border-bottom-left-radius: 12px;
+  border-bottom-right-radius: 12px;
+  padding-bottom: 14px;
+}
+
+
+
 #workbench:not([data-stock]):not([data-no-round]) [data-chat-turn]:where([data-chat-turn]:not([hidden], [data-turn-process-hidden], :empty, :has(> [data-slot="conversation.chat.node"]:empty))):not(:where([data-chat-turn] [data-chat-turn])):has(+ [data-chat-turn]:not([hidden]) [data-message-bubble]),
 #workbench:not([data-stock]):not([data-no-round]) [data-chat-turn]:where([data-chat-turn]:not([hidden], [data-turn-process-hidden], :empty, :has(> [data-slot="conversation.chat.node"]:empty))):not(:where([data-chat-turn] [data-chat-turn])):nth-last-child(1 of [data-chat-turn]:not([hidden], [data-turn-process-hidden], :empty, :has(> [data-slot="conversation.chat.node"]:empty))) {
   border-bottom: 1px solid var(--cinnabar-round-frame);

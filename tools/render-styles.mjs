@@ -3,11 +3,12 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { listDirSmart, readTextSmart } from './asar.mjs'
 import { readBaseline, readClientBundle } from './baseline.mjs'
+import { roundFallbackCss } from './round.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..')
 
-export function renderStyles({ workspace = false } = {}) {
+export function renderStyles({ workspace = false, roundFallback = true } = {}) {
   const baseline = readBaseline()
   const root = dirname(baseline.pkg.dir)
   const HOST_PACKAGES = [
@@ -91,7 +92,7 @@ export function renderStyles({ workspace = false } = {}) {
     'WORKBENCH_CSS',
     'GLASS_CRYSTAL_CSS',
     'ACCENT_VARIABLES_CSS',
-  ].map(literal).join('\n')
+  ].map(literal).concat(roundFallback ? [roundFallbackCss()] : []).join('\n')
 
   /** The palette as the runtime publishes it: one rule per scheme. */
   const palette = (mode) =>
