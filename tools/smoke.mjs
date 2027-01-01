@@ -961,6 +961,37 @@ verify(
   zhText.includes('朱砂 · 主题') && zhText.includes('点缀色') && zhText.includes('纸纹'),
   zhText.filter((s) => ['朱砂 · 主题', '点缀色', '纸纹'].includes(s)).join(', '),
 )
+mockLocale.setActive('ja')
+enMount.ctx.emitLocale()
+const jaText = collectText(enMount.registration.component(rowProps(enMount)))
+verify(
+  'locale service renders Japanese UI when active locale is ja',
+  jaText.includes('朱砂 · テーマ') && jaText.includes('アクセント') && jaText.includes('紙墨ベース') && jaText.includes('状態スタンプ'),
+  jaText.filter((s) => ['朱砂 · テーマ', 'アクセント', '紙墨ベース', '状態スタンプ'].includes(s)).join(', '),
+)
+
+// Stamp style toggle (Hanzi vs Latin ERR/CUT)
+const stampMount = mount()
+press(stampMount, (node) => node.props?.['aria-label'] === '状态印章：缩印（ERR/CUT）')
+const latinOk = stampMount.document.body.getAttribute('data-cinnabar-stamp') === 'latin'
+  && stampMount.localStorage.getItem('dsh-theme-cinnabar:stamp') === 'latin'
+press(stampMount, (node) => node.props?.['aria-label'] === '状态印章：汉字印（误/断）')
+const hanziRestored = !stampMount.document.body.hasAttribute('data-cinnabar-stamp')
+  && stampMount.localStorage.getItem('dsh-theme-cinnabar:stamp') === 'hanzi'
+verify(
+  'switching stamp style toggles attribute and persists choice',
+  latinOk && hanziRestored,
+  `latinOk=${latinOk} hanziRestored=${hanziRestored}`,
+)
+
+const latinBoot = mount({ storage: { 'dsh-theme-cinnabar:stamp': 'latin' } })
+const latinOnBoot = latinBoot.document.body.getAttribute('data-cinnabar-stamp') === 'latin'
+for (const cleanup of latinBoot.effects) if (typeof cleanup === 'function') cleanup()
+verify(
+  'unmount clears stamp style attribute',
+  latinOnBoot && !latinBoot.document.body.hasAttribute('data-cinnabar-stamp'),
+  `boot=${latinOnBoot} cleared=${!latinBoot.document.body.hasAttribute('data-cinnabar-stamp')}`,
+)
 
 verify(
   'quiet sidebar scrollbar opt-out ships in stylesheet',

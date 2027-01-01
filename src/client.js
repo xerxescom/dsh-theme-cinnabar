@@ -42,6 +42,8 @@ window.__ModuleLoader__.load({
 		const PAPER_KEY = "dsh-theme-cinnabar:paper";
 		const ROUND_KEY = "dsh-theme-cinnabar:round";
 		const GLASS_KEY = "dsh-theme-cinnabar:glass";
+		/** Optional state-stamp script style ("hanzi" | "latin"). */
+		const STAMP_KEY = "dsh-theme-cinnabar:stamp";
 		/** Optional per-scheme accent & glass memory (light/dark decoupled). */
 		const PER_SCHEME_KEY = "dsh-theme-cinnabar:per-scheme";
 		const SCHEME_PREFS_KEY = "dsh-theme-cinnabar:scheme-prefs";
@@ -52,6 +54,7 @@ window.__ModuleLoader__.load({
 		const ATTR_PAPER = "data-cinnabar-paper";
 		const ATTR_ROUND = "data-cinnabar-round";
 		const ATTR_GLASS = "data-cinnabar-glass";
+		const ATTR_STAMP = "data-cinnabar-stamp";
 		const GLASS_MODES = ["off", "standard", "crystal"];
 		/** One-click scene presets orthogonal to the chosen accent. */
 		const PRESETS = {
@@ -247,6 +250,11 @@ window.__ModuleLoader__.load({
 				"layer.paper.aria": "启用纸纹",
 				"layer.round": "回合版框",
 				"layer.round.aria": "启用回合版框",
+				"stamp.label": "印章语境",
+				"stamp.groupAria": "选择状态印章样式",
+				"stamp.hanzi": "汉字印（误/断）",
+				"stamp.latin": "缩印（ERR/CUT）",
+				"stamp.aria": "状态印章：{name}",
 				"glass.label": "液态玻璃",
 				"glass.groupAria": "选择液态玻璃强度",
 				"glass.off": "关闭",
@@ -307,6 +315,11 @@ window.__ModuleLoader__.load({
 				"layer.paper.aria": "Enable paper grain",
 				"layer.round": "Round Frames",
 				"layer.round.aria": "Enable round frames",
+				"stamp.label": "State stamps",
+				"stamp.groupAria": "Choose state stamp style",
+				"stamp.hanzi": "Hanzi (误/断)",
+				"stamp.latin": "Latin (ERR/CUT)",
+				"stamp.aria": "State stamp: {name}",
 				"glass.label": "Liquid Glass",
 				"glass.groupAria": "Choose liquid glass intensity",
 				"glass.off": "Off",
@@ -328,6 +341,71 @@ window.__ModuleLoader__.load({
 				"shortcut.cycleGlass": "Cycle liquid glass intensity",
 				"shortcut.toggleRound": "Toggle round frames",
 				"summary": "Warm paper-and-ink theme with 4 stationery accents, liquid glass, paper grain, and round frames.",
+			},
+			ja: {
+				"accent.cinnabar": "朱砂",
+				"accent.indigo": "藍青",
+				"accent.pine": "竹青",
+				"accent.ink": "松煙",
+				"accent.label": "アクセント",
+				"accent.groupAria": "アクセントカラーを選択",
+				"accent.aria": "アクセント：{name}",
+				"surface.label": "紙墨ベース",
+				"surface.groupAria": "紙墨ベースを選択",
+				"surface.aria": "紙墨ベース：{name}",
+				"surface.light.xuan": "宣紙",
+				"surface.light.sujian": "素箋",
+				"surface.dark.warm": "暖墨",
+				"surface.dark.obsidian": "玄墨",
+				"workspace.label": "ワークスペース色",
+				"workspace.groupAria": "現在のワークスペースのアクセントを選択",
+				"workspace.global": "全体設定に従う",
+				"workspace.aria": "ワークスペース色：{name}",
+				"workspace.hintGlobal": "現在：{label} · 全体設定に従う",
+				"workspace.hintBound": "現在：{label} · 「{accent}」を割当",
+				"scheme.light": "ライト",
+				"scheme.dark": "ダーク",
+				"scheme.pair": "{accent} · {scheme}",
+				"title": "{accent} · テーマ",
+				"switch.aria": "朱砂テーマを有効にする",
+				"hint.system": "「{accent}」を有効化 · システム設定に追従",
+				"hint.scheme": "「{label}」を有効化",
+				"hint.off": "無効（DSH 標準の外観を使用）",
+				"motion.title": "起動アニメーション",
+				"motion.aria": "起動アニメーションを有効にする",
+				"motion.on": "起動時に一度だけ墨が滲み開きます",
+				"motion.off": "無効（直接インターフェースを表示）",
+				"layers.label": "装飾レイヤー",
+				"layer.paper": "紙紋",
+				"layer.paper.aria": "紙紋を有効にする",
+				"layer.round": "ターン枠",
+				"layer.round.aria": "ターン枠を有効にする",
+				"stamp.label": "状態スタンプ",
+				"stamp.groupAria": "状態スタンプの形式を選択",
+				"stamp.hanzi": "漢字印（误/断）",
+				"stamp.latin": "英字印（ERR/CUT）",
+				"stamp.aria": "状態スタンプ：{name}",
+				"glass.label": "リキッドグラス",
+				"glass.groupAria": "リキッドグラスの強度を選択",
+				"glass.off": "オフ",
+				"glass.standard": "潤沢",
+				"glass.crystal": "晶透",
+				"glass.aria": "リキッドグラス：{mode}",
+				"presets.label": "プリセット",
+				"presets.groupAria": "シーンプリセットを選択",
+				"preset.study": "文房標準",
+				"preset.reading": "純粋読書",
+				"preset.crystal": "晶透光影",
+				"preset.aria": "プリセット：{name}",
+				"perScheme.title": "明暗別パレット",
+				"perScheme.aria": "明暗別の配色記憶を有効にする",
+				"perScheme.on": "ライトとダークでアクセントとグラスを個別に記憶",
+				"perScheme.off": "無効（ライトとダークで共通設定を使用）",
+				"shortcut.toggle": "朱砂テーマを切り替え",
+				"shortcut.cycleAccent": "アクセントカラーを切り替え",
+				"shortcut.cycleGlass": "リキッドグラス強度を切り替え",
+				"shortcut.toggleRound": "ターン枠を切り替え",
+				"summary": "宣紙と暖墨のテーマ：4つの墨韻アクセント、リキッドグラス、紙紋、ターン枠を個別に切り替え可能。",
 			},
 		};
 
@@ -591,6 +669,22 @@ window.__ModuleLoader__.load({
 			}
 		}
 
+		function readStampStyle() {
+			try {
+				return globalThis.localStorage?.getItem(STAMP_KEY) === "latin" ? "latin" : "hanzi";
+			} catch {
+				return "hanzi";
+			}
+		}
+
+		function writeStampStyle(mode) {
+			try {
+				globalThis.localStorage?.setItem(STAMP_KEY, mode === "latin" ? "latin" : "hanzi");
+			} catch {
+				/* session only */
+			}
+		}
+
 		function readLayerPrefs() {
 			return {
 				paper: readFlag(PAPER_KEY),
@@ -697,6 +791,7 @@ window.__ModuleLoader__.load({
 		let currentSurfaceLight = "xuan";
 		let currentSurfaceDark = "warm";
 		let currentLayers = { paper: true, round: true, glass: "standard" };
+		let currentStamp = "hanzi";
 		let workspaceAccents = {};
 		let activeWorkspace = null;
 		let workspacesService = null;
@@ -793,6 +888,7 @@ window.__ModuleLoader__.load({
 				const surfaces = state.surfaces;
 				const activeScheme = state.activeScheme;
 				const layers = state.layers;
+				const stamp = state.stamp;
 				const perScheme = state.perScheme;
 				const presetId = activePresetId(layers);
 				const label = accentName(accent);
@@ -972,6 +1068,24 @@ window.__ModuleLoader__.load({
 							}, text)),
 						),
 					),
+					// State stamp script style: Hanzi seal (误/断) or compact Latin (ERR/CUT).
+					on && h("div", { style: SECTION_ROW_STYLE },
+						h("div", { style: SUBTITLE_STYLE }, t("stamp.label")),
+						h("div", { role: "radiogroup", "aria-label": t("stamp.groupAria"), style: ACCENT_GROUP_STYLE },
+							[
+								["hanzi", t("stamp.hanzi")],
+								["latin", t("stamp.latin")],
+							].map(([id, text]) => h("button", {
+								key: id,
+								type: "button",
+								role: "radio",
+								"aria-checked": stamp === id,
+								"aria-label": t("stamp.aria", { name: text }),
+								onClick: () => props.setStamp(id),
+								style: chipStyle(stamp === id),
+							}, text)),
+						),
+					),
 					on && h("div", { style: SECTION_ROW_STYLE },
 						h("div", null,
 							h("div", { style: SUBTITLE_STYLE }, t("perScheme.title")),
@@ -1010,6 +1124,7 @@ window.__ModuleLoader__.load({
 			let globalAccent = readAccent();
 			let surfaces = { light: currentSurfaceLight, dark: currentSurfaceDark };
 			let layers = Object.assign({}, currentLayers);
+			let stamp = currentStamp;
 			let perScheme = readPerScheme();
 			let schemePrefs = readSchemePrefs({ accent: globalAccent, glass: layers.glass });
 			if (perScheme) {
@@ -1124,6 +1239,7 @@ window.__ModuleLoader__.load({
 					workspaceAccent: wsAccent,
 					surfaces,
 					layers,
+					stamp,
 					perScheme,
 				});
 			};
@@ -1228,6 +1344,18 @@ window.__ModuleLoader__.load({
 				notify();
 			};
 
+			const setStamp = (next) => {
+				const value = next === "latin" ? "latin" : "hanzi";
+				if (stamp === value) return;
+				withThemeFade(() => {
+					stamp = value;
+					currentStamp = value;
+					writeStampStyle(value);
+					syncBodyAttrs(enabled, resolveEffective(), layers, surfaces);
+				});
+				notify();
+			};
+
 			const applyPreset = (presetId) => {
 				const preset = PRESETS[presetId];
 				if (!preset) return;
@@ -1305,12 +1433,12 @@ window.__ModuleLoader__.load({
 				// 13 sits between font-size (11) and transcript-view (12)... which is taken;
 				// 13 keeps us next to the other appearance rows without colliding.
 				order: 13,
-				inject: () => ({ useStore, setEnabled, setScheme, setAccent, setWorkspaceAccent, setSurface, setLayer, applyPreset, setPerScheme, setMotion }),
+				inject: () => ({ useStore, setEnabled, setScheme, setAccent, setWorkspaceAccent, setSurface, setLayer, setStamp, applyPreset, setPerScheme, setMotion }),
 			}, CinnabarRow));
 
 			function CinnabarBundleConfig(props) {
 				if (props && props.view === "summary") return t("summary");
-				return h(CinnabarRow, { framed: true, useStore, setEnabled, setScheme, setAccent, setWorkspaceAccent, setSurface, setLayer, applyPreset, setPerScheme, setMotion });
+				return h(CinnabarRow, { framed: true, useStore, setEnabled, setScheme, setAccent, setWorkspaceAccent, setSurface, setLayer, setStamp, applyPreset, setPerScheme, setMotion });
 			}
 
 			ctx.slots.inject("plugins.bundle.config", () => ctx.slots.register({
@@ -1463,6 +1591,7 @@ window.__ModuleLoader__.load({
 			body.removeAttribute(ATTR_PAPER);
 			body.removeAttribute(ATTR_ROUND);
 			body.removeAttribute(ATTR_GLASS);
+			body.removeAttribute(ATTR_STAMP);
 		}
 
 		function syncBodyAttrs(enabled, accentId, layers, surfaces) {
@@ -1486,6 +1615,8 @@ window.__ModuleLoader__.load({
 			else body.setAttribute(ATTR_ROUND, "off");
 			if (layers.glass === "crystal" || layers.glass === "off") body.setAttribute(ATTR_GLASS, layers.glass);
 			else body.removeAttribute(ATTR_GLASS);
+			if (currentStamp === "latin") body.setAttribute(ATTR_STAMP, "latin");
+			else body.removeAttribute(ATTR_STAMP);
 			syncRoundFrames();
 		}
 
@@ -1968,6 +2099,7 @@ window.__ModuleLoader__.load({
 			currentSurfaceLight = readSurface("light");
 			currentSurfaceDark = readSurface("dark");
 			currentLayers = readLayerPrefs();
+			currentStamp = readStampStyle();
 			if (readPerScheme()) {
 				const saved = readSchemePrefs({ accent: globalBootAccent, glass: currentLayers.glass });
 				const active = saved?.[resolveActiveScheme(ctx)];

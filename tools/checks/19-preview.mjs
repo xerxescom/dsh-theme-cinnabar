@@ -70,6 +70,17 @@ check(
       : 'preview.mjs [data-no-glass] must reset both ::before and ::after',
 )
 
+const previewHtml = existsSync(join(ROOT, 'preview.html')) ? readFileSync(join(ROOT, 'preview.html'), 'utf8') : ''
+const previewFeatures = ['id="langToggleBtn"', 'id="cvd-deutan"', 'id="cvd-protan"', 'id="cvd-tritan"', 'data-sim-contrast', 'data-cinnabar-stamp']
+const missingPreviewFeatures = previewFeatures.filter((token) => !previewHtml.includes(token))
+check(
+  'preview.html ships bilingual switch, CVD and high-contrast simulators',
+  missingPreviewFeatures.length === 0,
+  missingPreviewFeatures.length === 0
+    ? 'zh/en toggle + deutan/protan/tritan + high-contrast + stamp toggle'
+    : `missing: ${missingPreviewFeatures.join(', ')}`,
+)
+
 // The verified host version is written in limitations.md, and that table is the
 // one place a reader looks to answer "does this work on my DSH?". Left alone it
 // keeps describing last month's build after an upgrade, which is the quiet kind

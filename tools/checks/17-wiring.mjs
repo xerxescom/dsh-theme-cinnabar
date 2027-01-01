@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { check, checks, ROOT, pkg, data, clientSource, hostSource, patch } from './context.mjs'
 
@@ -61,6 +61,7 @@ const wiring = [
   ['registers optional shortcuts commands', /ctx\.inject\(\["shortcuts"\]/.test(clientSource) && /cinnabar\.cycleAccent/.test(clientSource) && /cinnabar\.cycleGlass/.test(clientSource)],
   ['ships orthogonal paper/ink surface presets', /SURFACE_PRESETS/.test(clientSource) && /SURFACE_LIGHT_KEY/.test(clientSource) && /SURFACE_DARK_KEY/.test(clientSource) && /ATTR_SURFACE_LIGHT/.test(clientSource) && /ATTR_SURFACE_DARK/.test(clientSource)],
   ['supports workspace-aware accent bindings', /WORKSPACE_ACCENTS_KEY/.test(clientSource) && /ctx\.inject\(\["workspaces"\]/.test(clientSource) && /workspaceId/.test(clientSource) && /sessionIds/.test(clientSource)],
+  ['supports stamp style toggle and ja locale', /STAMP_KEY/.test(clientSource) && /ATTR_STAMP/.test(clientSource) && /\bja:\s*\{/.test(clientSource)],
   ['caps round pills against superellipse', (() => {
     const pills = [...clientSource.matchAll(/borderRadius:\s*"999px"/g)].length
     const round = [...clientSource.matchAll(/cornerShape:\s*"round"/g)].length
@@ -69,6 +70,40 @@ const wiring = [
 ]
 const wiringFailures = wiring.filter(([, ok]) => !ok).map(([name]) => name)
 check('client half wiring', wiringFailures.length === 0, wiringFailures.join('; ') || wiring.length + ' checks')
+
+// Trilingual locale files + client dictionary key parity (zh / en / ja).
+const localeIssues = []
+for (const lang of ['zh', 'en', 'ja']) {
+  const file = join(ROOT, 'locale', `${lang}.json`)
+  if (!existsSync(file)) {
+    localeIssues.push(`missing locale/${lang}.json`)
+    continue
+  }
+  try {
+    const parsed = JSON.parse(readFileSync(file, 'utf8'))
+    if (!parsed?.meta?.title || !parsed?.meta?.description) localeIssues.push(`locale/${lang}.json missing meta fields`)
+  } catch {
+    localeIssues.push(`locale/${lang}.json invalid JSON`)
+  }
+}
+const msgBlock = /const MESSAGES = (\{[\s\S]*?\n\t\t\});/.exec(clientSource)?.[1]
+const extractKeys = (block, lang) => {
+  const re = new RegExp(`\\t\\t\\t${lang}: \\{([\\s\\S]*?)\\n\\t\\t\\t\\},`)
+  const body = re.exec(block ?? '')?.[1] ?? ''
+  return [...body.matchAll(/^\s*"([^"]+)":/gm)].map((m) => m[1]).sort()
+}
+const zhKeys = extractKeys(msgBlock, 'zh')
+const enKeys = extractKeys(msgBlock, 'en')
+const jaKeys = extractKeys(msgBlock, 'ja')
+const sameKeys = (a, b) => a.length === b.length && a.every((k, i) => k === b[i])
+if (zhKeys.length === 0) localeIssues.push('MESSAGES.zh empty')
+if (!sameKeys(zhKeys, enKeys)) localeIssues.push(`en key drift (${enKeys.length} vs ${zhKeys.length})`)
+if (!sameKeys(zhKeys, jaKeys)) localeIssues.push(`ja key drift (${jaKeys.length} vs ${zhKeys.length})`)
+check(
+  'locale dictionaries (zh/en/ja) exist and share identical keys',
+  localeIssues.length === 0,
+  localeIssues.length === 0 ? `zh/en/ja · ${zhKeys.length} keys each` : localeIssues.join('; '),
+)
 
 check(
   'host half has no side effects',

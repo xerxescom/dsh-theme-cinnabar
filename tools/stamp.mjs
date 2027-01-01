@@ -75,6 +75,23 @@ body [data-chat-turn][data-chat-flow-kind="turn-error"]::before {
 body [data-chat-turn][data-chat-flow-kind="turn-max-tokens"]::before {
   content: "断";
 }
+
+/* Optional Latin seal labels (ERR / CUT) for non-CJK reading contexts. */
+body[data-cinnabar-stamp="latin"] [data-chat-turn][data-chat-flow-kind="turn-error"]::before,
+body[data-cinnabar-stamp="latin"] [data-chat-turn][data-chat-flow-kind="turn-max-tokens"]::before {
+  font-family: var(--dsh-font-family-code-default, Consolas, Menlo, sans-serif);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+body[data-cinnabar-stamp="latin"] [data-chat-turn][data-chat-flow-kind="turn-error"]::before {
+  content: "ERR";
+}
+
+body[data-cinnabar-stamp="latin"] [data-chat-turn][data-chat-flow-kind="turn-max-tokens"]::before {
+  content: "CUT";
+}
 `
 }
 
@@ -82,4 +99,5 @@ body [data-chat-turn][data-chat-flow-kind="turn-max-tokens"]::before {
 export const STAMP = {
   sizePx: 24,
   glyphs: { 'turn-error': '误', 'turn-max-tokens': '断' },
+  latinGlyphs: { 'turn-error': 'ERR', 'turn-max-tokens': 'CUT' },
 }

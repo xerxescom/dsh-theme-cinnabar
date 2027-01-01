@@ -77,6 +77,7 @@ function scopeToWorkbench(css) {
     .replaceAll('body[data-ds-dark-theme]:not([data-cinnabar-round="off"])', 'body[data-ds-dark-theme] #workbench:not([data-stock]):not([data-no-round])')
     .replaceAll('body:not([data-cinnabar-round="off"])', '#workbench:not([data-stock]):not([data-no-round])')
     .replaceAll('body[data-cinnabar-paper="off"] ', '#workbench:not([data-stock])[data-no-paper] ')
+    .replaceAll('body[data-cinnabar-stamp="latin"] ', 'body[data-cinnabar-stamp="latin"] #workbench:not([data-stock]) ')
     .replaceAll('body:not([data-ds-dark-theme]) ', 'body:not([data-ds-dark-theme]) #workbench:not([data-stock]) ')
     .replaceAll('body[data-ds-dark-theme] ', 'body[data-ds-dark-theme] #workbench:not([data-stock]) ')
     .replaceAll('body,\nbody *', '#workbench:not([data-stock]),\n#workbench:not([data-stock]) *')
@@ -88,6 +89,27 @@ function scopeToWorkbench(css) {
 
 const prose = deriveProse(tokens)
 const paper = derivePaper(tokens)
+const accessLines = (mode) => Object.entries(report.access?.[mode] ?? {}).map(([k, v]) => `  --dsw-alias-${k}: ${v} !important;`).join('\n')
+const simContrastCss = `
+#workbench[data-cvd="deutan"] { filter: url(#cvd-deutan); }
+#workbench[data-cvd="protan"] { filter: url(#cvd-protan); }
+#workbench[data-cvd="tritan"] { filter: url(#cvd-tritan); }
+#workbench[data-sim-contrast="more"] {
+${accessLines('light')}
+}
+body[data-ds-dark-theme] #workbench[data-sim-contrast="more"] {
+${accessLines('dark')}
+}
+.wb-sim-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--dsw-alias-label-tertiary);
+}
+`
 const accentsData = data.accents ?? {}
 const accentsReport = report.accents ?? {}
 const accentPresets = Object.values(accentsData).map((entry) => {
@@ -1468,6 +1490,7 @@ body[data-ds-dark-theme] .segmented button[aria-pressed="true"] {
 /* ---- shipped Cinnabar layers (scoped to #workbench:not([data-stock])) ---- */
 ${workbenchCinnabarCss}
 ${workbenchCrystalCss}
+${simContrastCss}
 
 /* ---- view transition polish for scheme switch ---- */
 ::view-transition-old(root),
@@ -1478,20 +1501,28 @@ ${bootEntranceCss()}
 </style>
 </head>
 <body>
+<svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+  <defs>
+    <filter id="cvd-deutan"><feColorMatrix type="matrix" values="0.625 0.375 0 0 0  0.7 0.3 0 0 0  0 0.3 0.7 0 0  0 0 0 1 0"/></filter>
+    <filter id="cvd-protan"><feColorMatrix type="matrix" values="0.567 0.433 0 0 0  0.558 0.442 0 0 0  0 0.242 0.758 0 0  0 0 0 1 0"/></filter>
+    <filter id="cvd-tritan"><feColorMatrix type="matrix" values="0.95 0.05 0 0 0  0 0.433 0.567 0 0  0 0.475 0.525 0 0  0 0 0 1 0"/></filter>
+  </defs>
+</svg>
 
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="#top">
       <span class="brand-seal" aria-hidden="true"></span>
-      <span>朱砂 · Cinnabar</span>
+      <span data-i18n="brand">朱砂 · Cinnabar</span>
       <span class="version-pill">v${pkg.version}</span>
     </a>
     <div class="topbar-actions">
       <div class="segmented" role="group" aria-label="切换配色">
-        <button type="button" data-scheme-btn="light" aria-pressed="true">浅色 · 宣纸</button>
-        <button type="button" data-scheme-btn="dark" aria-pressed="false">深色 · 暖墨</button>
+        <button type="button" data-scheme-btn="light" aria-pressed="true" data-i18n="schemeLight">浅色 · 宣纸</button>
+        <button type="button" data-scheme-btn="dark" aria-pressed="false" data-i18n="schemeDark">深色 · 暖墨</button>
       </div>
-      <button type="button" class="btn" id="replayBootTop">▶ 入场动画</button>
+      <button type="button" class="btn" id="langToggleBtn" aria-label="Switch preview language">EN</button>
+      <button type="button" class="btn" id="replayBootTop" data-i18n="replayTop">▶ 入场动画</button>
       <a class="btn btn-ghost" href="${REPO_URL}" target="_blank" rel="noopener">GitHub</a>
     </div>
   </div>
@@ -1501,22 +1532,22 @@ ${bootEntranceCss()}
   <section class="hero">
     <div class="hero-mark-row">
       <div class="hero-seal" aria-hidden="true">${fishSvg(34)}</div>
-      <h1 class="hero-title serif">朱砂 · Cinnabar</h1>
+      <h1 class="hero-title serif" data-i18n="brand">朱砂 · Cinnabar</h1>
     </div>
     <p class="hero-sub">
-      宣纸暖白（<code class="mono">${colour('--dsw-alias-bg-base', 'light')}</code>）与暖墨黑（<code class="mono">${colour('--dsw-alias-bg-base', 'dark')}</code>），<span id="heroAccentPhrase">配一点朱砂红</span>。<br>
-      为 DeepSeek Harness 打造的阅读优先主题，不改动原有深浅偏好，设置里一键开关。
+      <span data-i18n="heroPaper">宣纸暖白</span>（<code class="mono">${colour('--dsw-alias-bg-base', 'light')}</code>）<span data-i18n="heroAnd">与暖墨黑</span>（<code class="mono">${colour('--dsw-alias-bg-base', 'dark')}</code>），<span id="heroAccentPhrase">配一点朱砂红</span>。<br>
+      <span data-i18n="heroTagline">为 DeepSeek Harness 打造的阅读优先主题，不改动原有深浅偏好，设置里一键开关。</span>
     </p>
     <div class="hero-cta">
-      <a class="btn btn-primary" href="#install">桌面端一键安装</a>
-      <button type="button" class="btn" id="copyPkgBtn">复制包名 dsh-theme-cinnabar</button>
-      <button type="button" class="btn" id="replayBootHero">▶ 播放 1.5s 落印动画</button>
+      <a class="btn btn-primary" href="#install" data-i18n="ctaInstall">桌面端一键安装</a>
+      <button type="button" class="btn" id="copyPkgBtn" data-i18n="ctaCopyPkg">复制包名 dsh-theme-cinnabar</button>
+      <button type="button" class="btn" id="replayBootHero" data-i18n="ctaReplay">▶ 播放 1.5s 落印动画</button>
     </div>
     <div class="hero-stats">
-      <span><strong>${passCount}/${pairCount}</strong> 对比度门禁全过</span>
-      <span><strong>${accentPresets.length}</strong> 套墨韵点缀色</span>
-      <span><strong>${tokenCount}</strong> 对语义色</span>
-      <span><strong>MIT</strong> 开源</span>
+      <span><strong>${passCount}/${pairCount}</strong> <span data-i18n="statGate">对比度门禁全过</span></span>
+      <span><strong>${accentPresets.length}</strong> <span data-i18n="statAccents">套墨韵点缀色</span></span>
+      <span><strong>${tokenCount}</strong> <span data-i18n="statTokens">对语义色</span></span>
+      <span><strong>MIT</strong> <span data-i18n="statMit">开源</span></span>
     </div>
   </section>
 
@@ -1524,19 +1555,30 @@ ${bootEntranceCss()}
     <div class="wb-toolbar">
       <div class="wb-toolbar-left">
         <div class="segmented" role="group" aria-label="切换预览场景">
-          <button type="button" data-scene-btn="chat" aria-pressed="true">对话界面</button>
-          <button type="button" data-scene-btn="welcome" aria-pressed="false">欢迎页落印</button>
-          <button type="button" data-scene-btn="settings" aria-pressed="false">设置与浮层</button>
+          <button type="button" data-scene-btn="chat" aria-pressed="true" data-i18n="sceneChat">对话界面</button>
+          <button type="button" data-scene-btn="welcome" aria-pressed="false" data-i18n="sceneWelcome">欢迎页落印</button>
+          <button type="button" data-scene-btn="settings" aria-pressed="false" data-i18n="sceneSettings">设置与浮层</button>
         </div>
         <div class="segmented" role="group" aria-label="对比原生外观">
-          <button type="button" data-mode-btn="cinnabar" aria-pressed="true">主题效果</button>
-          <button type="button" data-mode-btn="stock" aria-pressed="false">对比原生</button>
+          <button type="button" data-mode-btn="cinnabar" aria-pressed="true" data-i18n="modeTheme">主题效果</button>
+          <button type="button" data-mode-btn="stock" aria-pressed="false" data-i18n="modeStock">对比原生</button>
         </div>
         <div class="accent-swatches" role="group" aria-label="选择点缀色">
-          ${accentPresets.map((a) => `<button type="button" class="accent-btn" data-accent-btn="${a.id}" aria-pressed="${a.id === 'cinnabar'}"><span class="accent-dot" style="background:${a.swatch.light}"></span>${a.name}</button>`).join('\n          ')}
+          ${accentPresets.map((a) => `<button type="button" class="accent-btn" data-accent-btn="${a.id}" aria-pressed="${a.id === 'cinnabar'}"><span class="accent-dot" style="background:${a.swatch.light}"></span><span data-accent-label="${a.id}">${a.name}</span></button>`).join('\n          ')}
         </div>
       </div>
       <span class="wb-hint" id="wbHint">↕ 滚动下方对话，观察正文从液态玻璃输入框背后模糊滑过</span>
+    </div>
+    <div class="wb-sim-bar">
+      <span data-i18n="simLabel">无障碍模拟：</span>
+      <div class="segmented" role="group" aria-label="色觉障碍模拟">
+        <button type="button" data-cvd-btn="normal" aria-pressed="true" data-i18n="cvdNormal">正常</button>
+        <button type="button" data-cvd-btn="deutan" aria-pressed="false" data-i18n="cvdDeutan">绿色弱</button>
+        <button type="button" data-cvd-btn="protan" aria-pressed="false" data-i18n="cvdProtan">红色弱</button>
+        <button type="button" data-cvd-btn="tritan" aria-pressed="false" data-i18n="cvdTritan">蓝黄色弱</button>
+      </div>
+      <button type="button" class="layer-pill" id="simContrastBtn" role="switch" aria-checked="false" data-i18n="simContrast">高对比模拟</button>
+      <button type="button" class="layer-pill" id="simStampBtn" role="switch" aria-checked="false" data-i18n="simStamp">印章：ERR/CUT</button>
     </div>
 
     <div id="workbench">
@@ -1833,32 +1875,32 @@ ${bootEntranceCss()}
 
   <section>
     <div class="section-head">
-      <h2>克制背后的工程底气</h2>
-      <p>每一处材质与排版都不靠肉眼凑数，全部由生成器求解并过门禁</p>
+      <h2 data-i18n="featHead">克制背后的工程底气</h2>
+      <p data-i18n="featSub">每一处材质与排版都不靠肉眼凑数，全部由生成器求解并过门禁</p>
     </div>
     <div class="features">
       <article class="feat">
-        <span class="feat-tag">01 · 可读性门禁</span>
-        <h3>暖纸暖墨，不牺牲对比度</h3>
-        <p>正文、气泡、引用、代码块、链接和状态胶囊全部按 OKLCH 暖中性阶（80°）重解，任何一对低于下限生成器直接拒绝产出。</p>
+        <span class="feat-tag" data-i18n="f1Tag">01 · 可读性门禁</span>
+        <h3 data-i18n="f1Title">暖纸暖墨，不牺牲对比度</h3>
+        <p data-i18n="f1Body">正文、气泡、引用、代码块、链接和状态胶囊全部按 OKLCH 暖中性阶（80°）重解，任何一对低于下限生成器直接拒绝产出。</p>
         <div class="metric">浅色正文 ${ratioOf('--dsw-alias-label-primary', '--dsw-alias-bg-base', 'light')}:1 · 深色正文 ${ratioOf('--dsw-alias-label-primary', '--dsw-alias-bg-base', 'dark')}:1 · ${passCount}/${pairCount} PASS</div>
       </article>
       <article class="feat">
-        <span class="feat-tag">02 · 多表面液态玻璃</span>
-        <h3>润泽 / 晶透双档，读数落在纸上</h3>
-        <p>覆盖输入框、审批/提问/计划评审卡、底部叠栏、会话面板、设置弹窗与浮动窗口；增强透镜高光环与光晕，菜单保留宿主原生雾面材质。</p>
+        <span class="feat-tag" data-i18n="f2Tag">02 · 多表面液态玻璃</span>
+        <h3 data-i18n="f2Title">润泽 / 晶透双档，读数落在纸上</h3>
+        <p data-i18n="f2Body">覆盖输入框、审批/提问/计划评审卡、底部叠栏、会话面板、设置弹窗与浮动窗口；增强透镜高光环与光晕，菜单保留宿主原生雾面材质。</p>
         <div class="metric">润泽最坏底：浅色 ${glassWorstCaseLight.toFixed(1)}:1 · 深色 ${glassWorstCaseDark.toFixed(1)}:1 · 晶透档阅读面全过门禁</div>
       </article>
       <article class="feat">
-        <span class="feat-tag">03 · 偏好持久化</span>
-        <h3>选过一次深色，重启还是深色</h3>
-        <p>不注册易被宿主覆盖的第三方主题 ID，而是作为覆盖层叠在浅色 / 深色之上。开关关闭或卸载后，所有样式表与变量精确回收。</p>
+        <span class="feat-tag" data-i18n="f3Tag">03 · 偏好持久化</span>
+        <h3 data-i18n="f3Title">选过一次深色，重启还是深色</h3>
+        <p data-i18n="f3Body">不注册易被宿主覆盖的第三方主题 ID，而是作为覆盖层叠在浅色 / 深色之上。开关关闭或卸载后，所有样式表与变量精确回收。</p>
         <div class="metric">1 个 &lt;style&gt; · 零布局侵入 · 支持减少动效与高对比度模式</div>
       </article>
       <article class="feat">
-        <span class="feat-tag">04 · 墨韵系列与自由开关</span>
-        <h3>四套点缀色，装饰层各自可控</h3>
-        <p>内置朱砂、靛青、竹青、松烟四套点缀色，共用暖纸/暖墨基底并全部通过门禁；液态玻璃（关闭 / 润泽 / 晶透）、纸纹、回合版框与启动动画均可单独开关。</p>
+        <span class="feat-tag" data-i18n="f4Tag">04 · 墨韵系列与自由开关</span>
+        <h3 data-i18n="f4Title">四套点缀色，装饰层各自可控</h3>
+        <p data-i18n="f4Body">内置朱砂、靛青、竹青、松烟四套点缀色，共用暖纸/暖墨基底并全部通过门禁；液态玻璃（关闭 / 润泽 / 晶透）、纸纹、回合版框与启动动画均可单独开关。</p>
         <div class="metric">朱砂 / 靛青 / 竹青 / 松烟 · 全部 ${pairCount}/${pairCount} PASS</div>
       </article>
     </div>
@@ -1866,30 +1908,30 @@ ${bootEntranceCss()}
 
   <section class="install-card" id="install">
     <div>
-      <h2>桌面端一键安装</h2>
+      <h2 data-i18n="installHead">桌面端一键安装</h2>
       <ol class="install-steps">
-        <li>打开 DeepSeek Harness，进入 <strong>插件 → 发现</strong></li>
-        <li>搜索 <strong>朱砂</strong> 或 <strong>dsh-theme-cinnabar</strong></li>
-        <li>点击安装并<strong>重启客户端</strong>，即可默认开启</li>
+        <li data-i18n="installS1">打开 DeepSeek Harness，进入 <strong>插件 → 发现</strong></li>
+        <li data-i18n="installS2">搜索 <strong>朱砂</strong> 或 <strong>dsh-theme-cinnabar</strong></li>
+        <li data-i18n="installS3">点击安装并<strong>重启客户端</strong>，即可默认开启</li>
       </ol>
-      <p style="margin:12px 0 0;font-size:12.5px;color:var(--dsw-alias-label-tertiary)">想临时切回原生外观，前往「设置 → 通用 → 朱砂 · 主题」一键关闭。</p>
+      <p style="margin:12px 0 0;font-size:12.5px;color:var(--dsw-alias-label-tertiary)" data-i18n="installNote">想临时切回原生外观，前往「设置 → 通用 → 朱砂 · 主题」一键关闭。</p>
     </div>
     <div style="display:flex;flex-direction:column;justify-content:center;gap:10px">
-      <div style="font-size:12px;font-weight:600;color:var(--dsw-alias-label-secondary)">其他 profile · CLI 安装</div>
+      <div style="font-size:12px;font-weight:600;color:var(--dsw-alias-label-secondary)" data-i18n="installCli">其他 profile · CLI 安装</div>
       <div class="cmd-box">
         <code class="mono" id="cliCmd">dsh plugin --profile &lt;profile&gt; add dsh-theme-cinnabar</code>
-        <button type="button" class="btn" id="copyCliBtn">复制</button>
+        <button type="button" class="btn" id="copyCliBtn" data-i18n="copyBtn">复制</button>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
-        <a class="btn" href="${REPO_URL}" target="_blank" rel="noopener">查看源码与文档</a>
-        <a class="btn" href="${REPO_URL}/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新日志</a>
+        <a class="btn" href="${REPO_URL}" target="_blank" rel="noopener" data-i18n="srcLink">查看源码与文档</a>
+        <a class="btn" href="${REPO_URL}/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-i18n="chgLink">更新日志</a>
       </div>
     </div>
   </section>
 
   <section>
     <details class="proof">
-      <summary>全部 ${pairCount} 组可读性配对实测数据（门禁结果）</summary>
+      <summary data-i18n="proofPairs">全部 ${pairCount} 组可读性配对实测数据（门禁结果）</summary>
       <div class="proof-body">
         <table>
           <thead><tr><th>模式</th><th>场景</th><th class="num">WCAG</th><th class="num">APCA Lc</th><th class="num">下限</th><th>结果</th></tr></thead>
@@ -1901,7 +1943,7 @@ ${bootEntranceCss()}
     </details>
 
     <details class="proof">
-      <summary>代码块高亮校验（${shikiCount} 个 Shiki token）与完整中性色阶</summary>
+      <summary data-i18n="proofShiki">代码块高亮校验（${shikiCount} 个 Shiki token）与完整中性色阶</summary>
       <div class="proof-body">
         <table>
           <thead><tr><th>模式</th><th>角色</th><th class="num">WCAG</th><th class="num">APCA Lc</th><th>结果</th></tr></thead>
@@ -1945,11 +1987,136 @@ ${bootEntranceCss()}
   accentOverrideStyle.id = 'accent-override'
   document.head.appendChild(accentOverrideStyle)
 
+  const I18N = {
+    zh: {
+      brand: '朱砂 · Cinnabar',
+      schemeLight: '浅色 · 宣纸',
+      schemeDark: '深色 · 暖墨',
+      replayTop: '▶ 入场动画',
+      heroPaper: '宣纸暖白',
+      heroAnd: '与暖墨黑',
+      heroTagline: '为 DeepSeek Harness 打造的阅读优先主题，不改动原有深浅偏好，设置里一键开关。',
+      ctaInstall: '桌面端一键安装',
+      ctaCopyPkg: '复制包名 dsh-theme-cinnabar',
+      ctaReplay: '▶ 播放 1.5s 落印动画',
+      statGate: '对比度门禁全过',
+      statAccents: '套墨韵点缀色',
+      statTokens: '对语义色',
+      statMit: '开源',
+      sceneChat: '对话界面',
+      sceneWelcome: '欢迎页落印',
+      sceneSettings: '设置与浮层',
+      modeTheme: '主题效果',
+      modeStock: '对比原生',
+      simLabel: '无障碍模拟：',
+      cvdNormal: '正常',
+      cvdDeutan: '绿色弱',
+      cvdProtan: '红色弱',
+      cvdTritan: '蓝黄色弱',
+      simContrast: '高对比模拟',
+      simStamp: '印章：ERR/CUT',
+      featHead: '克制背后的工程底气',
+      featSub: '每一处材质与排版都不靠肉眼凑数，全部由生成器求解并过门禁',
+      f1Tag: '01 · 可读性门禁',
+      f1Title: '暖纸暖墨，不牺牲对比度',
+      f1Body: '正文、气泡、引用、代码块、链接和状态胶囊全部按 OKLCH 暖中性阶（80°）重解，任何一对低于下限生成器直接拒绝产出。',
+      f2Tag: '02 · 多表面液态玻璃',
+      f2Title: '润泽 / 晶透双档，读数落在纸上',
+      f2Body: '覆盖输入框、审批/提问/计划评审卡、底部叠栏、会话面板、设置弹窗与浮动窗口；增强透镜高光环与光晕，菜单保留宿主原生雾面材质。',
+      f3Tag: '03 · 偏好持久化',
+      f3Title: '选过一次深色，重启还是深色',
+      f3Body: '不注册易被宿主覆盖的第三方主题 ID，而是作为覆盖层叠在浅色 / 深色之上。开关关闭或卸载后，所有样式表与变量精确回收。',
+      f4Tag: '04 · 墨韵系列与自由开关',
+      f4Title: '四套点缀色，装饰层各自可控',
+      f4Body: '内置朱砂、靛青、竹青、松烟四套点缀色，共用暖纸/暖墨基底并全部通过门禁；液态玻璃（关闭 / 润泽 / 晶透）、纸纹、回合版框与启动动画均可单独开关。',
+      installHead: '桌面端一键安装',
+      installNote: '想临时切回原生外观，前往「设置 → 通用 → 朱砂 · 主题」一键关闭。',
+      installCli: '其他 profile · CLI 安装',
+      copyBtn: '复制',
+      srcLink: '查看源码与文档',
+      chgLink: '更新日志',
+      proofPairs: '全部 ${pairCount} 组可读性配对实测数据（门禁结果）',
+      proofShiki: '代码块高亮校验（${shikiCount} 个 Shiki token）与完整中性色阶',
+    },
+    en: {
+      brand: 'Cinnabar · 朱砂',
+      schemeLight: 'Light · Xuan Paper',
+      schemeDark: 'Dark · Warm Ink',
+      replayTop: '▶ Intro',
+      heroPaper: 'Warm Xuan paper',
+      heroAnd: 'and warm ink',
+      heroTagline: 'A readability-first theme for DeepSeek Harness that preserves your light/dark preference with a single toggle.',
+      ctaInstall: 'Install on Desktop',
+      ctaCopyPkg: 'Copy dsh-theme-cinnabar',
+      ctaReplay: '▶ Play 1.5s seal intro',
+      statGate: 'contrast pairs passing',
+      statAccents: 'stationery accents',
+      statTokens: 'semantic tokens',
+      statMit: 'open source',
+      sceneChat: 'Chat',
+      sceneWelcome: 'Welcome Seal',
+      sceneSettings: 'Settings & Menu',
+      modeTheme: 'Cinnabar',
+      modeStock: 'Stock DSH',
+      simLabel: 'Vision Sim:',
+      cvdNormal: 'Normal',
+      cvdDeutan: 'Deutan',
+      cvdProtan: 'Protan',
+      cvdTritan: 'Tritan',
+      simContrast: 'High Contrast',
+      simStamp: 'Stamps: ERR/CUT',
+      featHead: 'Engineering Behind the Restraint',
+      featSub: 'Every surface and colour is solved and verified by automated gates, never eyeballed.',
+      f1Tag: '01 · READABILITY GATE',
+      f1Title: 'Warm paper & ink without losing contrast',
+      f1Body: 'Body text, bubbles, quotes, code blocks, links, and badges are re-solved along an 80° warm OKLCH neutral ladder and rejected if any pair drops below its floor.',
+      f2Tag: '02 · LIQUID GLASS',
+      f2Title: 'Soft & Crystal tiers, footer stays on paper',
+      f2Body: 'Covers composer, approval/question/plan cards, bottom dock bars, session panel, settings modal, and floating panes while keeping native menu frost intact.',
+      f3Tag: '03 · PERSISTENT PREFERENCE',
+      f3Title: 'Pick dark once, stays dark on restart',
+      f3Body: 'Layered via overrideTokens instead of replacing the built-in theme ID. Turning off or uninstalling retracts every rule and attribute cleanly.',
+      f4Tag: '04 · STATIONERY ACCENTS',
+      f4Title: 'Four accents, independent layer switches',
+      f4Body: 'Cinnabar, Indigo, Bamboo Green, and Pine Soot all share the warm paper/ink base and clear every contrast gate; glass, grain, frames, and intro toggle independently.',
+      installHead: 'Desktop Quick Install',
+      installNote: 'Toggle off anytime in Settings → General → Cinnabar · Theme.',
+      installCli: 'Other profiles · CLI install',
+      copyBtn: 'Copy',
+      srcLink: 'Source & Docs',
+      chgLink: 'Changelog',
+      proofPairs: 'All ${pairCount} measured contrast pairs (gate results)',
+      proofShiki: 'Syntax highlighting check (${shikiCount} Shiki tokens) & neutral ramps',
+    },
+  }
+  const ACCENT_EN = { cinnabar: 'Cinnabar', indigo: 'Indigo', pine: 'Bamboo Green', ink: 'Pine Soot' }
+
+  let lang = 'zh'
   let scheme = 'light'
   let stock = false
   let scene = 'chat'
   let accent = 'cinnabar'
+  let cvd = 'normal'
+  let simContrast = false
+  let simLatinStamp = false
   const layers = { paper: true, round: true, glass: 'standard' }
+  const langToggleBtn = document.getElementById('langToggleBtn')
+  const simContrastBtn = document.getElementById('simContrastBtn')
+  const simStampBtn = document.getElementById('simStampBtn')
+
+  function applyLang() {
+    document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN'
+    const dict = I18N[lang]
+    for (const el of document.querySelectorAll('[data-i18n]')) {
+      const k = el.dataset.i18n
+      if (dict && dict[k] !== undefined) el.textContent = dict[k]
+    }
+    for (const el of document.querySelectorAll('[data-accent-label]')) {
+      const id = el.dataset.accentLabel
+      el.textContent = lang === 'en' ? (ACCENT_EN[id] || id) : (ACCENTS[id]?.name || id)
+    }
+    if (langToggleBtn) langToggleBtn.textContent = lang === 'en' ? '中文' : 'EN'
+  }
 
   function applyAccentVars() {
     const preset = ACCENTS[accent]
@@ -1978,21 +2145,37 @@ ${bootEntranceCss()}
   }
 
   function syncUi() {
-    const schemeName = scheme === 'light' ? '浅色' : '深色'
-    const aName = ACCENTS[accent]?.name || '朱砂'
-    const label = stock ? '原生 · ' + schemeName : aName + ' · ' + schemeName
+    const isEn = lang === 'en'
+    const schemeName = isEn ? (scheme === 'light' ? 'Light' : 'Dark') : (scheme === 'light' ? '浅色' : '深色')
+    const aName = isEn ? (ACCENT_EN[accent] || 'Cinnabar') : (ACCENTS[accent]?.name || '朱砂')
+    const label = stock ? (isEn ? 'Stock · ' : '原生 · ') + schemeName : aName + ' · ' + schemeName
     wb.toggleAttribute('data-stock', stock)
     wb.toggleAttribute('data-no-paper', !layers.paper)
     wb.toggleAttribute('data-no-round', !layers.round)
     wb.dataset.glass = layers.glass
     wb.toggleAttribute('data-no-glass', layers.glass === 'off')
+    if (cvd === 'normal') wb.removeAttribute('data-cvd')
+    else wb.dataset.cvd = cvd
+    if (simContrast) wb.dataset.simContrast = 'more'
+    else wb.removeAttribute('data-sim-contrast')
+    document.body.toggleAttribute('data-cinnabar-stamp', simLatinStamp)
+    if (simLatinStamp) document.body.setAttribute('data-cinnabar-stamp', 'latin')
+    if (simContrastBtn) simContrastBtn.setAttribute('aria-checked', String(simContrast))
+    if (simStampBtn) simStampBtn.setAttribute('aria-checked', String(simLatinStamp))
+    for (const btn of document.querySelectorAll('[data-cvd-btn]')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.cvdBtn === cvd))
+    }
     wbBadge.textContent = label
     wbSideLabel.textContent = label
-    wbSettingStatus.textContent = stock ? '已关闭（当前显示原生外观）' : '已启用「' + aName + ' · ' + schemeName + '」'
+    wbSettingStatus.textContent = stock
+      ? (isEn ? 'Disabled (showing stock DSH)' : '已关闭（当前显示原生外观）')
+      : (isEn ? aName + ' · ' + schemeName + ' enabled' : '已启用「' + aName + ' · ' + schemeName + '」')
     const settingTitle = document.getElementById('wbSettingTitle')
-    if (settingTitle) settingTitle.textContent = aName + ' · 主题'
+    if (settingTitle) settingTitle.textContent = aName + (isEn ? ' · Theme' : ' · 主题')
     const heroPhrase = document.getElementById('heroAccentPhrase')
-    if (heroPhrase) heroPhrase.textContent = accent === 'cinnabar' ? '配一点朱砂红' : '当前点缀色：' + aName
+    if (heroPhrase) heroPhrase.textContent = isEn
+      ? ('accented with ' + aName)
+      : (accent === 'cinnabar' ? '配一点朱砂红' : '当前点缀色：' + aName)
     for (const el of document.querySelectorAll('[data-menu-accent]')) el.textContent = aName
     swMaster.setAttribute('aria-checked', String(!stock))
 
@@ -2021,14 +2204,37 @@ ${bootEntranceCss()}
       el.dataset.active = String(el.dataset.scene === scene)
     }
 
-    const hints = {
-      chat: '↕ 滚动下方对话，观察正文从液态玻璃输入框背后模糊滑过',
-      welcome: '欢迎页：56px ' + aName + '鲸鱼印 + 衬线标题与 48px 短线',
-      settings: '点缀色、深浅偏好与装饰层开关直接联动左侧工作台',
-    }
+    const hints = lang === 'en'
+      ? {
+          chat: '↕ Scroll below to see prose blur softly behind the liquid glass composer',
+          welcome: 'Welcome: 56px ' + aName + ' whale seal + serif title with 48px rule',
+          settings: 'Accent, scheme, and layer toggles update the workbench live',
+        }
+      : {
+          chat: '↕ 滚动下方对话，观察正文从液态玻璃输入框背后模糊滑过',
+          welcome: '欢迎页：56px ' + aName + '鲸鱼印 + 衬线标题与 48px 短线',
+          settings: '点缀色、深浅偏好与装饰层开关直接联动左侧工作台',
+        }
     wbHint.textContent = hints[scene] || ''
     applyAccentVars()
     void BASE_ACCENT_KEYS
+  }
+
+  if (langToggleBtn) {
+    langToggleBtn.addEventListener('click', () => {
+      lang = lang === 'zh' ? 'en' : 'zh'
+      applyLang()
+      syncUi()
+    })
+  }
+  for (const btn of document.querySelectorAll('[data-cvd-btn]')) {
+    btn.addEventListener('click', () => { cvd = btn.dataset.cvdBtn; syncUi() })
+  }
+  if (simContrastBtn) {
+    simContrastBtn.addEventListener('click', () => { simContrast = !simContrast; syncUi() })
+  }
+  if (simStampBtn) {
+    simStampBtn.addEventListener('click', () => { simLatinStamp = !simLatinStamp; syncUi() })
   }
 
   function setScheme(next) {

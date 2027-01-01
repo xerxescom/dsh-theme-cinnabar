@@ -22,7 +22,7 @@
 | 维度 | 现状 |
 |---|---|
 | 配色与门禁 | 189 个 token + 8 个非颜色声明，4 套点缀色（朱砂 / 靛青 / 竹青 / 松烟）× 2 浅（宣纸 / 素笺）× 2 深（暖墨 / 玄墨）= **16/16 正交矩阵 PASS**，82/82 组配对 PASS + APCA-W3 `0.0.98G-4g` 双轨审计 |
-| 离线校验 | 门禁 123/123、运行时冒烟 83/83、宿主契约 21/21、核心回归 4/4（含像素差分）、点缀色/玻璃回归 12/12、60 轮流式 RecalcStyle +15.4ms（标准）/ +15.52ms（晶透） |
+| 离线校验 | 门禁 125/125、运行时冒烟 86/86、宿主契约 21/21、核心回归 4/4（含像素差分）、点缀色/玻璃回归 12/12、60 轮流式 RecalcStyle +15.4ms（标准）/ +15.52ms（晶透） |
 | 真机验收 | DSH `0.4.0-rc.2` 深色（DPR 1.75）`live-check` 12/12 通过，`--reading` 正文 14px/24px 对比度 14.55:1；详见 [docs/limitations.md](limitations.md#已验证宿主版本) |
 | 上游巡检 | `.github/workflows/host-drift.yml` 每日读取 Windows x64 更新源与 npm `latest/next/alpha` 频道 |
 | 历史遗留观测项 | 含嵌套元素的专用阅读验收会话（`live-check --reading`）与 Windows 高对比/实机缩放复核仍保留为真机验收常备项 |
@@ -199,7 +199,11 @@
   2. 允许用户为当前工作区指定专属点缀色（例如生产项目=朱砂、实验项目=竹青、文档项目=靛青），切换会话时自动通过 View Transition 切换点缀色，无绑定时回到全局点缀色。
 - **验收标准**：冒烟覆盖多工作区切换、删除绑定、宿主无此服务时的静默退化。
 
-### [ ] P2-4 · 国际化深化（中 / 英 / 日 + 印章语境 + 双语在线预览）
+### [x] P2-4 · 国际化深化（中 / 英 / 日 + 印章语境 + 双语在线预览）
+- **完成记录（2027-01-01）**：
+  - 新增 [locale/ja.json](../locale/ja.json) 与客户端 `MESSAGES.ja`，在 `tools/checks/17-wiring.mjs` 加入 `zh/en/ja` 三语元数据与键集合 100% 一致性校验；
+  - `tools/stamp.mjs` 与 `src/client.js` 新增可选「缩印（ERR/CUT）」（`data-cinnabar-stamp="latin"`，`dsh-theme-cinnabar:stamp`），默认仍为汉字印（`误`/`断`）；
+  - `tools/preview.mjs` 新增顶栏中/英切换、SVG 色觉障碍模拟（绿色弱 / 红色弱 / 蓝黄色弱）、基于 `report.access` 的高对比模拟与印章实时切换；补齐门禁与冒烟（**125/125** + **86/86**）。
 - **涉及文件**：[src/client.js](../src/client.js)、`locale/ja.json`、[tools/stamp.mjs](../tools/stamp.mjs)、[tools/preview.mjs](../tools/preview.mjs)、[tools/smoke.mjs](../tools/smoke.mjs)。
 - **详细设计**：
   1. 增加 `ja`（日语）词典与包元数据本地化。
