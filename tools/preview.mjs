@@ -1,13 +1,10 @@
 /**
- * Emits `preview.html` — a self-contained, interactive preview of the palette.
+ * Emits `preview.html` — a self-contained, interactive showcase of Cinnabar (朱砂).
  *
- * It reads the real token values from `tools/tokens.json` (never hard-codes a
- * colour) and renders the three places a theme is judged: a conversation, a
- * code block, and a settings/menu surface. Light and dark are both drawn side by
- * side so a palette that only works in one scheme is obvious at a glance.
- *
- * The optional background image is previewed at the bottom with a slider for the
- * wash strength, because that is the one parameter a user will want to tune.
+ * Deployed to GitHub Pages as `index.html` by `.github/workflows/pages.yml`.
+ * Every colour, contrast number and decorative stylesheet layer is pulled from
+ * `tools/tokens.json`, `tools/report.json` and the real generator modules so the
+ * demo cannot drift from what `lib/client.js` ships.
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -18,46 +15,26 @@ import { detailsCss } from './details.mjs'
 import { bootEntranceCss } from './motion.mjs'
 import { derivePaper, paperCss, paperVariables } from './paper.mjs'
 import { deriveProse, proseCss, proseVariables } from './prose.mjs'
+import { identityCss } from './identity.mjs'
+import { roundCss } from './round.mjs'
+import { stampCss } from './stamp.mjs'
+import { codeblockCss } from './codeblock.mjs'
+import { tocCss } from './toc.mjs'
+import { heroCss } from './hero.mjs'
+import { runningCss } from './running.mjs'
 import { WHALE_PATH, WHALE_VIEWBOX } from './whale.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..')
 
+const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
 const data = JSON.parse(readFileSync(join(HERE, 'tokens.json'), 'utf8'))
 const report = JSON.parse(readFileSync(join(HERE, 'report.json'), 'utf8'))
 const tokens = data.tokens
 const motion = report.motion ?? null
 if (motion === null) throw new Error('report.json has no motion block — run `node tools/palette.mjs` first')
 
-/**
- * The reading-surface layer: derived colours and the sheet itself, re-scoped
- * from `<body>` to the preview's mode cards so the demo below is the shipped
- * text, not a hand-made imitation.
- */
-const prose = deriveProse(tokens)
-const prosePreviewVars = proseVariables(prose)
-  .replaceAll('body[data-ds-dark-theme]', '[data-mode="dark"]')
-  .replaceAll('body {', '[data-mode="light"] {')
-const prosePreviewCss = proseCss().replaceAll('body [data-chat-turn]', '.mode [data-chat-turn]')
-const proseRow = (mode, fg, on) => prose.contrast.find((row) => row.mode === mode && row.fg === fg && row.on === on)
-
-/**
- * The paper layer, re-scoped from `<body>` to the cards: the grain applies to
- * the `[data-chat-turn]` demos below, and the elevation variables are scoped to
- * each card so the menu and panels show the warm shadow.
- */
-const paper = derivePaper(tokens)
-const paperPreviewVars = paperVariables(paper)
-  .replaceAll('body[data-ds-dark-theme]', '[data-mode="dark"]')
-  .replaceAll('body {', '[data-mode="light"] {')
-const paperPreviewCss = paperCss()
-  // In the app the texture rides the scroller; the preview has no scroller, so
-  // it is re-scoped to the message-row demo blocks.
-  .replaceAll('body [data-conversation-scroll]', '.mode [data-chat-turn]')
-  .replaceAll('body,\nbody *', '[data-mode],\n[data-mode] *')
-
-/** The finish layer: page scrollbar pseudo-elements stay global; controls are card-scoped. */
-const detailsPreviewCss = detailsCss().replaceAll('body [data-chat-turn]', '.mode [data-chat-turn]')
+const REPO_URL = 'https://github.com/xerxescom/dsh-theme-cinnabar'
 
 /**
  * @param {string} name
@@ -66,149 +43,758 @@ const detailsPreviewCss = detailsCss().replaceAll('body [data-chat-turn]', '.mod
  */
 const colour = (name, mode) => tokens[name]?.[mode] ?? 'currentColor'
 
-/** Render the `--dsw-*` token map as a CSS custom-property block for one scheme. */
-function cssBlock(mode) {
-  const lines = Object.entries(tokens).map(([name, pair]) => `  ${name}: ${pair[mode]};`)
-  return `[data-mode="${mode}"] {\n  color-scheme: ${mode};\n${lines.join('\n')}\n}`
+/**
+ * @param {string} fgName
+ * @param {string} bgName
+ * @param {'light' | 'dark'} mode
+ */
+const ratioOf = (fgName, bgName, mode) =>
+  contrast(parseColor(colour(fgName, mode)), parseColor(colour(bgName, mode))).toFixed(2)
+
+/** Render the `--dsw-*` and `--shiki-*` token map for one scheme. */
+function cssTokenLines(mode) {
+  return Object.entries(tokens)
+    .map(([name, pair]) => `  ${name}: ${pair[mode]};`)
+    .join('\n')
 }
 
 /**
- * The shipped glass material, re-scoped from `<body>` to the preview's dark
- * card. Same text that ships in `lib/client.js` — so a wrong number here would
- * show up in the preview, not only in the app.
+ * Re-scope a shipped stylesheet (written against `body ...`) so it paints
+ * inside `#workbench:not([data-stock])`. That lets the visitor flip the
+ * simulated desktop app between Cinnabar and stock DSH without turning off the
+ * surrounding page's theme.
  */
-const glassPreview = glassCss()
-  .replaceAll('body:not([data-ds-dark-theme])', '.mode[data-mode="light"]')
-  .replaceAll('body[data-ds-dark-theme]', '.mode[data-mode="dark"]')
+function scopeToWorkbench(css) {
+  return css
+    .replaceAll('body:not([data-ds-dark-theme]) ', 'body:not([data-ds-dark-theme]) #workbench:not([data-stock]) ')
+    .replaceAll('body[data-ds-dark-theme] ', 'body[data-ds-dark-theme] #workbench:not([data-stock]) ')
+    .replaceAll('body,\nbody *', '#workbench:not([data-stock]),\n#workbench:not([data-stock]) *')
+    .replaceAll('body {\n', '#workbench:not([data-stock]) {\n')
+    .replaceAll('body[data-ds-dark-theme] {\n', 'body[data-ds-dark-theme] #workbench:not([data-stock]) {\n')
+    .replaceAll('body [', '#workbench:not([data-stock]) [')
+    .replaceAll('body ::', '#workbench:not([data-stock]) ::')
+}
 
-/** What the composer's text clears once the pane is translucent over white. */
-const glassWorstCase = (() => {
+const prose = deriveProse(tokens)
+const paper = derivePaper(tokens)
+
+const proseRow = (mode, fg, on) => prose.contrast.find((row) => row.mode === mode && row.fg === fg && row.on === on)
+
+/** What the composer's text clears once the pane is translucent over its bound. */
+const glassWorstCaseDark = (() => {
   const [r, g, b] = parseColor(colour('--dsw-specific-input-major', 'dark'))
   return contrast(parseColor(colour('--dsw-alias-label-primary', 'dark')), [r, g, b, GLASS.fill], parseColor('#ffffff'))
 })()
 
-/** The light pane's tighter number: secondary text over a pure-black backdrop. */
-const lightWorstCase = (() => {
+const glassWorstCaseLight = (() => {
   const [r, g, b] = parseColor(colour('--dsw-alias-bg-base', 'light'))
   const tint = GLASS_LIGHT.tint / 100
   const pane = [r, g, b].map((channel) => Math.round(channel * tint + 255 * (1 - tint)))
   return contrast(parseColor(colour('--dsw-alias-label-secondary', 'light')), [...pane, GLASS_LIGHT.fill], parseColor('#000000'))
 })()
 
+/** Real shipped decorative stylesheets, scoped to `#workbench:not([data-stock])`. */
+const workbenchCinnabarCss = scopeToWorkbench(
+  [
+    glassCss(),
+    runningCss(),
+    proseCss(),
+    identityCss(),
+    roundCss(),
+    stampCss(),
+    codeblockCss(),
+    tocCss(),
+    heroCss(),
+    paperCss(),
+    detailsCss(),
+  ].join('\n\n'),
+)
+
+const proseVarsCss = proseVariables(prose)
+const paperVarsCss = paperVariables(paper)
+
 const ratioRows = report.pairs
   .map(
     (p) =>
       `<tr><td>${p.mode === 'light' ? '浅色' : '深色'}</td><td>${p.why}</td><td class="num">${p.ratio.toFixed(2)}</td><td class="num">${p.floor.toFixed(1)}</td><td class="${p.status === 'PASS' ? 'pass' : p.status === 'INHERITED' ? 'inherit' : 'fail'}">${p.status}</td></tr>`,
   )
-  .join('\n      ')
+  .join('\n          ')
 
 const shikiRows = report.shiki
-  .map((s) => `<tr><td>${s.mode}</td><td><code>${s.token.replace('--shiki-token-', '')}</code></td><td class="num">${s.ratio.toFixed(2)}</td><td class="${s.status === 'PASS' ? 'pass' : 'fail'}">${s.status}</td></tr>`)
-  .join('\n      ')
+  .map(
+    (s) =>
+      `<tr><td>${s.mode === 'light' ? '浅色' : '深色'}</td><td><code>${s.token.replace('--shiki-token-', '')}</code></td><td class="num">${s.ratio.toFixed(2)}</td><td class="${s.status === 'PASS' ? 'pass' : 'fail'}">${s.status}</td></tr>`,
+  )
+  .join('\n          ')
 
 const lowest = [...report.pairs].sort((a, b) => a.ratio - b.ratio).slice(0, 3)
+
+const fishSvg = (width) =>
+  `<svg width="${width}" viewBox="${WHALE_VIEWBOX}" fill="currentColor" aria-hidden="true"><path d="${WHALE_PATH}"/></svg>`
+
+const lightSwatches = Object.entries(tokens)
+  .filter(([name]) => name.startsWith('--dsw-static-'))
+  .map(([, pair]) => `<div class="swatch" style="background:${pair.light}" title="${pair.light}"></div>`)
+  .join('\n          ')
+
+const darkSwatches = Object.entries(tokens)
+  .filter(([name]) => name.startsWith('--dsw-static-'))
+  .map(([, pair]) => `<div class="swatch" style="background:${pair.dark}" title="${pair.dark}"></div>`)
+  .join('\n          ')
+
+const tokenCount = Object.keys(tokens).length
+const pairCount = report.pairs.length
+const passCount = report.pairs.filter((p) => p.status === 'PASS').length
+const shikiCount = report.shiki.length
 
 const html = `<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cinnabar 朱砂 — 预览</title>
+<title>朱砂 Cinnabar — DeepSeek Harness 暖墨朱砂主题预览</title>
+<meta name="description" content="宣纸暖白与墨黑朱砂：${pairCount} 组对比度门禁、双色液态玻璃输入框、回合版框与侧栏运行状态提示，不改动原深浅偏好。">
 <style>
-${cssBlock('light')}
-${cssBlock('dark')}
-
-/* The previewed motion palette, scoped per card the way the real plugin scopes
-   it to <body>. Selection and focus therefore show the real values. */
-[data-mode="light"] { --cinnabar-selection: ${motion.selection.light}; --cinnabar-selection-text: ${motion.selectionText.light}; --cinnabar-focus-halo: ${motion.focusHalo.light}; }
-[data-mode="dark"] { --cinnabar-selection: ${motion.selection.dark}; --cinnabar-selection-text: ${motion.selectionText.dark}; --cinnabar-focus-halo: ${motion.focusHalo.dark}; }
-[data-mode="dark"] ::selection { background: ${motion.selection.dark}; color: ${motion.selectionText.dark}; }
-
-/* The reading surface, re-scoped to the cards. Same text that ships in
-   lib/client.js: the derived variables plus the scoped rules. */
-${prosePreviewVars}
-
-${prosePreviewCss}
-
-/* The paper layer: grain on the message-row demos, warm elevation on every
-   card/menu below. Re-scoped from body to the cards. The stroke variable is a
-   host primitive the shipped design system defines; the preview has no host
-   CSS, so it is supplied here or the shadow value would be invalid. */
-[data-mode] {
+/* ---- theme tokens (generated from tools/tokens.json) ---- */
+body {
+  color-scheme: light;
+${cssTokenLines('light')}
   --dsw-elevation-stroke: 0 0 0 .5px var(--dsw-alias-border-l1, rgba(0, 0, 0, 0.08));
+  --dsw-alias-border-l1: color-mix(in srgb, var(--dsw-alias-label-primary) 9%, transparent);
+  --dsw-alias-border-l2: color-mix(in srgb, var(--dsw-alias-label-primary) 15%, transparent);
+  --dsw-alias-border-l3: color-mix(in srgb, var(--dsw-alias-label-primary) 24%, transparent);
+  --cinnabar-selection: ${motion.selection.light};
+  --cinnabar-selection-text: ${motion.selectionText.light};
+  --cinnabar-focus-halo: ${motion.focusHalo.light};
+  --cinnabar-ease: cubic-bezier(.22, .61, .36, 1);
+  --cinnabar-dur: 180ms;
 }
-${paperPreviewVars}
 
-${paperPreviewCss}
+body[data-ds-dark-theme] {
+  color-scheme: dark;
+${cssTokenLines('dark')}
+  --dsw-alias-border-l1: color-mix(in srgb, var(--dsw-alias-label-primary) 10%, transparent);
+  --dsw-alias-border-l2: color-mix(in srgb, var(--dsw-alias-label-primary) 17%, transparent);
+  --dsw-alias-border-l3: color-mix(in srgb, var(--dsw-alias-label-primary) 28%, transparent);
+  --cinnabar-selection: ${motion.selection.dark};
+  --cinnabar-selection-text: ${motion.selectionText.dark};
+  --cinnabar-focus-halo: ${motion.focusHalo.dark};
+}
 
-${detailsPreviewCss}
+${proseVarsCss}
 
-/* Preview-only scaffolding for the prose demo: the host draws its own table
-   rules, so the card supplies them and the prose layer adds the ledger. */
-.prose-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 4px 0 0; font-variant-numeric: tabular-nums; }
-.prose-table th, .prose-table td { text-align: start; padding: 8px 14px; border-bottom: .5px solid var(--dsw-alias-border-l2); }
-.prose-table th:first-child, .prose-table td:first-child { padding-left: 0; }
-.prose-table th { font-weight: 600; }
-.prose-demo h2 { font-size: 17px; margin: 4px 0 16px; }
-.prose-demo blockquote { margin: 12px 0; }
+${paperVarsCss}
 
-:root { --gap: 16px; }
+/* ---- stock DSH tokens for interactive Before/After comparison ---- */
+#workbench[data-stock] {
+  --dsw-alias-bg-base: #ffffff;
+  --dsw-alias-bg-layer-1: #fafafa;
+  --dsw-alias-bg-layer-2: #f5f5f5;
+  --dsw-alias-bg-layer-3: #ededed;
+  --dsw-specific-sidebar-fill: #f7f7f8;
+  --dsw-specific-sidebar-nav-item-active: #ebebed;
+  --dsw-specific-bubble: #eff6ff;
+  --dsw-specific-input-major: #f4f4f5;
+  --dsw-specific-menu: #ffffff;
+  --dsw-alias-label-primary: #18181b;
+  --dsw-alias-label-secondary: #52525b;
+  --dsw-alias-label-tertiary: #71717a;
+  --dsw-alias-label-caption: #a1a1aa;
+  --dsw-alias-border-l1: #e4e4e7;
+  --dsw-alias-border-l2: #d4d4d8;
+  --dsw-alias-border-l3: #a1a1aa;
+  --dsw-alias-link: #4176e6;
+  --dsw-alias-state-business-primary: #4176e6;
+  --dsw-alias-state-business-tertiary: #dbeafe;
+  --dsw-alias-markdown-inline-code: #f4f4f5;
+  --dsw-alias-markdown-code-block: #f8f9fa;
+  --dsw-alias-markdown-code-block-banner: #eef0f3;
+  --shiki-background: #f8f9fa;
+  --shiki-foreground: #24292e;
+  --shiki-token-keyword: #cf222e;
+  --shiki-token-function: #8250df;
+  --shiki-token-string: #0a3069;
+  --shiki-token-constant: #0550ae;
+  --shiki-token-comment: #6e7781;
+  --shiki-token-parameter: #24292e;
+  --shiki-token-punctuation: #57606a;
+  --dsw-elevation-soft: 0 2px 10px rgba(0, 0, 0, 0.06);
+  --dsw-elevation-panel: 0 4px 16px rgba(0, 0, 0, 0.08);
+  --dsw-elevation-prominent: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+body[data-ds-dark-theme] #workbench[data-stock] {
+  --dsw-alias-bg-base: #151517;
+  --dsw-alias-bg-layer-1: #1c1c1f;
+  --dsw-alias-bg-layer-2: #242428;
+  --dsw-alias-bg-layer-3: #2e2e33;
+  --dsw-specific-sidebar-fill: #1a1a1d;
+  --dsw-specific-sidebar-nav-item-active: #27272c;
+  --dsw-specific-bubble: #1e293b;
+  --dsw-specific-input-major: #222226;
+  --dsw-specific-menu: #242428;
+  --dsw-alias-label-primary: #f4f4f5;
+  --dsw-alias-label-secondary: #a1a1aa;
+  --dsw-alias-label-tertiary: #71717a;
+  --dsw-alias-label-caption: #52525b;
+  --dsw-alias-border-l1: #27272a;
+  --dsw-alias-border-l2: #3f3f46;
+  --dsw-alias-border-l3: #52525b;
+  --dsw-alias-link: #7aaaff;
+  --dsw-alias-state-business-primary: #7aaaff;
+  --dsw-alias-state-business-tertiary: #1e3a5f;
+  --dsw-alias-markdown-inline-code: #27272a;
+  --dsw-alias-markdown-code-block: #1b1b1f;
+  --dsw-alias-markdown-code-block-banner: #232329;
+  --shiki-background: #1b1b1f;
+  --shiki-foreground: #e4e4e7;
+  --shiki-token-keyword: #ff7b72;
+  --shiki-token-function: #d2a8ff;
+  --shiki-token-string: #a5d6ff;
+  --shiki-token-constant: #79c0ff;
+  --shiki-token-comment: #8b949e;
+  --shiki-token-parameter: #e4e4e7;
+  --shiki-token-punctuation: #a1a1aa;
+  --dsw-elevation-soft: 0 2px 12px rgba(0, 0, 0, 0.35);
+  --dsw-elevation-panel: 0 4px 18px rgba(0, 0, 0, 0.45);
+  --dsw-elevation-prominent: 0 8px 28px rgba(0, 0, 0, 0.55);
+}
+
+/* ---- page shell & typography ---- */
 * { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-  transition: background-color .25s, color .25s;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font: 14px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 220ms var(--cinnabar-ease), color 220ms var(--cinnabar-ease);
 }
-.mode { background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); padding: 28px; }
-.mode[data-mode="light"] { color-scheme: light; }
-.mode[data-mode="dark"] { color-scheme: dark; }
-
-/* Selection: the warm wash replaces the browser's default blue. */
-.mode ::selection { background: var(--cinnabar-selection); color: var(--cinnabar-selection-text); }
-
-/* Focus: cinnabar ring plus a soft halo. */
-.mode .composer:focus-visible,
-.mode button:focus-visible {
+body ::selection { background: var(--cinnabar-selection); color: var(--cinnabar-selection-text); }
+body :is(a, button, input, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--dsw-alias-state-business-primary);
   outline-offset: 2px;
   box-shadow: 0 0 0 4px var(--cinnabar-focus-halo);
 }
-
-.label { font-size: 12px; color: var(--dsw-alias-label-tertiary); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
-.caption { font-size: 12px; color: var(--dsw-alias-label-caption); }
-.secondary { color: var(--dsw-alias-label-secondary); }
 a { color: var(--dsw-alias-link); }
-h1 { font-size: 20px; margin: 0 0 6px; }
-h2 { font-size: 15px; margin: 0 0 10px; font-weight: 600; }
-h3 { font-size: 13px; margin: 18px 0 8px; font-weight: 600; }
 
-.shell { display: grid; grid-template-columns: 220px 1fr 200px; gap: var(--gap); max-width: 1180px; margin: 0 auto; }
-@media (max-width: 1040px) { .shell { grid-template-columns: 1fr; } }
-
-.panel { border-radius: var(--dsw-radius-md); padding: 14px; }
-.sidebar { background: var(--dsw-specific-sidebar-fill); border: 1px solid var(--dsw-alias-border-l2); }
-.nav { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
-.nav div { padding: 6px 8px; border-radius: var(--dsw-radius-sm); }
-.nav .active { background: var(--dsw-specific-sidebar-nav-item-active); }
-.aside { background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l2); font-size: 12px; }
-
-.turn { margin-bottom: 18px; font-size: 14px; line-height: 1.7; }
-.turn .who { font-size: 11px; color: var(--dsw-alias-label-tertiary); margin-bottom: 4px; }
-.bubble { background: var(--dsw-specific-bubble); border-radius: var(--dsw-radius-md); padding: 10px 14px; }
-.quote { border-left: 3px solid var(--dsw-alias-border-l3); background: var(--dsw-alias-markdown-citation); padding: 8px 12px; border-radius: 0 var(--dsw-radius-sm) var(--dsw-radius-sm) 0; margin: 10px 0; }
-.inline-code { background: var(--dsw-alias-markdown-inline-code); padding: 1px 5px; border-radius: 4px; font-family: var(--ds-font-family-code, Consolas, monospace); font-size: 12.5px; }
-
-.code {
-  background: var(--dsw-alias-markdown-code-block);
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: var(--dsw-radius-sm);
-  font-family: "SF Mono", "JetBrains Mono", Consolas, monospace;
-  font-size: 12.5px;
-  line-height: 1.65;
-  overflow: auto;
+.serif {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Noto Serif SC",
+    "Source Han Serif SC", "Songti SC", STSong, SimSun, serif;
 }
-.code .banner { background: var(--dsw-alias-markdown-code-block-banner); padding: 6px 12px; border-bottom: 1px solid var(--dsw-alias-border-l1); font-size: 11px; color: var(--dsw-alias-label-tertiary); }
-.code pre { margin: 0; padding: 10px 12px; }
+.mono {
+  font-family: "JetBrains Mono", "SF Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
+}
+
+.page-wrap {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ---- sticky minimal top bar ---- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 86%, transparent);
+  border-bottom: 1px solid var(--dsw-alias-border-l2);
+}
+.topbar-inner {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--dsw-alias-label-primary);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14px;
+}
+.brand-seal {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--dsw-alias-state-business-primary);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-bg-base) 45%, transparent);
+  transform: rotate(-3deg);
+  flex: none;
+}
+.version-pill {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--dsw-alias-state-business-tertiary);
+  color: var(--dsw-alias-state-business-primary);
+}
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  appearance: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  padding: 7px 13px;
+  border-radius: 8px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background-color 140ms var(--cinnabar-ease), border-color 140ms var(--cinnabar-ease), color 140ms var(--cinnabar-ease);
+}
+.btn:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.btn-primary {
+  background: var(--dsw-alias-state-business-primary);
+  color: var(--dsw-alias-bg-base);
+  border-color: transparent;
+}
+.btn-primary:hover { opacity: 0.92; background: var(--dsw-alias-state-business-primary); }
+.btn-ghost { background: transparent; border-color: transparent; color: var(--dsw-alias-label-secondary); }
+.btn-ghost:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-2);
+}
+.segmented button {
+  appearance: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 11px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+  transition: background-color 140ms var(--cinnabar-ease), color 140ms var(--cinnabar-ease);
+}
+.segmented button[aria-pressed="true"] {
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  box-shadow: 0 1px 3px rgba(35, 32, 28, 0.12), inset 0 0 0 1px var(--dsw-alias-border-l1);
+}
+body[data-ds-dark-theme] .segmented button[aria-pressed="true"] {
+  background: var(--dsw-alias-bg-layer-3);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+/* ---- editorial hero ---- */
+.hero {
+  padding: 34px 0 22px;
+  text-align: center;
+}
+.hero-mark-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.hero-seal {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  color: var(--dsw-alias-bg-base);
+  background: var(--dsw-alias-state-business-primary);
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-bg-base) 42%, transparent), var(--cinnabar-shadow-soft);
+  transform: rotate(-2deg);
+  flex: none;
+}
+.hero-title {
+  margin: 0;
+  font-size: clamp(28px, 4.4vw, 38px);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  padding-bottom: 10px;
+  background-image: linear-gradient(90deg, var(--dsw-alias-state-business-primary), transparent);
+  background-size: 56px 2px;
+  background-position: left bottom;
+  background-repeat: no-repeat;
+  text-align: left;
+}
+.hero-sub {
+  margin: 0 auto 18px;
+  max-width: 620px;
+  font-size: 15px;
+  line-height: 1.72;
+  color: var(--dsw-alias-label-secondary);
+}
+.hero-cta {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.hero-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  padding: 7px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+  font-size: 12.5px;
+  color: var(--dsw-alias-label-secondary);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.hero-stats strong {
+  color: var(--dsw-alias-label-primary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- workbench controls & simulated desktop window ---- */
+.wb-section {
+  padding: 12px 0 42px;
+}
+.wb-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.wb-toolbar-left, .wb-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.wb-hint {
+  font-size: 12px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+#workbench {
+  border-radius: 14px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  overflow: hidden;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  box-shadow: var(--cinnabar-shadow-prominent);
+  transition: background-color 220ms var(--cinnabar-ease), color 220ms var(--cinnabar-ease);
+}
+#workbench[data-stock] {
+  box-shadow: 0 18px 48px -20px rgba(0, 0, 0, 0.22);
+}
+.wb-chrome {
+  height: 36px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--dsw-specific-sidebar-fill);
+  border-bottom: 1px solid var(--dsw-alias-border-l2);
+  font-size: 11.5px;
+  color: var(--dsw-alias-label-tertiary);
+}
+.wb-dots { display: flex; gap: 6px; margin-right: 6px; }
+.wb-dots span { width: 10px; height: 10px; border-radius: 999px; background: color-mix(in srgb, var(--dsw-alias-label-tertiary) 32%, transparent); }
+.wb-badge {
+  margin-left: auto;
+  font-size: 11px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--dsw-alias-state-business-tertiary);
+  color: var(--dsw-alias-state-business-primary);
+  font-weight: 500;
+}
+
+.wb-shell {
+  display: grid;
+  grid-template-columns: 244px minmax(0, 1fr);
+  height: 580px;
+}
+@media (max-width: 820px) {
+  .wb-shell { grid-template-columns: 1fr; height: auto; min-height: 580px; }
+  .wb-sidebar { display: none; }
+}
+
+.wb-sidebar {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 12px 14px;
+  background: var(--dsw-specific-sidebar-fill);
+  border-right: 0.5px solid var(--dsw-alias-border-l2);
+}
+.wb-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  margin-bottom: 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.wb-new {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.wb-nav-heading {
+  padding: 18px 8px 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-tertiary);
+}
+.wb-project {
+  padding: 6px 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-secondary);
+}
+.wb-sessions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.wb-session {
+  appearance: none;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  padding: 7px 10px;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+}
+.wb-session:hover { background-color: var(--dsw-alias-interactive-bg-hover); }
+.wb-session[aria-selected="true"] {
+  color: var(--dsw-alias-label-primary);
+  font-weight: 500;
+}
+#workbench[data-stock] .wb-session[aria-selected="true"] {
+  background: var(--dsw-specific-sidebar-nav-item-active);
+  border-radius: 8px;
+}
+.wb-session-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wb-session-meta {
+  flex: none;
+  font-size: 10.5px;
+  color: var(--dsw-alias-label-tertiary);
+}
+.wb-sidebar-foot {
+  margin-top: auto;
+  padding: 10px 8px 0;
+  border-top: 0.5px solid var(--dsw-alias-border-l1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--dsw-alias-label-tertiary);
+}
+.wb-sidebar-foot button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+.wb-sidebar-foot button:hover { color: var(--dsw-alias-label-primary); }
+
+.wb-main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--dsw-alias-bg-base);
+}
+.wb-scene { display: none; flex: 1; min-height: 0; flex-direction: column; position: relative; }
+.wb-scene[data-active="true"] { display: flex; }
+
+.wb-topbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: 46px;
+  padding: 0 24px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+  font-size: 12.5px;
+  color: var(--dsw-alias-label-tertiary);
+}
+.wb-topbar strong {
+  margin-right: auto;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wb-topbar .active-tab { color: var(--dsw-alias-label-primary); font-weight: 500; }
+
+/* scrollable conversation viewport */
+.wb-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 28px 168px;
+  display: flex;
+  justify-content: center;
+  scroll-behavior: smooth;
+}
+@media (max-width: 820px) {
+  .wb-scroll { max-height: 520px; padding: 0 16px 156px; }
+}
+.wb-flow {
+  width: min(100%, 720px);
+  padding-top: 8px;
+  padding-bottom: 24px;
+  --dsh-chat-flow-gap: 8px;
+}
+/* Base turn styles (what stock DSH renders; Cinnabar layers enhance them when not [data-stock]) */
+.wb-flow [data-chat-turn] {
+  margin-top: 14px;
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+.wb-flow [data-chat-turn] p { margin: 0 0 10px; }
+.wb-flow [data-chat-turn] h2 { margin: 8px 0 14px; font-size: 16px; font-weight: 600; line-height: 1.4; }
+.wb-flow [data-chat-turn] blockquote {
+  margin: 10px 0 12px;
+  padding: 6px 12px;
+  border-left: 2px solid var(--dsw-alias-border-l3);
+  color: var(--dsw-alias-label-secondary);
+}
+.wb-flow [data-chat-turn] code:not(pre code) {
+  background: var(--dsw-alias-markdown-inline-code);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-family: "JetBrains Mono", "SF Mono", Consolas, monospace;
+  font-size: 12px;
+}
+.wb-flow [data-chat-turn] hr {
+  border: 0;
+  height: 1px;
+  background: var(--dsw-alias-border-l2);
+  margin: 16px 0;
+}
+.wb-flow [data-message-bubble] {
+  display: inline-block;
+  max-width: 82%;
+  padding: 9px 14px;
+  border-radius: 14px;
+  background: var(--dsw-specific-bubble);
+  color: var(--dsw-alias-label-primary);
+}
+#workbench[data-stock] .wb-flow [data-chat-turn]:has([data-message-bubble]) {
+  display: flex;
+  justify-content: flex-end;
+}
+#workbench[data-stock] .wb-flow [data-chat-turn][data-chat-flow-kind] {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1);
+  border: 0.5px solid var(--dsw-alias-border-l2);
+}
+
+.wb-details {
+  font-size: 12px;
+  color: var(--dsw-alias-label-tertiary);
+  padding: 2px 0 4px;
+}
+.wb-details summary { cursor: pointer; }
+.wb-details-body {
+  margin-top: 6px;
+  padding: 8px 12px;
+  border-left: 1px solid var(--dsw-alias-border-l2);
+  font-size: 12px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.wb-code-card {
+  margin: 10px 0 12px;
+  border: 0.5px solid var(--dsw-alias-border-l1);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--shiki-background);
+}
+.wb-code-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 14px;
+  background: var(--dsw-alias-markdown-code-block-banner);
+  font-size: 11px;
+  color: var(--dsw-alias-label-tertiary);
+}
+.wb-code-banner-left { display: flex; align-items: center; gap: 8px; }
+.wb-code-banner-actions { display: flex; gap: 10px; }
+.wb-code-banner button {
+  all: unset;
+  font-size: 11px;
+  cursor: pointer;
+  color: var(--dsw-alias-label-secondary);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+.wb-code-banner button:hover { color: var(--dsw-alias-label-primary); }
+.wb-code-card pre {
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--shiki-background);
+  color: var(--shiki-foreground);
+  font-family: "JetBrains Mono", "SF Mono", Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.65;
+  overflow-x: auto;
+}
+.wb-code-card[data-code-wrap="true"] pre { white-space: pre-wrap; word-break: break-word; }
 .tok-k { color: var(--shiki-token-keyword); }
 .tok-f { color: var(--shiki-token-function); }
 .tok-s { color: var(--shiki-token-string); }
@@ -216,351 +802,906 @@ h3 { font-size: 13px; margin: 18px 0 8px; font-weight: 600; }
 .tok-m { color: var(--shiki-token-comment); }
 .tok-p { color: var(--shiki-token-parameter); }
 .tok-x { color: var(--shiki-token-punctuation); }
-.tok-l { color: var(--shiki-token-link); }
 
-.composer { background: var(--dsw-specific-input-major); border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-lg); padding: 10px 14px; color: var(--dsw-alias-label-secondary); font-size: 13px; margin-top: 16px; }
-.seal { flex: none; width: 12px; height: 12px; border-radius: 2px; background: var(--dsw-alias-state-business-primary); box-shadow: inset 0 0 0 1px rgba(255,255,255,.55); }
-.status { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; font-size: 12px; }
-.pill { border-radius: 999px; padding: 2px 10px; }
-.pill.ok { background: var(--dsw-alias-state-success-tertiary); color: var(--dsw-alias-state-success-primary); }
-.pill.warn { background: var(--dsw-alias-state-warn-tertiary); color: var(--dsw-alias-state-warn-label); }
-.pill.bad { color: var(--dsw-alias-state-error-primary); }
-.pill.info { background: var(--dsw-alias-state-business-tertiary); color: var(--dsw-alias-state-business-primary); }
+.wb-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  margin: 8px 0 12px;
+  font-variant-numeric: tabular-nums;
+}
+.wb-table th, .wb-table td {
+  text-align: left;
+  padding: 7px 12px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+}
+.wb-table th:first-child, .wb-table td:first-child { padding-left: 0; }
+.wb-table th { font-weight: 600; color: var(--dsw-alias-label-secondary); }
+.wb-stamp-row {
+  padding: 6px 0 8px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+}
 
-.menu { background: var(--dsw-specific-menu); border: 1px solid var(--dsw-alias-border-l3); border-radius: var(--dsw-radius-md); padding: 6px; font-size: 13px; box-shadow: var(--dsw-elevation-panel); }
-.menu .item { padding: 6px 10px; border-radius: var(--dsw-radius-sm); }
-.menu .item:hover { background: var(--dsw-alias-interactive-bg-hover); }
-.menu .head { color: var(--dsw-alias-menu-icon); font-size: 11px; padding: 4px 10px; background: var(--dsw-alias-menu-group-header-fill); }
-
-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
-th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
-th { color: var(--dsw-alias-label-tertiary); font-weight: 600; }
-.num { text-align: right; }
-.pass { color: var(--dsw-alias-state-success-primary); }
-.inherit { color: var(--dsw-alias-state-warn-label); }
-.fail { color: var(--dsw-alias-state-error-primary); }
-
-.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(28px, 1fr)); gap: 4px; }
-.swatch { height: 26px; border-radius: 4px; border: 1px solid var(--dsw-alias-border-l1); }
-
-/* Motion demo: the two animations the theme actually ships. */
-.motion-demo { display: flex; flex-direction: column; gap: 12px; margin-bottom: 8px; }
-.motion-note {
-  padding: 14px 16px;
-  border-radius: var(--dsw-radius-sm);
-  border: 1px solid var(--dsw-alias-border-l1);
-  background: var(--dsw-alias-bg-layer-2);
+/* composer seat & floating card */
+.wb-seat {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 28px 10px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-bg-base) 0%, transparent) 0px, var(--dsw-alias-bg-base) 32px);
+}
+.wb-composer {
+  position: relative;
+  width: min(100%, 720px);
+  padding: 12px 14px 10px;
+  border-radius: 20px;
+  background: var(--dsw-specific-input-major);
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  overflow: hidden;
+}
+#workbench:not([data-stock]) .wb-composer { border: 0; }
+.wb-composer textarea {
+  width: 100%;
+  height: 36px;
+  resize: none;
+  border: 0;
+  outline: none;
+  box-shadow: none !important;
+  background: transparent;
   color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.5;
+  padding: 0;
+}
+.wb-composer textarea::placeholder { color: var(--dsw-alias-label-caption); }
+.wb-composer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+.wb-composer-tools { display: flex; gap: 6px; }
+.wb-chip {
+  font-size: 11.5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  color: var(--dsw-alias-label-secondary);
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 70%, transparent);
+}
+.wb-send {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 0;
+  display: grid;
+  place-items: center;
+  background: var(--dsw-alias-state-business-primary);
+  color: var(--dsw-alias-bg-base);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.wb-dock {
+  width: min(100%, 720px);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 4px 0;
+  font-size: 11px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+/* welcome scene */
+.wb-welcome {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 30px;
+  padding: 32px;
+}
+.wb-welcome-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.wb-welcome-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.wb-welcome-title {
+  font-size: 30px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+}
+.wb-welcome-badge {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--dsw-alias-state-business-tertiary);
+  color: var(--dsw-alias-state-business-primary);
+}
+.wb-welcome-composer {
+  position: relative;
+  width: min(100%, 540px);
+}
+
+/* settings & popover scene */
+.wb-settings {
+  flex: 1;
+  padding: 28px 34px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(220px, 0.85fr);
+  gap: 24px;
+  align-content: start;
+  overflow-y: auto;
+}
+@media (max-width: 720px) {
+  .wb-settings { grid-template-columns: 1fr; padding: 20px; }
+}
+.wb-card {
+  border-radius: 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+  padding: 16px 18px;
+}
+.wb-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+}
+.wb-setting-row:last-child { border-bottom: 0; padding-bottom: 4px; }
+.wb-setting-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.wb-setting-desc {
+  font-size: 12px;
+  color: var(--dsw-alias-label-tertiary);
+  margin-top: 2px;
+}
+.wb-switch {
+  appearance: none;
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  border: 0;
+  position: relative;
+  cursor: pointer;
+  flex: none;
+  background: var(--dsw-alias-border-l2);
+  transition: background-color 160ms var(--cinnabar-ease);
+}
+.wb-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #ffffff;
+  transition: transform 160ms var(--cinnabar-ease);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+.wb-switch[aria-checked="true"] { background: var(--dsw-alias-state-business-primary); }
+.wb-switch[aria-checked="true"]::after { transform: translateX(16px); }
+
+.wb-menu-stage {
+  position: relative;
+  padding: 18px;
+  border-radius: 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-base);
+  overflow: hidden;
+  min-height: 230px;
+}
+.wb-menu-under {
+  font-size: 12px;
+  line-height: 2.1;
+  color: var(--dsw-alias-label-tertiary);
+  user-select: none;
+}
+.wb-menu-pop {
+  position: relative;
+  z-index: 2;
+  margin: -146px auto 0;
+  width: 100%;
+  max-width: 210px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: color-mix(in srgb, var(--dsw-specific-menu) 82%, transparent);
+  backdrop-filter: blur(28px) saturate(150%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
+  box-shadow: var(--dsw-elevation-panel);
+  font-size: 12.5px;
+}
+.wb-menu-head { padding: 4px 10px; font-size: 11px; color: var(--dsw-alias-label-tertiary); }
+.wb-menu-item { padding: 7px 10px; border-radius: 7px; cursor: default; }
+.wb-menu-item:hover { background: var(--dsw-alias-interactive-bg-hover); }
+
+/* ---- highlights grid ---- */
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.section-head h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+.section-head p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--dsw-alias-label-tertiary);
+}
+.features {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 42px;
+}
+@media (max-width: 720px) { .features { grid-template-columns: 1fr; } }
+.feat {
+  padding: 20px 22px;
+  border-radius: 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+}
+.feat-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--dsw-alias-state-business-primary);
+  margin-bottom: 6px;
+}
+.feat h3 {
+  margin: 0 0 8px;
+  font-size: 15.5px;
+  font-weight: 600;
+}
+.feat p {
+  margin: 0;
   font-size: 13px;
   line-height: 1.7;
-}
-.motion-boot-note {
-  padding: 14px 16px;
-  border-radius: var(--dsw-radius-sm);
-  border: 1px dashed var(--dsw-alias-border-l3);
   color: var(--dsw-alias-label-secondary);
+}
+.feat .metric {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 0.5px solid var(--dsw-alias-border-l1);
   font-size: 12px;
-  line-height: 1.7;
-}
-@keyframes cinnabar-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: no-preference) {
-  .motion-note.playing { animation: cinnabar-rise 220ms cubic-bezier(.22,.61,.36,1) both; }
+  color: var(--dsw-alias-label-tertiary);
+  font-variant-numeric: tabular-nums;
 }
 
-.bg-demo { position: relative; height: 260px; border-radius: var(--dsw-radius-md); overflow: hidden; border: 1px solid var(--dsw-alias-border-l2); }
-.bg-demo::before { content: ''; position: absolute; inset: 0; background-image: linear-gradient(135deg, #2c5364, #0f2027 55%, #c79081), radial-gradient(circle at 70% 30%, #f6d365, transparent 60%); background-blend-mode: screen; }
-.bg-demo .wash { position: absolute; inset: 0; }
-.bg-demo .content { position: relative; padding: 20px; }
-input[type=range] { width: 220px; vertical-align: middle; }
-.toolbar { display: flex; gap: 16px; align-items: center; margin-bottom: 10px; font-size: 12px; color: var(--dsw-alias-label-secondary); flex-wrap: wrap; }
-.foot { max-width: 1180px; margin: 0 auto; padding: 0 28px 40px; font-size: 12px; color: var(--dsw-alias-label-tertiary); }
-
-/* Liquid-glass demo: real conversation text underneath, the shipped material on
-   top. The underlay is what gives backdrop-filter something to chew on. */
-.glass-demo { position: relative; height: 252px; border-radius: var(--dsw-radius-md); overflow: hidden; border: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-base); margin-top: 12px; }
-.glass-under { position: absolute; inset: 0; padding: 14px 18px; font-size: 13px; line-height: 24px; color: var(--dsw-alias-label-tertiary); }
-.glass-under p { margin: 0; }
-.glass-demo .composer { position: absolute; left: 14px; right: 14px; bottom: 12px; margin: 0; border: 0; border-radius: var(--dsw-radius-panel); }
-.glass-demo .menu {
-  position: absolute; top: 14px; right: 14px; width: 168px; border-radius: var(--dsw-radius-md); overflow: hidden;
-  /* DSH ships this material itself (translucent fill + 40px blur); the preview
-     only carries theme tokens, so it restates the same idea with theme colours. */
-  background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 72%, transparent);
-  backdrop-filter: blur(20px) saturate(150%);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
+/* ---- quick install ---- */
+.install-card {
+  border-radius: 14px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+  padding: 26px 28px;
+  margin-bottom: 36px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 24px;
 }
-${glassPreview}
+@media (max-width: 760px) { .install-card { grid-template-columns: 1fr; padding: 20px; } }
+.install-card h2 { margin: 0 0 10px; font-size: 19px; }
+.install-steps {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13.5px;
+  line-height: 1.9;
+}
+.install-steps strong { color: var(--dsw-alias-label-primary); }
+.cmd-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-base);
+  font-size: 12px;
+  overflow-x: auto;
+}
+.cmd-box code { white-space: nowrap; }
 
-/* The first-load curtain: the exact block the plugin ships, so the preview
-   cannot drift from lib/client.js. */
+/* ---- collapsible engineering proof ---- */
+.proof {
+  border-radius: 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+.proof > summary {
+  padding: 14px 18px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.proof > summary::-webkit-details-marker { display: none; }
+.proof > summary::after {
+  content: "展开";
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--dsw-alias-label-tertiary);
+}
+.proof[open] > summary::after { content: "收起"; }
+.proof[open] > summary { border-bottom: 0.5px solid var(--dsw-alias-border-l1); }
+.proof-body { padding: 14px 18px 18px; overflow-x: auto; }
+.proof table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.proof th, .proof td { text-align: left; padding: 5px 8px; border-bottom: 0.5px solid var(--dsw-alias-border-l1); }
+.proof th { color: var(--dsw-alias-label-tertiary); font-weight: 600; }
+.proof .num { text-align: right; }
+.pass { color: var(--dsw-alias-state-success-primary); font-weight: 500; }
+.inherit { color: var(--dsw-alias-state-warn-label); }
+.fail { color: var(--dsw-alias-state-error-primary); font-weight: 600; }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(26px, 1fr)); gap: 4px; margin-top: 6px; }
+.swatch { height: 26px; border-radius: 4px; border: 0.5px solid var(--dsw-alias-border-l1); }
+.swatch-label { font-size: 11.5px; color: var(--dsw-alias-label-tertiary); margin-top: 12px; }
+.swatch-label:first-child { margin-top: 0; }
+
+.footer {
+  padding: 26px 0 48px;
+  border-top: 0.5px solid var(--dsw-alias-border-l1);
+  margin-top: 28px;
+  font-size: 12px;
+  color: var(--dsw-alias-label-tertiary);
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.footer a { color: var(--dsw-alias-label-secondary); text-decoration: none; }
+.footer a:hover { color: var(--dsw-alias-link); }
+
+/* ---- shipped Cinnabar layers (scoped to #workbench:not([data-stock])) ---- */
+${workbenchCinnabarCss}
+
+/* ---- view transition polish for scheme switch ---- */
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: 240ms; }
+</style>
+<style id="boot-style">
 ${bootEntranceCss()}
 </style>
 </head>
 <body>
 
-<section class="mode" data-mode="light">
-<div class="shell">
-  <aside class="sidebar panel">
-    <div class="label">会话</div>
-    <div class="nav">
-      <div class="active">今天的会话</div>
-      <div>主题插件方案</div>
-      <div>配色可读性</div>
-      <div class="secondary" style="font-size:12px;margin-top:8px">更早</div>
-      <div>上一次排查</div>
-    </div>
-  </aside>
-
-  <main class="panel" style="background: var(--dsw-alias-bg-base); border:1px solid var(--dsw-alias-border-l1)">
-    <h1>浅色 · 朱砂</h1>
-    <div class="caption">正文 ${contrast(parseColor(colour('--dsw-alias-label-primary', 'light')), parseColor(colour('--dsw-alias-bg-base', 'light'))).toFixed(1)}:1 ·
-      次要 ${contrast(parseColor(colour('--dsw-alias-label-secondary', 'light')), parseColor(colour('--dsw-alias-bg-base', 'light'))).toFixed(1)}:1 ·
-      链接 ${contrast(parseColor(colour('--dsw-alias-link', 'light')), parseColor(colour('--dsw-alias-bg-base', 'light'))).toFixed(1)}:1</div>
-
-    <div class="turn" style="margin-top:16px">
-      <div class="who">你</div>
-      <div class="bubble">帮我看看这段配置为什么链接颜色这么淡。</div>
-    </div>
-
-    <div class="turn">
-      <div class="who">助手</div>
-      <p style="margin:0 0 8px">因为强调色在浅色背景上的对比度只有 <span class="inline-code">3.9:1</span>，低于正文的 4.5:1 下限。这套主题把链接抬到了 4.8:1，色相不变，只挪了亮度。</p>
-      <div class="quote">引用块的颜色也一并抬高了，否则引用里的链接会比正文更淡。</div>
-      <div class="code">
-        <div class="banner">ts · cinnabar.ts</div>
-<pre><span class="tok-m">// 可读性优先：改色相，不改亮度层级</span>
-<span class="tok-k">export</span> <span class="tok-k">function</span> <span class="tok-f">recolour</span><span class="tok-x">(</span>seed<span class="tok-x">:</span> <span class="tok-c">string</span><span class="tok-x">,</span> <span class="tok-p">hue</span><span class="tok-x">:</span> <span class="tok-c">number</span><span class="tok-x">)</span> <span class="tok-x">{</span>
-  <span class="tok-k">const</span> <span class="tok-p">target</span> <span class="tok-x">=</span> <span class="tok-s">'4.5:1'</span><span class="tok-x">;</span>
-  <span class="tok-k">return</span> <span class="tok-f">matchContrast</span><span class="tok-x">(</span>seed<span class="tok-x">,</span> hue<span class="tok-x">,</span> <span class="tok-p">target</span><span class="tok-x">);</span>
-<span class="tok-x">}</span></pre>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top">
+      <span class="brand-seal" aria-hidden="true"></span>
+      <span>朱砂 · Cinnabar</span>
+      <span class="version-pill">v${pkg.version}</span>
+    </a>
+    <div class="topbar-actions">
+      <div class="segmented" role="group" aria-label="切换配色">
+        <button type="button" data-scheme-btn="light" aria-pressed="true">浅色 · 宣纸</button>
+        <button type="button" data-scheme-btn="dark" aria-pressed="false">深色 · 暖墨</button>
       </div>
-      <div class="status">
-        <span class="pill ok">${report.pairs.length} 组配对全过</span>
-        <span class="pill warn">警告文字 3.1:1</span>
-        <span class="pill info">代码 9 色</span>
-        <span class="pill bad">无破口</span>
-      </div>
-    </div>
-
-    <div class="turn prose-demo" data-chat-turn>
-      <div class="who">助手 · 阅读面</div>
-      <h2>标题后面有一道朱砂短线</h2>
-      <p>正文一个像素都没动，只加装饰：引用块是一片纸，表格成了账本，分隔线收成一笔短墨。<a href="#">链接</a>静止时也有淡朱砂下划线，<span class="inline-code">行内代码</span>贴着纸面。</p>
-      <blockquote>引用里的链接还有 ${proseRow('light', '--dsw-alias-link', 'quoteBg').ratio.toFixed(2)}:1，所以这层洗色不是随手调的。</blockquote>
-      <table class="prose-table">
-        <thead><tr><th>受力面</th><th>正文</th><th>链接</th></tr></thead>
-        <tbody>
-          <tr><td>纸面</td><td>${proseRow('light', '--dsw-alias-label-primary', 'zebra').ratio.toFixed(2)}:1</td><td>5.74:1</td></tr>
-          <tr><td>引用洗</td><td>${proseRow('light', '--dsw-alias-label-primary', 'quoteBg').ratio.toFixed(2)}:1</td><td>${proseRow('light', '--dsw-alias-link', 'quoteBg').ratio.toFixed(2)}:1</td></tr>
-          <tr><td>表格斑马</td><td>${proseRow('light', '--dsw-alias-label-secondary', 'zebra').ratio.toFixed(2)}:1</td><td>—</td></tr>
-        </tbody>
-      </table>
-      <p style="margin:0 0 8px">快捷键 <kbd>Ctrl</kbd> + <kbd>K</kbd>；任务 <input type="checkbox" checked> 已完成，<input type="checkbox"> 待办。</p>
-      <hr>
-      <p class="caption" style="margin-top:12px">那道短线是分隔线，不是新组件。</p>
-    </div>
-
-    <div class="composer">输入消息…（正文 ${contrast(parseColor(colour('--dsw-alias-label-primary', 'light')), parseColor(colour('--dsw-specific-input-major', 'light'))).toFixed(1)}:1）</div>
-
-    <h3>液态玻璃 · 浅色</h3>
-    <div class="caption">填充 ${Math.round(GLASS_LIGHT.fill * 100)}% + ${GLASS_LIGHT.blurPx}px 模糊 + 朱砂描边；即使叠在纯黑图片上，次级文字也还有 ${lightWorstCase.toFixed(1)}:1。</div>
-    <div class="glass-demo">
-      <div class="glass-under" aria-hidden="true">
-        <p>… 浅色下输入框也要浮在会话上 …</p>
-        <p>… 92% 的纸白混合色，让深色图片滚过时文字仍然读得清 …</p>
-        <p>… 顶部那道朱砂描边是光进入的方向 …</p>
-        <p>… 底部的棕黑边把面板压回纸面 …</p>
-        <p>… 菜单的雾面是 DSH 自带的，主题没有改它 …</p>
-        <p>… 没有 backdrop-filter 时整块退回实心 …</p>
-      </div>
-      <div class="composer" data-composer-card>输入消息…</div>
-    </div>
-  </main>
-
-  <aside class="aside panel">
-    <div class="label">设置</div>
-    <h3 style="margin-top:6px">外观</h3>
-    <div class="secondary">浅色 / 深色 / 跟随系统</div>
-    <h3>主题</h3>
-    <div class="secondary" style="display:flex;align-items:center;gap:6px"><span class="seal"></span>朱砂 · 主题</div>
-    <h3>菜单</h3>
-    <div class="menu">
-      <div class="head">主题</div>
-      <div class="item">朱砂 · 浅色</div>
-      <div class="item">朱砂 · 深色</div>
-      <div class="head">字体</div>
-      <div class="item">正文字体</div>
-    </div>
-  </aside>
-</div>
-</section>
-
-<section class="mode" data-mode="dark">
-<div class="shell">
-  <aside class="sidebar panel">
-    <div class="label">会话</div>
-    <div class="nav">
-      <div class="active">今天的会话</div>
-      <div>主题插件方案</div>
-      <div>配色可读性</div>
-      <div class="secondary" style="font-size:12px;margin-top:8px">更早</div>
-      <div>上一次排查</div>
-    </div>
-  </aside>
-
-  <main class="panel" style="background: var(--dsw-alias-bg-base); border:1px solid var(--dsw-alias-border-l1)">
-    <h1>深色 · 朱砂</h1>
-    <div class="caption">正文 ${contrast(parseColor(colour('--dsw-alias-label-primary', 'dark')), parseColor(colour('--dsw-alias-bg-base', 'dark'))).toFixed(1)}:1 ·
-      次要 ${contrast(parseColor(colour('--dsw-alias-label-secondary', 'dark')), parseColor(colour('--dsw-alias-bg-base', 'dark'))).toFixed(1)}:1 ·
-      链接 ${contrast(parseColor(colour('--dsw-alias-link', 'dark')), parseColor(colour('--dsw-alias-bg-base', 'dark'))).toFixed(1)}:1</div>
-
-    <div class="turn" style="margin-top:16px">
-      <div class="who">你</div>
-      <div class="bubble">深色模式下气泡和输入框会不会糊在一起？</div>
-    </div>
-
-    <div class="turn">
-      <div class="who">助手</div>
-      <p style="margin:0 0 8px">不会。气泡 ${contrast(parseColor(colour('--dsw-specific-bubble', 'dark')), parseColor(colour('--dsw-alias-bg-base', 'dark'))).toFixed(2)}:1，输入框 ${contrast(parseColor(colour('--dsw-specific-input-major', 'dark')), parseColor(colour('--dsw-alias-bg-base', 'dark'))).toFixed(2)}:1，都比表面低一档但看得见。</p>
-      <div class="code">
-        <div class="banner">css · tokens</div>
-<pre><span class="tok-m">/* 深色下强调色反向提亮 */</span>
-<span class="tok-x">--</span><span class="tok-f">dsw-alias-link</span><span class="tok-x">:</span> <span class="tok-c">#41b7f3</span><span class="tok-x">;</span>
-<span class="tok-x">--</span><span class="tok-f">dsw-alias-bg-base</span><span class="tok-x">:</span> <span class="tok-s">#14161a</span><span class="tok-x">;</span></pre>
-      </div>
-      <div class="status">
-        <span class="pill ok">对比度全过</span>
-        <span class="pill info">层级顺序正确</span>
-      </div>
-    </div>
-
-    <div class="turn prose-demo" data-chat-turn>
-      <div class="who">助手 · 阅读面</div>
-      <h2>深色的引用是向内收的</h2>
-      <p>深色强调色是浅珊瑚，任何洗色都会把底色抬向链接的亮度：3% 就让链接掉到 4.35:1。所以深色引用改成向内收 16% 墨，链接反而升到 ${proseRow('dark', '--dsw-alias-link', 'quoteBg').ratio.toFixed(2)}:1。</p>
-      <blockquote>同一个引用块，两套配方，选谁由门禁决定。<a href="#">引用里的链接</a>在两种配色下都过 4.5:1。</blockquote>
-      <table class="prose-table">
-        <thead><tr><th>受力面</th><th>正文</th><th>链接</th></tr></thead>
-        <tbody>
-          <tr><td>墨面</td><td>${proseRow('dark', '--dsw-alias-label-primary', 'zebra').ratio.toFixed(2)}:1</td><td>5.04:1</td></tr>
-          <tr><td>引用收墨</td><td>${proseRow('dark', '--dsw-alias-label-primary', 'quoteBg').ratio.toFixed(2)}:1</td><td>${proseRow('dark', '--dsw-alias-link', 'quoteBg').ratio.toFixed(2)}:1</td></tr>
-          <tr><td>表格斑马</td><td>${proseRow('dark', '--dsw-alias-label-secondary', 'zebra').ratio.toFixed(2)}:1</td><td>—</td></tr>
-        </tbody>
-      </table>
-      <p style="margin:0 0 8px">快捷键 <kbd>Ctrl</kbd> + <kbd>K</kbd>；任务 <input type="checkbox" checked> 已完成，<input type="checkbox"> 待办。</p>
-      <hr>
-      <p class="caption" style="margin-top:12px">标题短线、斑马行、短分隔线，都是同一层。</p>
-    </div>
-
-    <div class="composer">输入消息…</div>
-
-    <h3>液态玻璃 · 深色</h3>
-    <div class="caption">填充 ${Math.round(GLASS.fill * 100)}% + ${GLASS.blurPx}px 模糊 + 顶部高光；正文即使叠在纯白背景上也还有 ${glassWorstCase.toFixed(1)}:1。菜单的雾面是 DSH 自带的，主题没有改它。</div>
-    <div class="glass-demo">
-      <div class="glass-under" aria-hidden="true">
-        <p>… 上一轮：${report.pairs.length} 组配对已经全过门禁 …</p>
-        <p>… 再往下是代码块和引用块 …</p>
-        <p>… 面板浮在会话上面，文字从背后滚过 …</p>
-        <p>… 顶部 1px 白色描边是光源的方向 …</p>
-        <p>… 底部的暗边把它压回纸面 …</p>
-        <p>… 菜单和输入框用的是同一套数字 …</p>
-        <p>… 系统开启「降低透明度」时整块撤掉 …</p>
-      </div>
-      <div class="composer" data-composer-card>输入消息…</div>
-      <div class="menu" role="menu">
-        <div class="head">主题</div>
-        <div class="item">朱砂 · 浅色</div>
-        <div class="item">朱砂 · 深色</div>
-      </div>
-    </div>
-  </main>
-
-  <aside class="aside panel">
-    <div class="label">设置</div>
-    <h3 style="margin-top:6px">外观</h3>
-    <div class="secondary">浅色 / 深色 / 跟随系统</div>
-    <h3>主题</h3>
-    <div class="secondary" style="display:flex;align-items:center;gap:6px"><span class="seal"></span>朱砂 · 主题</div>
-    <h3>菜单</h3>
-    <div class="menu">
-      <div class="head">主题</div>
-      <div class="item">朱砂 · 浅色</div>
-      <div class="item">朱砂 · 深色</div>
-    </div>
-  </aside>
-</div>
-</section>
-
-<section class="foot">
-  <h2 style="margin-top:26px">动效与质感</h2>
-  <div class="toolbar">
-    <span class="caption">选中下面任意文字看选区色；按 Tab 看焦点环；点「重播」看消息上浮。</span>
-    <button id="replayMotion" type="button" style="font:inherit;font-size:12px;padding:4px 12px;border-radius:999px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-3);color:var(--dsw-alias-label-primary);cursor:pointer">重播</button>
-  </div>
-  <div class="motion-demo" id="motionDemo">
-    <div class="motion-note">这句话可以拖选：选区用的是朱砂暖调，不是浏览器默认蓝。深色卡片里另有一份对应取值。</div>
-    <div class="motion-boot-note" style="display:flex;align-items:center;gap:16px">
-      <span style="flex:1">进入动画：铺一层纸色（深色下是墨色），官方鲸鱼标记从模糊里浮出，随后整层连同墨晕和鲸鱼一起散开，落进主界面。只在每次打开客户端时播一次；系统开了「减少动效」时完全不播，点击也不拦。</span>
-      <button id="replayBoot" type="button" style="font:inherit;font-size:12px;padding:4px 12px;border-radius:999px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-3);color:var(--dsw-alias-label-primary);cursor:pointer;white-space:nowrap">播放入场动画</button>
+      <button type="button" class="btn" id="replayBootTop">▶ 入场动画</button>
+      <a class="btn btn-ghost" href="${REPO_URL}" target="_blank" rel="noopener">GitHub</a>
     </div>
   </div>
+</header>
 
-  <h2 style="margin-top:26px">可读性配对（门禁结果）</h2>
-  <table>
-    <thead><tr><th>模式</th><th>场景</th><th class="num">实测</th><th class="num">下限</th><th>结果</th></tr></thead>
-    <tbody>
-      ${ratioRows}
-    </tbody>
-  </table>
+<main class="page-wrap" id="top">
+  <section class="hero">
+    <div class="hero-mark-row">
+      <div class="hero-seal" aria-hidden="true">${fishSvg(34)}</div>
+      <h1 class="hero-title serif">朱砂 · Cinnabar</h1>
+    </div>
+    <p class="hero-sub">
+      宣纸暖白（<code class="mono">${colour('--dsw-alias-bg-base', 'light')}</code>）与暖墨黑（<code class="mono">${colour('--dsw-alias-bg-base', 'dark')}</code>），配一点朱砂红。<br>
+      为 DeepSeek Harness 打造的阅读优先主题，不改动原有深浅偏好，设置里一键开关。
+    </p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="#install">桌面端一键安装</a>
+      <button type="button" class="btn" id="copyPkgBtn">复制包名 dsh-theme-cinnabar</button>
+      <button type="button" class="btn" id="replayBootHero">▶ 播放 1.5s 落印动画</button>
+    </div>
+    <div class="hero-stats">
+      <span><strong>${passCount}/${pairCount}</strong> 对比度门禁全过</span>
+      <span><strong>${tokenCount}</strong> 对语义色</span>
+      <span><strong>${shikiCount}</strong> 个代码高亮校验</span>
+      <span><strong>MIT</strong> 开源</span>
+    </div>
+  </section>
 
-  <h2 style="margin-top:26px">代码高亮（对代码块）</h2>
-  <table>
-    <thead><tr><th>模式</th><th>角色</th><th class="num">实测</th><th>结果</th></tr></thead>
-    <tbody>
-      ${shikiRows}
-    </tbody>
-  </table>
+  <section class="wb-section" id="workbench-wrap">
+    <div class="wb-toolbar">
+      <div class="wb-toolbar-left">
+        <div class="segmented" role="group" aria-label="切换预览场景">
+          <button type="button" data-scene-btn="chat" aria-pressed="true">对话界面</button>
+          <button type="button" data-scene-btn="welcome" aria-pressed="false">欢迎页落印</button>
+          <button type="button" data-scene-btn="settings" aria-pressed="false">设置与浮层</button>
+        </div>
+        <div class="segmented" role="group" aria-label="对比原生外观">
+          <button type="button" data-mode-btn="cinnabar" aria-pressed="true">朱砂主题</button>
+          <button type="button" data-mode-btn="stock" aria-pressed="false">对比原生</button>
+        </div>
+      </div>
+      <span class="wb-hint" id="wbHint">↕ 滚动下方对话，观察正文从液态玻璃输入框背后模糊滑过</span>
+    </div>
 
-  <h2 style="margin-top:26px">色阶</h2>
-  <div class="label">浅色</div>
-  <div class="swatches">
-    ${Object.entries(tokens)
-      .filter(([name]) => name.startsWith('--dsw-static-'))
-      .map(([, pair]) => `<div class="swatch" style="background:${pair.light}" title="${pair.light}"></div>`)
-      .join('\n    ')}
-  </div>
-  <div class="label" style="margin-top:12px">深色</div>
-  <div class="swatches">
-    ${Object.entries(tokens)
-      .filter(([name]) => name.startsWith('--dsw-static-'))
-      .map(([, pair]) => `<div class="swatch" style="background:${pair.dark}" title="${pair.dark}"></div>`)
-      .join('\n    ')}
-  </div>
+    <div id="workbench">
+      <div class="wb-chrome">
+        <div class="wb-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+        <span>DeepSeek Harness — Desktop</span>
+        <span class="wb-badge" id="wbBadge">朱砂 · 浅色</span>
+      </div>
 
-  <p class="caption" style="margin-top:20px">
-    由 <code>tools/preview.mjs</code> 从真实的 <code>tools/tokens.json</code> 生成，没有任何一个颜色是手写的。
-    最低的三项：${lowest.map((p) => `${p.why} ${p.ratio.toFixed(2)}:1`).join('、')}。
-  </p>
-</section>
+      <div class="wb-shell">
+        <aside class="wb-sidebar">
+          <div class="wb-brand">${fishSvg(22)}<span>DeepSeek Harness</span></div>
+          <button type="button" class="wb-new" id="wbNewSession">＋ 新会话</button>
+
+          <div class="wb-nav-heading">工作区</div>
+          <div class="wb-project">▾ 读书与写作</div>
+          <div role="tree" aria-label="会话列表" class="wb-sessions">
+            <button type="button" class="wb-session" role="treeitem" data-row-key="session:1" aria-selected="true">
+              <span class="wb-session-title">《东京梦华录》摘录索引</span>
+              <span class="wb-session-meta">刚刚</span>
+            </button>
+            <button type="button" class="wb-session" role="treeitem" data-row-key="session:2" aria-selected="false">
+              <span class="wb-session-title">对比两版译文注释体例</span>
+              <span class="wb-session-meta">14:20</span>
+            </button>
+            <button type="button" class="wb-session" role="treeitem" data-row-key="session:3" aria-selected="false" data-cinnabar-live="running">
+              <span class="wb-session-title">提取第三章地名与年表</span>
+              <span class="wb-session-meta">运行中</span>
+            </button>
+            <button type="button" class="wb-session" role="treeitem" data-row-key="session:4" aria-selected="false" data-cinnabar-pending="approval">
+              <span class="wb-session-title">写入参考文献清单</span>
+              <span class="wb-session-meta">待确认</span>
+            </button>
+          </div>
+
+          <div class="wb-nav-heading">更早</div>
+          <div class="wb-sessions">
+            <button type="button" class="wb-session" role="treeitem" data-row-key="session:5" aria-selected="false">
+              <span class="wb-session-title">校对附录中的引用页码</span>
+              <span class="wb-session-meta">昨天</span>
+            </button>
+          </div>
+
+          <div class="wb-sidebar-foot">
+            <span style="display:flex;align-items:center;gap:6px"><span class="brand-seal" style="width:10px;height:10px;border-radius:2px"></span><span id="wbSideLabel">朱砂 · 浅色</span></span>
+            <button type="button" id="wbOpenSettings">设置</button>
+          </div>
+        </aside>
+
+        <div class="wb-main" data-conversation-content>
+          <!-- Scene 1: Conversation -->
+          <div class="wb-scene" data-scene="chat" data-active="true">
+            <div class="wb-topbar">
+              <strong id="wbConvTitle">《东京梦华录》摘录索引</strong>
+              <span class="active-tab">对话</span>
+              <span>轨迹</span>
+              <span>上下文</span>
+            </div>
+
+            <div class="wb-scroll" data-conversation-scroll data-conversation-session>
+              <div class="wb-flow" data-slot="conversation.chat.flow">
+                <div data-chat-turn="1">
+                  <div data-message-bubble>把第三卷里提到茶坊和瓦舍的段落理出来，再写一个按关键词检索的函数。</div>
+                </div>
+                <div data-chat-turn="1" data-chat-group-key="search">
+                  <details class="wb-details">
+                    <summary>已查阅 3 份笔记 · 用时 1.8s</summary>
+                    <div class="wb-details-body">卷三_茶坊.md · 卷三_瓦舍.md · 异体字对照表.json</div>
+                  </details>
+                </div>
+                <div data-chat-turn="1">
+                  <h2>茶坊与瓦舍摘录</h2>
+                  <p>按时辰排列后，清晨的茶坊与夜市的瓦舍正好构成两条线索；检索前先做轻量规范化，避免异体字漏掉。返回值可直接写入 <code>notes/index.json</code>，也附带了 <a href="#workbench-wrap">引用出处链接</a>。</p>
+                  <blockquote>汴京相国寺每月五次开放，万姓交易；茶坊多设在街口转角，瓦舍则聚集了百戏与说书。引用里的链接在浅深两色下分别有 <strong>${proseRow('light', '--dsw-alias-link', 'quoteBg').ratio.toFixed(2)}:1</strong> 与 <strong>${proseRow('dark', '--dsw-alias-link', 'quoteBg').ratio.toFixed(2)}:1</strong> 对比度。</blockquote>
+                  <div class="wb-code-card" data-code-wrap="false" id="demoCodeCard">
+                    <div class="wb-code-banner" data-code-block-banner>
+                      <div class="wb-code-banner-left">
+                        <span>ts</span>
+                        <span>search-notes.ts</span>
+                      </div>
+                      <div class="wb-code-banner-actions">
+                        <button type="button" id="demoCopyCode">复制</button>
+                        <button type="button" id="demoWrapCode">换行</button>
+                      </div>
+                    </div>
+                    <pre><code><span class="tok-m">// 悬停头条即可看到「复制 / 换行」操作</span>
+<span class="tok-k">export</span> <span class="tok-k">function</span> <span class="tok-f">findEntries</span><span class="tok-x">(</span><span class="tok-p">entries</span><span class="tok-x">:</span> <span class="tok-c">Entry</span><span class="tok-x">[],</span> <span class="tok-p">keyword</span><span class="tok-x">:</span> <span class="tok-c">string</span><span class="tok-x">)</span> <span class="tok-x">{</span>
+  <span class="tok-k">const</span> <span class="tok-p">q</span> <span class="tok-x">=</span> <span class="tok-p">keyword</span><span class="tok-x">.</span><span class="tok-f">trim</span><span class="tok-x">().</span><span class="tok-f">toLowerCase</span><span class="tok-x">()</span>
+  <span class="tok-k">return</span> <span class="tok-p">entries</span><span class="tok-x">.</span><span class="tok-f">filter</span><span class="tok-x">((</span><span class="tok-p">item</span><span class="tok-x">)</span> <span class="tok-k">=&gt;</span> <span class="tok-p">item</span><span class="tok-x">.</span><span class="tok-p">text</span><span class="tok-x">.</span><span class="tok-f">includes</span><span class="tok-x">(</span><span class="tok-p">q</span><span class="tok-x">)</span> <span class="tok-x">||</span> <span class="tok-p">item</span><span class="tok-x">.</span><span class="tok-p">tags</span><span class="tok-x">.</span><span class="tok-f">includes</span><span class="tok-x">(</span><span class="tok-s">'茶坊'</span><span class="tok-x">))</span>
+<span class="tok-x">}</span></code></pre>
+                  </div>
+                </div>
+
+                <div data-chat-turn="2">
+                  <div data-message-bubble>把纸面、引用和表格斑马行的对比度也整理成账本吧。</div>
+                </div>
+                <div data-chat-turn="2">
+                  <table class="wb-table">
+                    <thead><tr><th>受力面</th><th>浅色正文</th><th>深色正文</th><th>浅色链接</th><th>深色链接</th></tr></thead>
+                    <tbody>
+                      <tr><td>阅读纸面</td><td>${ratioOf('--dsw-alias-label-primary', '--dsw-alias-bg-base', 'light')}:1</td><td>${ratioOf('--dsw-alias-label-primary', '--dsw-alias-bg-base', 'dark')}:1</td><td>${ratioOf('--dsw-alias-link', '--dsw-alias-bg-base', 'light')}:1</td><td>${ratioOf('--dsw-alias-link', '--dsw-alias-bg-base', 'dark')}:1</td></tr>
+                      <tr><td>引用纸色 / 收墨</td><td>${proseRow('light', '--dsw-alias-label-primary', 'quoteBg').ratio.toFixed(2)}:1</td><td>${proseRow('dark', '--dsw-alias-label-primary', 'quoteBg').ratio.toFixed(2)}:1</td><td>${proseRow('light', '--dsw-alias-link', 'quoteBg').ratio.toFixed(2)}:1</td><td>${proseRow('dark', '--dsw-alias-link', 'quoteBg').ratio.toFixed(2)}:1</td></tr>
+                      <tr><td>表格斑马行</td><td>${proseRow('light', '--dsw-alias-label-primary', 'zebra').ratio.toFixed(2)}:1</td><td>${proseRow('dark', '--dsw-alias-label-primary', 'zebra').ratio.toFixed(2)}:1</td><td>—</td><td>—</td></tr>
+                    </tbody>
+                  </table>
+                  <p>快捷键 <kbd>Ctrl</kbd> + <kbd>K</kbd> 唤起命令；任务列表：<label><input type="checkbox" checked> 对比度门禁</label>　<label><input type="checkbox"> 下次重启保留深浅</label></p>
+                  <hr>
+                  <p style="font-size:12px;color:var(--dsw-alias-label-tertiary)">上面那道渐隐短线就是 <code>&lt;hr&gt;</code>，不增加任何 DOM 节点。</p>
+                </div>
+
+                <div data-chat-turn="3">
+                  <div data-message-bubble>如果一轮回答出错或者被截断了，会怎么标记？</div>
+                </div>
+                <div data-chat-turn="3" data-chat-flow-kind="turn-error">
+                  <div class="wb-stamp-row">异常中断：行首盖 24px「误」方印，不给正常完成的轮次盖章，避免满屏噪声。</div>
+                </div>
+                <div data-chat-turn="3" data-chat-flow-kind="turn-max-tokens">
+                  <div class="wb-stamp-row">达到输出上限：行首盖 24px「断」方印，一眼看出哪里被截断。</div>
+                </div>
+                <div data-chat-turn="3">
+                  <p>继续向下滚动，这段正文会从底部的<strong>液态玻璃输入框</strong>背后模糊滑过。浅色是宣纸玻璃（${Math.round(GLASS_LIGHT.fill * 100)}% 不透明 + ${GLASS_LIGHT.blurPx}px 模糊），深色是墨玻璃（${Math.round(GLASS.fill * 100)}% 不透明 + ${GLASS.blurPx}px 模糊）；而输入框下面那行状态读数另垫了一张纸，正文不会透出来干扰阅读。</p>
+                  <p>点击顶部「<strong>对比原生</strong>」，整个工作台会立刻切回 DSH 原生白/灰配色、蓝强调色和聊天圆角气泡，两者的层次感与阅读舒适度一眼可见。</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="wb-seat" data-composer-seat data-conversation-region="composer">
+              <div class="wb-composer" data-composer-card>
+                <textarea placeholder="聚焦这里看玻璃高光边缘反应 · 发消息或输入 / 调用指令…"></textarea>
+                <div class="wb-composer-row">
+                  <div class="wb-composer-tools">
+                    <span class="wb-chip">＋ 附件</span>
+                    <span class="wb-chip">读书与写作</span>
+                  </div>
+                  <button type="button" class="wb-send" aria-label="发送">↑</button>
+                </div>
+              </div>
+              <div class="wb-dock" data-composer-dock>
+                <span>3 轮对话 · 6 步</span>
+                <span>上下文 18% · 缓存命中 72%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Scene 2: Welcome Hero -->
+          <div class="wb-scene" data-scene="welcome" data-active="false">
+            <div class="wb-welcome">
+              <div class="wb-welcome-head">
+                <span><div data-slot="conversation.hero.brand.mark">${fishSvg(34)}</div></span>
+                <span class="wb-welcome-title-group">
+                  <span class="wb-welcome-title">探索未至之境</span>
+                  <span class="wb-welcome-badge">预览版</span>
+                </span>
+              </div>
+              <div class="wb-welcome-composer">
+                <div class="wb-composer" data-composer-card>
+                  <textarea placeholder="发消息或创建任务，/ 调用指令，@ 文件"></textarea>
+                  <div class="wb-composer-row">
+                    <div class="wb-composer-tools">
+                      <span class="wb-chip">＋ 附件</span>
+                      <span class="wb-chip">默认工作区</span>
+                    </div>
+                    <button type="button" class="wb-send" aria-label="发送">↑</button>
+                  </div>
+                </div>
+              </div>
+              <button type="button" class="btn" id="replayBootWelcome">▶ 播放一次启动落印动画</button>
+            </div>
+          </div>
+
+          <!-- Scene 3: Settings & Popover -->
+          <div class="wb-scene" data-scene="settings" data-active="false">
+            <div class="wb-topbar">
+              <strong>设置 · 通用</strong>
+              <span class="active-tab">外观与主题</span>
+            </div>
+            <div class="wb-settings">
+              <div class="wb-card">
+                <div class="wb-setting-row">
+                  <div>
+                    <div class="wb-setting-title"><span class="brand-seal" style="width:12px;height:12px"></span>朱砂 · 主题</div>
+                    <div class="wb-setting-desc" id="wbSettingStatus">已启用「朱砂 · 浅色」</div>
+                  </div>
+                  <button type="button" class="wb-switch" id="swMaster" role="switch" aria-checked="true" aria-label="启用朱砂主题"></button>
+                </div>
+                <div class="wb-setting-row">
+                  <div>
+                    <div class="wb-setting-title">深浅偏好</div>
+                    <div class="wb-setting-desc">直接写入宿主偏好，重启客户端不丢失</div>
+                  </div>
+                  <div class="segmented" role="group" aria-label="深浅偏好">
+                    <button type="button" data-scheme-btn="light" aria-pressed="true">浅色</button>
+                    <button type="button" data-scheme-btn="dark" aria-pressed="false">深色</button>
+                  </div>
+                </div>
+                <div class="wb-setting-row">
+                  <div>
+                    <div class="wb-setting-title">启动动画</div>
+                    <div class="wb-setting-desc">重新打开时会当场播一次预览（系统减少动效时不播）</div>
+                  </div>
+                  <button type="button" class="wb-switch" id="swMotion" role="switch" aria-checked="true" aria-label="启用启动动画"></button>
+                </div>
+              </div>
+
+              <div class="wb-menu-stage">
+                <div class="wb-menu-under" aria-hidden="true">
+                  <div>… 浮层保留宿主自带雾面材质 …</div>
+                  <div>… 仅把投影从纯黑换成暖墨 …</div>
+                  <div>… 背后列表不会透字干扰操作 …</div>
+                  <div>… blur(40px) saturate(1.5) …</div>
+                  <div>… 主题不向菜单挂入场动画 …</div>
+                </div>
+                <div class="wb-menu-pop" role="menu">
+                  <div class="wb-menu-head">外观</div>
+                  <div class="wb-menu-item">朱砂 · 浅色（宣纸）</div>
+                  <div class="wb-menu-item">朱砂 · 深色（暖墨）</div>
+                  <div class="wb-menu-head">更多</div>
+                  <div class="wb-menu-item">跟随系统</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>克制背后的工程底气</h2>
+      <p>每一处材质与排版都不靠肉眼凑数，全部由生成器求解并过门禁</p>
+    </div>
+    <div class="features">
+      <article class="feat">
+        <span class="feat-tag">01 · 可读性门禁</span>
+        <h3>暖纸暖墨，不牺牲对比度</h3>
+        <p>正文、气泡、引用、代码块、链接和状态胶囊全部按 OKLCH 暖中性阶（80°）重解，任何一对低于下限生成器直接拒绝产出。</p>
+        <div class="metric">浅色正文 ${ratioOf('--dsw-alias-label-primary', '--dsw-alias-bg-base', 'light')}:1 · 深色正文 ${ratioOf('--dsw-alias-label-primary', '--dsw-alias-bg-base', 'dark')}:1 · ${passCount}/${pairCount} PASS</div>
+      </article>
+      <article class="feat">
+        <span class="feat-tag">02 · 双色液态玻璃</span>
+        <h3>输入框浮在纸上，读数落在纸上</h3>
+        <p>暗色墨玻璃与浅色宣纸玻璃各一套配方，高光描边随聚焦增强。最坏底色下依然守住可读性底线；菜单则保留宿主更准的雾面材质。</p>
+        <div class="metric">浅色叠纯黑最坏底 ${glassWorstCaseLight.toFixed(1)}:1 · 深色叠纯白最坏底 ${glassWorstCaseDark.toFixed(1)}:1</div>
+      </article>
+      <article class="feat">
+        <span class="feat-tag">03 · 偏好持久化</span>
+        <h3>选过一次深色，重启还是深色</h3>
+        <p>不注册易被宿主覆盖的第三方主题 ID，而是作为覆盖层叠在浅色 / 深色之上。开关关闭或卸载后，所有样式表与变量精确回收。</p>
+        <div class="metric">1 个 &lt;style&gt; · 零布局侵入 · 支持减少动效与高对比度模式</div>
+      </article>
+      <article class="feat">
+        <span class="feat-tag">04 · 文房秩序感</span>
+        <h3>目录线、回合版框与状态印章</h3>
+        <p>侧栏用 2px 呼吸竖条标识运行中、4px 实心竖条标识待确认；每轮问答合成一张带书脊的纸，异常才盖「误 / 断」方印，不制造噪声。</p>
+        <div class="metric">9 层纯装饰样式 · 不新增任何自定义 token</div>
+      </article>
+    </div>
+  </section>
+
+  <section class="install-card" id="install">
+    <div>
+      <h2>桌面端一键安装</h2>
+      <ol class="install-steps">
+        <li>打开 DeepSeek Harness，进入 <strong>插件 → 发现</strong></li>
+        <li>搜索 <strong>朱砂</strong> 或 <strong>dsh-theme-cinnabar</strong></li>
+        <li>点击安装并<strong>重启客户端</strong>，即可默认开启</li>
+      </ol>
+      <p style="margin:12px 0 0;font-size:12.5px;color:var(--dsw-alias-label-tertiary)">想临时切回原生外观，前往「设置 → 通用 → 朱砂 · 主题」一键关闭。</p>
+    </div>
+    <div style="display:flex;flex-direction:column;justify-content:center;gap:10px">
+      <div style="font-size:12px;font-weight:600;color:var(--dsw-alias-label-secondary)">其他 profile · CLI 安装</div>
+      <div class="cmd-box">
+        <code class="mono" id="cliCmd">dsh plugin --profile &lt;profile&gt; add dsh-theme-cinnabar</code>
+        <button type="button" class="btn" id="copyCliBtn">复制</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+        <a class="btn" href="${REPO_URL}" target="_blank" rel="noopener">查看源码与文档</a>
+        <a class="btn" href="${REPO_URL}/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新日志</a>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <details class="proof">
+      <summary>全部 ${pairCount} 组可读性配对实测数据（门禁结果）</summary>
+      <div class="proof-body">
+        <table>
+          <thead><tr><th>模式</th><th>场景</th><th class="num">实测</th><th class="num">下限</th><th>结果</th></tr></thead>
+          <tbody>
+          ${ratioRows}
+          </tbody>
+        </table>
+      </div>
+    </details>
+
+    <details class="proof">
+      <summary>代码块高亮校验（${shikiCount} 个 Shiki token）与完整中性色阶</summary>
+      <div class="proof-body">
+        <table>
+          <thead><tr><th>模式</th><th>角色</th><th class="num">实测</th><th>结果</th></tr></thead>
+          <tbody>
+          ${shikiRows}
+          </tbody>
+        </table>
+        <div class="swatch-label">浅色阶</div>
+        <div class="swatches">
+          ${lightSwatches}
+        </div>
+        <div class="swatch-label">深色阶</div>
+        <div class="swatches">
+          ${darkSwatches}
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <footer class="footer">
+    <span>由 <code>tools/preview.mjs</code> 从真实的 <code>tools/tokens.json</code> 生成，无手写色值。最低三项：${lowest.map((p) => `${p.why} ${p.ratio.toFixed(2)}:1`).join('、')}。</span>
+    <span>MIT · <a href="${REPO_URL}" target="_blank" rel="noopener">xerxescom/dsh-theme-cinnabar</a></span>
+  </footer>
+</main>
 
 <script>
-  // 重播动效：移除 class 后强制回流，再重新加上，让动画从头播。
-  const replay = document.getElementById('replayMotion')
-  const note = document.querySelector('.motion-note')
-  replay.addEventListener('click', () => {
-    note.classList.remove('playing')
-    void note.offsetWidth
-    note.classList.add('playing')
-  })
-
-  // 进入动画：和插件用的是同一段 CSS（见 tools/motion.mjs 的 bootEntranceCss）。
-  // 遮罩挂在浅色卡片里，是为了继承那张卡片的 token；position:fixed 仍铺满视口。
   const SVG_NS = 'http://www.w3.org/2000/svg'
   const WHALE_VIEWBOX = ${JSON.stringify(WHALE_VIEWBOX)}
   const WHALE_PATH = ${JSON.stringify(WHALE_PATH)}
-  const bootButton = document.getElementById('replayBoot')
-  const bootHost = document.querySelector('.mode[data-mode="light"]')
-  bootButton.addEventListener('click', () => {
+
+  const wb = document.getElementById('workbench')
+  const wbBadge = document.getElementById('wbBadge')
+  const wbSideLabel = document.getElementById('wbSideLabel')
+  const wbSettingStatus = document.getElementById('wbSettingStatus')
+  const swMaster = document.getElementById('swMaster')
+  const swMotion = document.getElementById('swMotion')
+  const wbHint = document.getElementById('wbHint')
+
+  let scheme = 'light'
+  let stock = false
+  let scene = 'chat'
+
+  function syncUi() {
+    const schemeName = scheme === 'light' ? '浅色' : '深色'
+    const label = stock ? '原生 · ' + schemeName : '朱砂 · ' + schemeName
+    wb.toggleAttribute('data-stock', stock)
+    wbBadge.textContent = label
+    wbSideLabel.textContent = label
+    wbSettingStatus.textContent = stock ? '已关闭（当前显示原生外观）' : '已启用「朱砂 · ' + schemeName + '」'
+    swMaster.setAttribute('aria-checked', String(!stock))
+
+    for (const btn of document.querySelectorAll('[data-scheme-btn]')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.schemeBtn === scheme))
+    }
+    for (const btn of document.querySelectorAll('[data-mode-btn]')) {
+      btn.setAttribute('aria-pressed', String((btn.dataset.modeBtn === 'stock') === stock))
+    }
+    for (const btn of document.querySelectorAll('[data-scene-btn]')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.sceneBtn === scene))
+    }
+    for (const el of document.querySelectorAll('.wb-scene')) {
+      el.dataset.active = String(el.dataset.scene === scene)
+    }
+
+    const hints = {
+      chat: '↕ 滚动下方对话，观察正文从液态玻璃输入框背后模糊滑过',
+      welcome: '欢迎页：56px 朱砂鲸鱼印 + 衬线标题与 48px 短线',
+      settings: '设置行直接联动左侧工作台与整页深浅色切换',
+    }
+    wbHint.textContent = hints[scene] || ''
+  }
+
+  function setScheme(next) {
+    if (next === scheme) return
+    const apply = () => {
+      scheme = next
+      document.body.toggleAttribute('data-ds-dark-theme', scheme === 'dark')
+      syncUi()
+    }
+    if (document.readyState === 'complete' && typeof document.startViewTransition === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.startViewTransition(apply)
+    } else {
+      apply()
+    }
+  }
+
+  for (const btn of document.querySelectorAll('[data-scheme-btn]')) {
+    btn.addEventListener('click', () => setScheme(btn.dataset.schemeBtn))
+  }
+  for (const btn of document.querySelectorAll('[data-mode-btn]')) {
+    btn.addEventListener('click', () => { stock = btn.dataset.modeBtn === 'stock'; syncUi() })
+  }
+  for (const btn of document.querySelectorAll('[data-scene-btn]')) {
+    btn.addEventListener('click', () => { scene = btn.dataset.sceneBtn; syncUi() })
+  }
+
+  document.getElementById('wbOpenSettings').addEventListener('click', () => { scene = 'settings'; syncUi() })
+  document.getElementById('wbNewSession').addEventListener('click', () => { scene = 'welcome'; syncUi() })
+
+  swMaster.addEventListener('click', () => { stock = !stock; syncUi() })
+  swMotion.addEventListener('click', () => {
+    const next = swMotion.getAttribute('aria-checked') !== 'true'
+    swMotion.setAttribute('aria-checked', String(next))
+    if (next) replayBoot()
+  })
+
+  // Clickable sidebar session rows
+  for (const row of document.querySelectorAll('.wb-session')) {
+    row.addEventListener('click', () => {
+      for (const r of document.querySelectorAll('.wb-session')) r.setAttribute('aria-selected', 'false')
+      row.setAttribute('aria-selected', 'true')
+      const title = row.querySelector('.wb-session-title')?.textContent
+      if (title) document.getElementById('wbConvTitle').textContent = title
+      scene = 'chat'
+      syncUi()
+    })
+  }
+
+  // Code block actions
+  const demoCodeCard = document.getElementById('demoCodeCard')
+  document.getElementById('demoWrapCode').addEventListener('click', (e) => {
+    const next = demoCodeCard.dataset.codeWrap !== 'true'
+    demoCodeCard.dataset.codeWrap = String(next)
+    e.currentTarget.textContent = next ? '不换行' : '换行'
+  })
+  document.getElementById('demoCopyCode').addEventListener('click', (e) => {
+    const btn = e.currentTarget
+    const text = demoCodeCard.querySelector('pre code')?.textContent || ''
+    navigator.clipboard?.writeText(text).catch(() => {})
+    btn.textContent = '已复制'
+    setTimeout(() => { btn.textContent = '复制' }, 1400)
+  })
+
+  // Copy helpers
+  function bindCopy(btnId, text, resetLabel) {
+    const btn = document.getElementById(btnId)
+    btn.addEventListener('click', () => {
+      navigator.clipboard?.writeText(text).catch(() => {})
+      btn.textContent = '✓ 已复制'
+      setTimeout(() => { btn.textContent = resetLabel }, 1600)
+    })
+  }
+  bindCopy('copyPkgBtn', 'dsh-theme-cinnabar', '复制包名 dsh-theme-cinnabar')
+  bindCopy('copyCliBtn', 'dsh plugin --profile <profile> add dsh-theme-cinnabar', '复制')
+
+  // Replay the real 1.5s whale-mark entrance curtain in the active light/dark scheme
+  function replayBoot() {
     for (const node of document.querySelectorAll('.cinnabar-boot, .cinnabar-boot-mark')) node.remove()
     const veil = document.createElement('div')
     veil.className = 'cinnabar-boot'
@@ -573,17 +1714,21 @@ ${bootEntranceCss()}
     path.setAttribute('fill', 'currentColor')
     svg.appendChild(path)
     mark.appendChild(svg)
-    // 减少动效时 CSS 不会播，兜底计时器把两层收走，否则预览会一直被盖住。
     const drop = () => { veil.remove(); mark.remove() }
     veil.addEventListener('animationend', (event) => { if (event.target === veil) drop() })
-    setTimeout(drop, 1600)
-    bootHost.appendChild(veil)
-    bootHost.appendChild(mark)
-  })
+    setTimeout(drop, 1800)
+    document.body.appendChild(veil)
+    document.body.appendChild(mark)
+  }
+  document.getElementById('replayBootTop').addEventListener('click', replayBoot)
+  document.getElementById('replayBootHero').addEventListener('click', replayBoot)
+  document.getElementById('replayBootWelcome').addEventListener('click', replayBoot)
+
+  syncUi()
 </script>
 </body>
 </html>
 `
 
 writeFileSync(join(ROOT, 'preview.html'), html)
-console.log(`wrote preview.html (${html.length} bytes, ${Object.keys(tokens).length} tokens, ${report.pairs.length} pairs)`)
+console.log(`wrote preview.html (${html.length} bytes, ${tokenCount} tokens, ${pairCount} pairs)`)

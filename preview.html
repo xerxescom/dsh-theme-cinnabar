@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cinnabar 朱砂 — 预览</title>
+<title>朱砂 Cinnabar — DeepSeek Harness 暖墨朱砂主题预览</title>
+<meta name="description" content="宣纸暖白与墨黑朱砂：58 组对比度门禁、双色液态玻璃输入框、回合版框与侧栏运行状态提示，不改动原深浅偏好。">
 <style>
-[data-mode="light"] {
+/* ---- theme tokens (generated from tools/tokens.json) ---- */
+body {
   color-scheme: light;
   --dsw-alias-appearance-selected-border: #676561;
   --dsw-alias-appearance-selected-fill: #f3ece2;
@@ -175,8 +177,18 @@
   --shiki-token-punctuation: #514f4c;
   --shiki-token-string: #08853d;
   --shiki-token-string-expression: #1e7c3e;
+  --dsw-elevation-stroke: 0 0 0 .5px var(--dsw-alias-border-l1, rgba(0, 0, 0, 0.08));
+  --dsw-alias-border-l1: color-mix(in srgb, var(--dsw-alias-label-primary) 9%, transparent);
+  --dsw-alias-border-l2: color-mix(in srgb, var(--dsw-alias-label-primary) 15%, transparent);
+  --dsw-alias-border-l3: color-mix(in srgb, var(--dsw-alias-label-primary) 24%, transparent);
+  --cinnabar-selection: #ffbfb4;
+  --cinnabar-selection-text: #12110e;
+  --cinnabar-focus-halo: color-mix(in srgb, #c41002 28%, transparent);
+  --cinnabar-ease: cubic-bezier(.22, .61, .36, 1);
+  --cinnabar-dur: 180ms;
 }
-[data-mode="dark"] {
+
+body[data-ds-dark-theme] {
   color-scheme: dark;
   --dsw-alias-appearance-selected-border: #a29e98;
   --dsw-alias-appearance-selected-fill: #494744;
@@ -346,17 +358,15 @@
   --shiki-token-punctuation: #d4d3d0;
   --shiki-token-string: #6ed989;
   --shiki-token-string-expression: #90e7a3;
+  --dsw-alias-border-l1: color-mix(in srgb, var(--dsw-alias-label-primary) 10%, transparent);
+  --dsw-alias-border-l2: color-mix(in srgb, var(--dsw-alias-label-primary) 17%, transparent);
+  --dsw-alias-border-l3: color-mix(in srgb, var(--dsw-alias-label-primary) 28%, transparent);
+  --cinnabar-selection: #884a40;
+  --cinnabar-selection-text: #fef9f1;
+  --cinnabar-focus-halo: color-mix(in srgb, #f07461 28%, transparent);
 }
 
-/* The previewed motion palette, scoped per card the way the real plugin scopes
-   it to <body>. Selection and focus therefore show the real values. */
-[data-mode="light"] { --cinnabar-selection: #ffbfb4; --cinnabar-selection-text: #12110e; --cinnabar-focus-halo: color-mix(in srgb, #c41002 28%, transparent); }
-[data-mode="dark"] { --cinnabar-selection: #884a40; --cinnabar-selection-text: #fef9f1; --cinnabar-focus-halo: color-mix(in srgb, #f07461 28%, transparent); }
-[data-mode="dark"] ::selection { background: #884a40; color: #fef9f1; }
-
-/* The reading surface, re-scoped to the cards. Same text that ships in
-   lib/client.js: the derived variables plus the scoped rules. */
-[data-mode="light"] {
+body {
   --cinnabar-prose-quote-bg: #f7e9e4;
   --cinnabar-prose-quote-rule: #dc786e;
   --cinnabar-prose-zebra: #f4f1ec;
@@ -370,7 +380,7 @@
   --cinnabar-prose-divider-width: 64px;
 }
 
-[data-mode="dark"] {
+body[data-ds-dark-theme] {
   --cinnabar-prose-quote-bg: #1d1b18;
   --cinnabar-prose-quote-rule: #944e42;
   --cinnabar-prose-zebra: #2e2b27;
@@ -384,126 +394,7 @@
   --cinnabar-prose-divider-width: 64px;
 }
 
-
-/* ---- reading surface ----------------------------------------------------
-   The ink work inside a message. Every selector is scoped to
-   [data-chat-turn] — the one stable hook the chat package puts on a message
-   row — so nothing here can reach a menu, a dialog, the composer or the
-   settings panels. Nothing is animated except the table's hover wash, and that
-   sits inside the reduced-motion guard.
-
-   Colours arrive as --cinnabar-prose-* variables derived in tools/prose.mjs and
-   gated in tools/check.mjs; the sheet itself carries no literal. */
-
-/* A section title gets a short cinnabar rule in the space the host already
-   reserves below it. Absolute, so the heading does not move and the 16px
-   margin the host sets is untouched. */
-.mode [data-chat-turn] :is(h1, h2) {
-  position: relative;
-}
-
-/* Titles are set in serif, the body stays sans — the one change in this sheet
-   that is about *voice* rather than colour. Nothing else about the scale moves:
-   no size, no weight, no margin, no line-height. The stack starts with Latin
-   serifs and falls through to CJK ones, so a machine with none of them gets the
-   host's own sans and the layer simply stops being visible. No font file ships
-   with this plugin — the roadmap rejected that (bundling fonts is a different
-   product, with its own licence and weight budget). */
-.mode [data-chat-turn] :is(h1, h2, h3, h4, h5, h6) {
-  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Noto Serif SC",
-    "Source Han Serif SC", "Songti SC", STSong, SimSun, serif;
-}
-
-.mode [data-chat-turn] :is(h1, h2)::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: calc(-1 * var(--cinnabar-prose-heading-offset));
-  width: var(--cinnabar-prose-heading-width);
-  height: var(--cinnabar-prose-heading-height);
-  border-radius: 1px;
-  background: linear-gradient(90deg, var(--cinnabar-prose-quote-rule), transparent);
-  pointer-events: none;
-}
-
-/* A quote is a piece of quoted paper, not a grey bracket: the host's 2px
-   caption-coloured rule becomes cinnabar, the block gets a wash, and the right
-   corners soften. The wash is derived and gated, not eyeballed. */
-.mode [data-chat-turn] blockquote {
-  border-left: 2px solid var(--cinnabar-prose-quote-rule);
-  border-radius: 0 var(--dsw-radius-sm) var(--dsw-radius-sm) 0;
-  background: var(--cinnabar-prose-quote-bg);
-  padding: 8px 14px;
-}
-
-/* Tables: the host draws a hairline under every row. Keep the lines, add the
-   other half of a ledger — a cinnabar head rule and alternating paper. */
-.mode [data-chat-turn] thead th {
-  border-bottom-color: var(--cinnabar-prose-head-rule);
-}
-
-.mode [data-chat-turn] tbody tr:nth-child(even) {
-  background: var(--cinnabar-prose-zebra);
-}
-
-@media (hover: hover) {
-  .mode [data-chat-turn] tbody tr:hover {
-    background: var(--cinnabar-prose-zebra-hover);
-  }
-}
-
-/* The wash is the only thing that moves, and only while the pointer is already
-   on the row — so it is a colour transition, not an entrance. */
-@media (prefers-reduced-motion: no-preference) {
-  .mode [data-chat-turn] tbody tr {
-    transition: background-color 120ms var(--cinnabar-ease, cubic-bezier(.22, .61, .36, 1));
-  }
-}
-
-/* The divider: one short ink stroke instead of a full-width hairline. The
-   host's 32px vertical margin stays, so the rhythm of a long answer does not
-   shift. */
-.mode [data-chat-turn] hr {
-  width: var(--cinnabar-prose-divider-width);
-  height: 1px;
-  background: linear-gradient(90deg, var(--cinnabar-prose-quote-rule), transparent);
-}
-
-/* Pictures sit *on* the paper, so they get a hairline and a warm drop shadow;
-   the host already rounds them. */
-.mode [data-chat-turn] img {
-  border: 0.5px solid var(--dsw-alias-border-l1);
-  box-shadow: 0 12px 28px -18px var(--cinnabar-prose-image-shadow);
-}
-
-/* A resting underline makes a link identifiable before the pointer arrives
-   (WCAG 1.4.1). It is drawn in the same 55% ink line as the heading rule and
-   the quote edge, so a session has one accent line colour, not four. The host's
-   dotted hover underline still wins on :hover — it is a class plus a
-   pseudo-class, so it out-specifies this rule — and that is the intended
-   hand-off. */
-.mode [data-chat-turn] :is(p, li, blockquote, td) a {
-  text-decoration-line: underline;
-  text-decoration-color: var(--cinnabar-prose-quote-rule);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-}
-
-/* Inline code keeps the host's fill and hairline; the inner bottom edge is what
-   makes it read as set type rather than as a highlighted word. */
-.mode [data-chat-turn] :not(pre) > code {
-  box-shadow: inset 0 -1px 0 var(--cinnabar-prose-code-edge);
-}
-
-
-/* The paper layer: grain on the message-row demos, warm elevation on every
-   card/menu below. Re-scoped from body to the cards. The stroke variable is a
-   host primitive the shipped design system defines; the preview has no host
-   CSS, so it is supplied here or the shadow value would be invalid. */
-[data-mode] {
-  --dsw-elevation-stroke: 0 0 0 .5px var(--dsw-alias-border-l1, rgba(0, 0, 0, 0.08));
-}
-[data-mode="light"] {
+body {
   --cinnabar-grain: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22180%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.9%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22saturate%22%20values%3D%220%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20filter%3D%22url(%23n)%22%20opacity%3D%220.16%22%2F%3E%3C%2Fsvg%3E");
   --cinnabar-grain-tile: 180px;
   --cinnabar-shadow-soft: var(--dsw-elevation-stroke), 0 4px 16px 0 rgba(18, 17, 14, 0.12), 0 0px 24px 0 rgba(18, 17, 14, 0.07);
@@ -511,7 +402,7 @@
   --cinnabar-shadow-prominent: var(--dsw-elevation-stroke), 0 3px 8px 0 rgba(18, 17, 14, 0.18), 0 0px 20px 0 rgba(18, 17, 14, 0.1);
 }
 
-[data-mode="dark"] {
+body[data-ds-dark-theme] {
   --cinnabar-grain: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22180%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.9%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22saturate%22%20values%3D%220%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20filter%3D%22url(%23n)%22%20opacity%3D%220.12%22%2F%3E%3C%2Fsvg%3E");
   --cinnabar-grain-tile: 180px;
   --cinnabar-shadow-soft: var(--dsw-elevation-stroke), 0 4px 16px 0 rgba(0, 0, 0, 0.45), 0 0px 24px 0 rgba(0, 0, 0, 0.3);
@@ -519,158 +410,616 @@
   --cinnabar-shadow-prominent: var(--dsw-elevation-stroke), 0 3px 8px 0 rgba(0, 0, 0, 0.56), 0 0px 20px 0 rgba(0, 0, 0, 0.4);
 }
 
-
-/* ---- paper grain -------------------------------------------------------
-   A neutral fractal-noise tile painted as the scroller's background image.
-   It is deliberately NOT per message row: a row-sized patch darkens its own
-   column by a few levels while the page beside it stays plain, and that edge
-   reads as a rectangular seam down the whole conversation. Painted on the
-   scrolling surface, the texture covers the reading area edge to edge and the
-   only boundary is the panel's own. Because it is a background layer it sits
-   under the glyphs and inside the scroller's background box, so it neither
-   blurs text nor changes what a backdrop-filter samples. Turned off under
-   reduced transparency. */
-.mode [data-chat-turn] {
-  background-image: var(--cinnabar-grain);
-  background-repeat: repeat;
-  background-size: var(--cinnabar-grain-tile) var(--cinnabar-grain-tile);
+/* ---- stock DSH tokens for interactive Before/After comparison ---- */
+#workbench[data-stock] {
+  --dsw-alias-bg-base: #ffffff;
+  --dsw-alias-bg-layer-1: #fafafa;
+  --dsw-alias-bg-layer-2: #f5f5f5;
+  --dsw-alias-bg-layer-3: #ededed;
+  --dsw-specific-sidebar-fill: #f7f7f8;
+  --dsw-specific-sidebar-nav-item-active: #ebebed;
+  --dsw-specific-bubble: #eff6ff;
+  --dsw-specific-input-major: #f4f4f5;
+  --dsw-specific-menu: #ffffff;
+  --dsw-alias-label-primary: #18181b;
+  --dsw-alias-label-secondary: #52525b;
+  --dsw-alias-label-tertiary: #71717a;
+  --dsw-alias-label-caption: #a1a1aa;
+  --dsw-alias-border-l1: #e4e4e7;
+  --dsw-alias-border-l2: #d4d4d8;
+  --dsw-alias-border-l3: #a1a1aa;
+  --dsw-alias-link: #4176e6;
+  --dsw-alias-state-business-primary: #4176e6;
+  --dsw-alias-state-business-tertiary: #dbeafe;
+  --dsw-alias-markdown-inline-code: #f4f4f5;
+  --dsw-alias-markdown-code-block: #f8f9fa;
+  --dsw-alias-markdown-code-block-banner: #eef0f3;
+  --shiki-background: #f8f9fa;
+  --shiki-foreground: #24292e;
+  --shiki-token-keyword: #cf222e;
+  --shiki-token-function: #8250df;
+  --shiki-token-string: #0a3069;
+  --shiki-token-constant: #0550ae;
+  --shiki-token-comment: #6e7781;
+  --shiki-token-parameter: #24292e;
+  --shiki-token-punctuation: #57606a;
+  --dsw-elevation-soft: 0 2px 10px rgba(0, 0, 0, 0.06);
+  --dsw-elevation-panel: 0 4px 16px rgba(0, 0, 0, 0.08);
+  --dsw-elevation-prominent: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
-@media (prefers-reduced-transparency: reduce) {
-  .mode [data-chat-turn] {
-    background-image: none;
-  }
+body[data-ds-dark-theme] #workbench[data-stock] {
+  --dsw-alias-bg-base: #151517;
+  --dsw-alias-bg-layer-1: #1c1c1f;
+  --dsw-alias-bg-layer-2: #242428;
+  --dsw-alias-bg-layer-3: #2e2e33;
+  --dsw-specific-sidebar-fill: #1a1a1d;
+  --dsw-specific-sidebar-nav-item-active: #27272c;
+  --dsw-specific-bubble: #1e293b;
+  --dsw-specific-input-major: #222226;
+  --dsw-specific-menu: #242428;
+  --dsw-alias-label-primary: #f4f4f5;
+  --dsw-alias-label-secondary: #a1a1aa;
+  --dsw-alias-label-tertiary: #71717a;
+  --dsw-alias-label-caption: #52525b;
+  --dsw-alias-border-l1: #27272a;
+  --dsw-alias-border-l2: #3f3f46;
+  --dsw-alias-border-l3: #52525b;
+  --dsw-alias-link: #7aaaff;
+  --dsw-alias-state-business-primary: #7aaaff;
+  --dsw-alias-state-business-tertiary: #1e3a5f;
+  --dsw-alias-markdown-inline-code: #27272a;
+  --dsw-alias-markdown-code-block: #1b1b1f;
+  --dsw-alias-markdown-code-block-banner: #232329;
+  --shiki-background: #1b1b1f;
+  --shiki-foreground: #e4e4e7;
+  --shiki-token-keyword: #ff7b72;
+  --shiki-token-function: #d2a8ff;
+  --shiki-token-string: #a5d6ff;
+  --shiki-token-constant: #79c0ff;
+  --shiki-token-comment: #8b949e;
+  --shiki-token-parameter: #e4e4e7;
+  --shiki-token-punctuation: #a1a1aa;
+  --dsw-elevation-soft: 0 2px 12px rgba(0, 0, 0, 0.35);
+  --dsw-elevation-panel: 0 4px 18px rgba(0, 0, 0, 0.45);
+  --dsw-elevation-prominent: 0 8px 28px rgba(0, 0, 0, 0.55);
 }
 
-/* ---- warm elevation ----------------------------------------------------
-   DSH prints its shadows from three variables it declares on body AND on every
-   descendant, so this restates the same selector and the same hairline; only
-   the two blur passes change colour. !important is what survives the host
-   re-injecting its sheet after this one — it applies to decoration only, and
-   the whole stylesheet is disabled while the theme is off. */
-[data-mode],
-[data-mode] * {
-  --dsw-elevation-soft: var(--cinnabar-shadow-soft) !important;
-  --dsw-elevation-panel: var(--cinnabar-shadow-panel) !important;
-  --dsw-elevation-prominent: var(--cinnabar-shadow-prominent) !important;
-}
-
-
-
-/* ---- scrollbar ---------------------------------------------------------
-   The host draws a 5px pill: width, border, background-clip and the rounded
-   silhouette all stay as they are. Only the pointer states are restated, in
-   cinnabar. Mixing with the host's own hover token keeps a trace of the grey
-   so the bar still reads as a scrollbar and not as an accent stripe. */
-@media (hover: hover) {
-  body ::-webkit-scrollbar-thumb:hover {
-    background-color: color-mix(in srgb,
-      var(--dsw-alias-state-business-primary) 65%,
-      var(--dsw-alias-scrollbar-hover-l2, var(--dsw-alias-scrollbar-bg-l2)));
-  }
-}
-
-body ::-webkit-scrollbar-thumb:active {
-  background-color: color-mix(in srgb,
-    var(--dsw-alias-state-business-primary) 75%,
-    var(--dsw-alias-scrollbar-hover-l2, var(--dsw-alias-scrollbar-bg-l2)));
-}
-
-body ::-webkit-scrollbar-corner {
-  background: transparent;
-}
-
-/* ---- task list ---------------------------------------------------------
-   A checkbox is a control, not text: the accent colour is what tells a
-   checked task apart from an unchecked one at a glance. */
-.mode [data-chat-turn] input[type="checkbox"] {
-  accent-color: var(--dsw-alias-state-business-primary);
-}
-
-/* ---- keyboard keys -----------------------------------------------------
-   Only raw HTML produces a kbd, and the host has no rule for it. It borrows
-   the inline-code surface and the reading surface's bottom edge so a key and
-   a code span read as the same family. */
-.mode [data-chat-turn] kbd {
-  display: inline-block;
-  box-sizing: border-box;
-  padding: 0 5px;
-  border: 0.5px solid var(--dsw-alias-border-l1);
-  border-radius: var(--dsw-radius-xs, 4px);
-  background: var(--dsw-alias-markdown-inline-code);
-  font-family: var(--dsh-font-family-code-default, ui-monospace, monospace);
-  font-size: 0.875em;
-  line-height: 1.6;
-  box-shadow: inset 0 -1px 0 var(--cinnabar-prose-code-edge);
-}
-
-
-/* Preview-only scaffolding for the prose demo: the host draws its own table
-   rules, so the card supplies them and the prose layer adds the ledger. */
-.prose-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 4px 0 0; font-variant-numeric: tabular-nums; }
-.prose-table th, .prose-table td { text-align: start; padding: 8px 14px; border-bottom: .5px solid var(--dsw-alias-border-l2); }
-.prose-table th:first-child, .prose-table td:first-child { padding-left: 0; }
-.prose-table th { font-weight: 600; }
-.prose-demo h2 { font-size: 17px; margin: 4px 0 16px; }
-.prose-demo blockquote { margin: 12px 0; }
-
-:root { --gap: 16px; }
+/* ---- page shell & typography ---- */
 * { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-  transition: background-color .25s, color .25s;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font: 14px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 220ms var(--cinnabar-ease), color 220ms var(--cinnabar-ease);
 }
-.mode { background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); padding: 28px; }
-.mode[data-mode="light"] { color-scheme: light; }
-.mode[data-mode="dark"] { color-scheme: dark; }
-
-/* Selection: the warm wash replaces the browser's default blue. */
-.mode ::selection { background: var(--cinnabar-selection); color: var(--cinnabar-selection-text); }
-
-/* Focus: cinnabar ring plus a soft halo. */
-.mode .composer:focus-visible,
-.mode button:focus-visible {
+body ::selection { background: var(--cinnabar-selection); color: var(--cinnabar-selection-text); }
+body :is(a, button, input, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--dsw-alias-state-business-primary);
   outline-offset: 2px;
   box-shadow: 0 0 0 4px var(--cinnabar-focus-halo);
 }
-
-.label { font-size: 12px; color: var(--dsw-alias-label-tertiary); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
-.caption { font-size: 12px; color: var(--dsw-alias-label-caption); }
-.secondary { color: var(--dsw-alias-label-secondary); }
 a { color: var(--dsw-alias-link); }
-h1 { font-size: 20px; margin: 0 0 6px; }
-h2 { font-size: 15px; margin: 0 0 10px; font-weight: 600; }
-h3 { font-size: 13px; margin: 18px 0 8px; font-weight: 600; }
 
-.shell { display: grid; grid-template-columns: 220px 1fr 200px; gap: var(--gap); max-width: 1180px; margin: 0 auto; }
-@media (max-width: 1040px) { .shell { grid-template-columns: 1fr; } }
-
-.panel { border-radius: var(--dsw-radius-md); padding: 14px; }
-.sidebar { background: var(--dsw-specific-sidebar-fill); border: 1px solid var(--dsw-alias-border-l2); }
-.nav { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
-.nav div { padding: 6px 8px; border-radius: var(--dsw-radius-sm); }
-.nav .active { background: var(--dsw-specific-sidebar-nav-item-active); }
-.aside { background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l2); font-size: 12px; }
-
-.turn { margin-bottom: 18px; font-size: 14px; line-height: 1.7; }
-.turn .who { font-size: 11px; color: var(--dsw-alias-label-tertiary); margin-bottom: 4px; }
-.bubble { background: var(--dsw-specific-bubble); border-radius: var(--dsw-radius-md); padding: 10px 14px; }
-.quote { border-left: 3px solid var(--dsw-alias-border-l3); background: var(--dsw-alias-markdown-citation); padding: 8px 12px; border-radius: 0 var(--dsw-radius-sm) var(--dsw-radius-sm) 0; margin: 10px 0; }
-.inline-code { background: var(--dsw-alias-markdown-inline-code); padding: 1px 5px; border-radius: 4px; font-family: var(--ds-font-family-code, Consolas, monospace); font-size: 12.5px; }
-
-.code {
-  background: var(--dsw-alias-markdown-code-block);
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: var(--dsw-radius-sm);
-  font-family: "SF Mono", "JetBrains Mono", Consolas, monospace;
-  font-size: 12.5px;
-  line-height: 1.65;
-  overflow: auto;
+.serif {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Noto Serif SC",
+    "Source Han Serif SC", "Songti SC", STSong, SimSun, serif;
 }
-.code .banner { background: var(--dsw-alias-markdown-code-block-banner); padding: 6px 12px; border-bottom: 1px solid var(--dsw-alias-border-l1); font-size: 11px; color: var(--dsw-alias-label-tertiary); }
-.code pre { margin: 0; padding: 10px 12px; }
+.mono {
+  font-family: "JetBrains Mono", "SF Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
+}
+
+.page-wrap {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ---- sticky minimal top bar ---- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 86%, transparent);
+  border-bottom: 1px solid var(--dsw-alias-border-l2);
+}
+.topbar-inner {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--dsw-alias-label-primary);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14px;
+}
+.brand-seal {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--dsw-alias-state-business-primary);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-bg-base) 45%, transparent);
+  transform: rotate(-3deg);
+  flex: none;
+}
+.version-pill {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--dsw-alias-state-business-tertiary);
+  color: var(--dsw-alias-state-business-primary);
+}
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  appearance: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  padding: 7px 13px;
+  border-radius: 8px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background-color 140ms var(--cinnabar-ease), border-color 140ms var(--cinnabar-ease), color 140ms var(--cinnabar-ease);
+}
+.btn:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.btn-primary {
+  background: var(--dsw-alias-state-business-primary);
+  color: var(--dsw-alias-bg-base);
+  border-color: transparent;
+}
+.btn-primary:hover { opacity: 0.92; background: var(--dsw-alias-state-business-primary); }
+.btn-ghost { background: transparent; border-color: transparent; color: var(--dsw-alias-label-secondary); }
+.btn-ghost:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-2);
+}
+.segmented button {
+  appearance: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 11px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+  transition: background-color 140ms var(--cinnabar-ease), color 140ms var(--cinnabar-ease);
+}
+.segmented button[aria-pressed="true"] {
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  box-shadow: 0 1px 3px rgba(35, 32, 28, 0.12), inset 0 0 0 1px var(--dsw-alias-border-l1);
+}
+body[data-ds-dark-theme] .segmented button[aria-pressed="true"] {
+  background: var(--dsw-alias-bg-layer-3);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+/* ---- editorial hero ---- */
+.hero {
+  padding: 34px 0 22px;
+  text-align: center;
+}
+.hero-mark-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.hero-seal {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  color: var(--dsw-alias-bg-base);
+  background: var(--dsw-alias-state-business-primary);
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-bg-base) 42%, transparent), var(--cinnabar-shadow-soft);
+  transform: rotate(-2deg);
+  flex: none;
+}
+.hero-title {
+  margin: 0;
+  font-size: clamp(28px, 4.4vw, 38px);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  padding-bottom: 10px;
+  background-image: linear-gradient(90deg, var(--dsw-alias-state-business-primary), transparent);
+  background-size: 56px 2px;
+  background-position: left bottom;
+  background-repeat: no-repeat;
+  text-align: left;
+}
+.hero-sub {
+  margin: 0 auto 18px;
+  max-width: 620px;
+  font-size: 15px;
+  line-height: 1.72;
+  color: var(--dsw-alias-label-secondary);
+}
+.hero-cta {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.hero-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  padding: 7px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+  font-size: 12.5px;
+  color: var(--dsw-alias-label-secondary);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.hero-stats strong {
+  color: var(--dsw-alias-label-primary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- workbench controls & simulated desktop window ---- */
+.wb-section {
+  padding: 12px 0 42px;
+}
+.wb-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.wb-toolbar-left, .wb-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.wb-hint {
+  font-size: 12px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+#workbench {
+  border-radius: 14px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  overflow: hidden;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  box-shadow: var(--cinnabar-shadow-prominent);
+  transition: background-color 220ms var(--cinnabar-ease), color 220ms var(--cinnabar-ease);
+}
+#workbench[data-stock] {
+  box-shadow: 0 18px 48px -20px rgba(0, 0, 0, 0.22);
+}
+.wb-chrome {
+  height: 36px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--dsw-specific-sidebar-fill);
+  border-bottom: 1px solid var(--dsw-alias-border-l2);
+  font-size: 11.5px;
+  color: var(--dsw-alias-label-tertiary);
+}
+.wb-dots { display: flex; gap: 6px; margin-right: 6px; }
+.wb-dots span { width: 10px; height: 10px; border-radius: 999px; background: color-mix(in srgb, var(--dsw-alias-label-tertiary) 32%, transparent); }
+.wb-badge {
+  margin-left: auto;
+  font-size: 11px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--dsw-alias-state-business-tertiary);
+  color: var(--dsw-alias-state-business-primary);
+  font-weight: 500;
+}
+
+.wb-shell {
+  display: grid;
+  grid-template-columns: 244px minmax(0, 1fr);
+  height: 580px;
+}
+@media (max-width: 820px) {
+  .wb-shell { grid-template-columns: 1fr; height: auto; min-height: 580px; }
+  .wb-sidebar { display: none; }
+}
+
+.wb-sidebar {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 12px 14px;
+  background: var(--dsw-specific-sidebar-fill);
+  border-right: 0.5px solid var(--dsw-alias-border-l2);
+}
+.wb-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  margin-bottom: 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.wb-new {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.wb-nav-heading {
+  padding: 18px 8px 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-tertiary);
+}
+.wb-project {
+  padding: 6px 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-secondary);
+}
+.wb-sessions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.wb-session {
+  appearance: none;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  padding: 7px 10px;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+}
+.wb-session:hover { background-color: var(--dsw-alias-interactive-bg-hover); }
+.wb-session[aria-selected="true"] {
+  color: var(--dsw-alias-label-primary);
+  font-weight: 500;
+}
+#workbench[data-stock] .wb-session[aria-selected="true"] {
+  background: var(--dsw-specific-sidebar-nav-item-active);
+  border-radius: 8px;
+}
+.wb-session-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wb-session-meta {
+  flex: none;
+  font-size: 10.5px;
+  color: var(--dsw-alias-label-tertiary);
+}
+.wb-sidebar-foot {
+  margin-top: auto;
+  padding: 10px 8px 0;
+  border-top: 0.5px solid var(--dsw-alias-border-l1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--dsw-alias-label-tertiary);
+}
+.wb-sidebar-foot button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+.wb-sidebar-foot button:hover { color: var(--dsw-alias-label-primary); }
+
+.wb-main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--dsw-alias-bg-base);
+}
+.wb-scene { display: none; flex: 1; min-height: 0; flex-direction: column; position: relative; }
+.wb-scene[data-active="true"] { display: flex; }
+
+.wb-topbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: 46px;
+  padding: 0 24px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+  font-size: 12.5px;
+  color: var(--dsw-alias-label-tertiary);
+}
+.wb-topbar strong {
+  margin-right: auto;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wb-topbar .active-tab { color: var(--dsw-alias-label-primary); font-weight: 500; }
+
+/* scrollable conversation viewport */
+.wb-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 28px 168px;
+  display: flex;
+  justify-content: center;
+  scroll-behavior: smooth;
+}
+@media (max-width: 820px) {
+  .wb-scroll { max-height: 520px; padding: 0 16px 156px; }
+}
+.wb-flow {
+  width: min(100%, 720px);
+  padding-top: 8px;
+  padding-bottom: 24px;
+  --dsh-chat-flow-gap: 8px;
+}
+/* Base turn styles (what stock DSH renders; Cinnabar layers enhance them when not [data-stock]) */
+.wb-flow [data-chat-turn] {
+  margin-top: 14px;
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+.wb-flow [data-chat-turn] p { margin: 0 0 10px; }
+.wb-flow [data-chat-turn] h2 { margin: 8px 0 14px; font-size: 16px; font-weight: 600; line-height: 1.4; }
+.wb-flow [data-chat-turn] blockquote {
+  margin: 10px 0 12px;
+  padding: 6px 12px;
+  border-left: 2px solid var(--dsw-alias-border-l3);
+  color: var(--dsw-alias-label-secondary);
+}
+.wb-flow [data-chat-turn] code:not(pre code) {
+  background: var(--dsw-alias-markdown-inline-code);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-family: "JetBrains Mono", "SF Mono", Consolas, monospace;
+  font-size: 12px;
+}
+.wb-flow [data-chat-turn] hr {
+  border: 0;
+  height: 1px;
+  background: var(--dsw-alias-border-l2);
+  margin: 16px 0;
+}
+.wb-flow [data-message-bubble] {
+  display: inline-block;
+  max-width: 82%;
+  padding: 9px 14px;
+  border-radius: 14px;
+  background: var(--dsw-specific-bubble);
+  color: var(--dsw-alias-label-primary);
+}
+#workbench[data-stock] .wb-flow [data-chat-turn]:has([data-message-bubble]) {
+  display: flex;
+  justify-content: flex-end;
+}
+#workbench[data-stock] .wb-flow [data-chat-turn][data-chat-flow-kind] {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1);
+  border: 0.5px solid var(--dsw-alias-border-l2);
+}
+
+.wb-details {
+  font-size: 12px;
+  color: var(--dsw-alias-label-tertiary);
+  padding: 2px 0 4px;
+}
+.wb-details summary { cursor: pointer; }
+.wb-details-body {
+  margin-top: 6px;
+  padding: 8px 12px;
+  border-left: 1px solid var(--dsw-alias-border-l2);
+  font-size: 12px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.wb-code-card {
+  margin: 10px 0 12px;
+  border: 0.5px solid var(--dsw-alias-border-l1);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--shiki-background);
+}
+.wb-code-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 14px;
+  background: var(--dsw-alias-markdown-code-block-banner);
+  font-size: 11px;
+  color: var(--dsw-alias-label-tertiary);
+}
+.wb-code-banner-left { display: flex; align-items: center; gap: 8px; }
+.wb-code-banner-actions { display: flex; gap: 10px; }
+.wb-code-banner button {
+  all: unset;
+  font-size: 11px;
+  cursor: pointer;
+  color: var(--dsw-alias-label-secondary);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+.wb-code-banner button:hover { color: var(--dsw-alias-label-primary); }
+.wb-code-card pre {
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--shiki-background);
+  color: var(--shiki-foreground);
+  font-family: "JetBrains Mono", "SF Mono", Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.65;
+  overflow-x: auto;
+}
+.wb-code-card[data-code-wrap="true"] pre { white-space: pre-wrap; word-break: break-word; }
 .tok-k { color: var(--shiki-token-keyword); }
 .tok-f { color: var(--shiki-token-function); }
 .tok-s { color: var(--shiki-token-string); }
@@ -678,88 +1027,403 @@ h3 { font-size: 13px; margin: 18px 0 8px; font-weight: 600; }
 .tok-m { color: var(--shiki-token-comment); }
 .tok-p { color: var(--shiki-token-parameter); }
 .tok-x { color: var(--shiki-token-punctuation); }
-.tok-l { color: var(--shiki-token-link); }
 
-.composer { background: var(--dsw-specific-input-major); border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-lg); padding: 10px 14px; color: var(--dsw-alias-label-secondary); font-size: 13px; margin-top: 16px; }
-.seal { flex: none; width: 12px; height: 12px; border-radius: 2px; background: var(--dsw-alias-state-business-primary); box-shadow: inset 0 0 0 1px rgba(255,255,255,.55); }
-.status { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; font-size: 12px; }
-.pill { border-radius: 999px; padding: 2px 10px; }
-.pill.ok { background: var(--dsw-alias-state-success-tertiary); color: var(--dsw-alias-state-success-primary); }
-.pill.warn { background: var(--dsw-alias-state-warn-tertiary); color: var(--dsw-alias-state-warn-label); }
-.pill.bad { color: var(--dsw-alias-state-error-primary); }
-.pill.info { background: var(--dsw-alias-state-business-tertiary); color: var(--dsw-alias-state-business-primary); }
+.wb-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  margin: 8px 0 12px;
+  font-variant-numeric: tabular-nums;
+}
+.wb-table th, .wb-table td {
+  text-align: left;
+  padding: 7px 12px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+}
+.wb-table th:first-child, .wb-table td:first-child { padding-left: 0; }
+.wb-table th { font-weight: 600; color: var(--dsw-alias-label-secondary); }
+.wb-stamp-row {
+  padding: 6px 0 8px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+}
 
-.menu { background: var(--dsw-specific-menu); border: 1px solid var(--dsw-alias-border-l3); border-radius: var(--dsw-radius-md); padding: 6px; font-size: 13px; box-shadow: var(--dsw-elevation-panel); }
-.menu .item { padding: 6px 10px; border-radius: var(--dsw-radius-sm); }
-.menu .item:hover { background: var(--dsw-alias-interactive-bg-hover); }
-.menu .head { color: var(--dsw-alias-menu-icon); font-size: 11px; padding: 4px 10px; background: var(--dsw-alias-menu-group-header-fill); }
-
-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
-th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
-th { color: var(--dsw-alias-label-tertiary); font-weight: 600; }
-.num { text-align: right; }
-.pass { color: var(--dsw-alias-state-success-primary); }
-.inherit { color: var(--dsw-alias-state-warn-label); }
-.fail { color: var(--dsw-alias-state-error-primary); }
-
-.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(28px, 1fr)); gap: 4px; }
-.swatch { height: 26px; border-radius: 4px; border: 1px solid var(--dsw-alias-border-l1); }
-
-/* Motion demo: the two animations the theme actually ships. */
-.motion-demo { display: flex; flex-direction: column; gap: 12px; margin-bottom: 8px; }
-.motion-note {
-  padding: 14px 16px;
-  border-radius: var(--dsw-radius-sm);
-  border: 1px solid var(--dsw-alias-border-l1);
-  background: var(--dsw-alias-bg-layer-2);
+/* composer seat & floating card */
+.wb-seat {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 28px 10px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-bg-base) 0%, transparent) 0px, var(--dsw-alias-bg-base) 32px);
+}
+.wb-composer {
+  position: relative;
+  width: min(100%, 720px);
+  padding: 12px 14px 10px;
+  border-radius: 20px;
+  background: var(--dsw-specific-input-major);
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  overflow: hidden;
+}
+#workbench:not([data-stock]) .wb-composer { border: 0; }
+.wb-composer textarea {
+  width: 100%;
+  height: 36px;
+  resize: none;
+  border: 0;
+  outline: none;
+  box-shadow: none !important;
+  background: transparent;
   color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.5;
+  padding: 0;
+}
+.wb-composer textarea::placeholder { color: var(--dsw-alias-label-caption); }
+.wb-composer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+.wb-composer-tools { display: flex; gap: 6px; }
+.wb-chip {
+  font-size: 11.5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  color: var(--dsw-alias-label-secondary);
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 70%, transparent);
+}
+.wb-send {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 0;
+  display: grid;
+  place-items: center;
+  background: var(--dsw-alias-state-business-primary);
+  color: var(--dsw-alias-bg-base);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.wb-dock {
+  width: min(100%, 720px);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 4px 0;
+  font-size: 11px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+/* welcome scene */
+.wb-welcome {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 30px;
+  padding: 32px;
+}
+.wb-welcome-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.wb-welcome-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.wb-welcome-title {
+  font-size: 30px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+}
+.wb-welcome-badge {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--dsw-alias-state-business-tertiary);
+  color: var(--dsw-alias-state-business-primary);
+}
+.wb-welcome-composer {
+  position: relative;
+  width: min(100%, 540px);
+}
+
+/* settings & popover scene */
+.wb-settings {
+  flex: 1;
+  padding: 28px 34px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(220px, 0.85fr);
+  gap: 24px;
+  align-content: start;
+  overflow-y: auto;
+}
+@media (max-width: 720px) {
+  .wb-settings { grid-template-columns: 1fr; padding: 20px; }
+}
+.wb-card {
+  border-radius: 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+  padding: 16px 18px;
+}
+.wb-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+}
+.wb-setting-row:last-child { border-bottom: 0; padding-bottom: 4px; }
+.wb-setting-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.wb-setting-desc {
+  font-size: 12px;
+  color: var(--dsw-alias-label-tertiary);
+  margin-top: 2px;
+}
+.wb-switch {
+  appearance: none;
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  border: 0;
+  position: relative;
+  cursor: pointer;
+  flex: none;
+  background: var(--dsw-alias-border-l2);
+  transition: background-color 160ms var(--cinnabar-ease);
+}
+.wb-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #ffffff;
+  transition: transform 160ms var(--cinnabar-ease);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+.wb-switch[aria-checked="true"] { background: var(--dsw-alias-state-business-primary); }
+.wb-switch[aria-checked="true"]::after { transform: translateX(16px); }
+
+.wb-menu-stage {
+  position: relative;
+  padding: 18px;
+  border-radius: 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-base);
+  overflow: hidden;
+  min-height: 230px;
+}
+.wb-menu-under {
+  font-size: 12px;
+  line-height: 2.1;
+  color: var(--dsw-alias-label-tertiary);
+  user-select: none;
+}
+.wb-menu-pop {
+  position: relative;
+  z-index: 2;
+  margin: -146px auto 0;
+  width: 100%;
+  max-width: 210px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: color-mix(in srgb, var(--dsw-specific-menu) 82%, transparent);
+  backdrop-filter: blur(28px) saturate(150%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
+  box-shadow: var(--dsw-elevation-panel);
+  font-size: 12.5px;
+}
+.wb-menu-head { padding: 4px 10px; font-size: 11px; color: var(--dsw-alias-label-tertiary); }
+.wb-menu-item { padding: 7px 10px; border-radius: 7px; cursor: default; }
+.wb-menu-item:hover { background: var(--dsw-alias-interactive-bg-hover); }
+
+/* ---- highlights grid ---- */
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.section-head h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+.section-head p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--dsw-alias-label-tertiary);
+}
+.features {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 42px;
+}
+@media (max-width: 720px) { .features { grid-template-columns: 1fr; } }
+.feat {
+  padding: 20px 22px;
+  border-radius: 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+}
+.feat-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--dsw-alias-state-business-primary);
+  margin-bottom: 6px;
+}
+.feat h3 {
+  margin: 0 0 8px;
+  font-size: 15.5px;
+  font-weight: 600;
+}
+.feat p {
+  margin: 0;
   font-size: 13px;
   line-height: 1.7;
-}
-.motion-boot-note {
-  padding: 14px 16px;
-  border-radius: var(--dsw-radius-sm);
-  border: 1px dashed var(--dsw-alias-border-l3);
   color: var(--dsw-alias-label-secondary);
+}
+.feat .metric {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 0.5px solid var(--dsw-alias-border-l1);
   font-size: 12px;
-  line-height: 1.7;
-}
-@keyframes cinnabar-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: no-preference) {
-  .motion-note.playing { animation: cinnabar-rise 220ms cubic-bezier(.22,.61,.36,1) both; }
+  color: var(--dsw-alias-label-tertiary);
+  font-variant-numeric: tabular-nums;
 }
 
-.bg-demo { position: relative; height: 260px; border-radius: var(--dsw-radius-md); overflow: hidden; border: 1px solid var(--dsw-alias-border-l2); }
-.bg-demo::before { content: ''; position: absolute; inset: 0; background-image: linear-gradient(135deg, #2c5364, #0f2027 55%, #c79081), radial-gradient(circle at 70% 30%, #f6d365, transparent 60%); background-blend-mode: screen; }
-.bg-demo .wash { position: absolute; inset: 0; }
-.bg-demo .content { position: relative; padding: 20px; }
-input[type=range] { width: 220px; vertical-align: middle; }
-.toolbar { display: flex; gap: 16px; align-items: center; margin-bottom: 10px; font-size: 12px; color: var(--dsw-alias-label-secondary); flex-wrap: wrap; }
-.foot { max-width: 1180px; margin: 0 auto; padding: 0 28px 40px; font-size: 12px; color: var(--dsw-alias-label-tertiary); }
-
-/* Liquid-glass demo: real conversation text underneath, the shipped material on
-   top. The underlay is what gives backdrop-filter something to chew on. */
-.glass-demo { position: relative; height: 252px; border-radius: var(--dsw-radius-md); overflow: hidden; border: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-base); margin-top: 12px; }
-.glass-under { position: absolute; inset: 0; padding: 14px 18px; font-size: 13px; line-height: 24px; color: var(--dsw-alias-label-tertiary); }
-.glass-under p { margin: 0; }
-.glass-demo .composer { position: absolute; left: 14px; right: 14px; bottom: 12px; margin: 0; border: 0; border-radius: var(--dsw-radius-panel); }
-.glass-demo .menu {
-  position: absolute; top: 14px; right: 14px; width: 168px; border-radius: var(--dsw-radius-md); overflow: hidden;
-  /* DSH ships this material itself (translucent fill + 40px blur); the preview
-     only carries theme tokens, so it restates the same idea with theme colours. */
-  background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 72%, transparent);
-  backdrop-filter: blur(20px) saturate(150%);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
+/* ---- quick install ---- */
+.install-card {
+  border-radius: 14px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+  padding: 26px 28px;
+  margin-bottom: 36px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 24px;
 }
+@media (max-width: 760px) { .install-card { grid-template-columns: 1fr; padding: 20px; } }
+.install-card h2 { margin: 0 0 10px; font-size: 19px; }
+.install-steps {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13.5px;
+  line-height: 1.9;
+}
+.install-steps strong { color: var(--dsw-alias-label-primary); }
+.cmd-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-base);
+  font-size: 12px;
+  overflow-x: auto;
+}
+.cmd-box code { white-space: nowrap; }
 
-/* ---- liquid glass: dark / ink (.mode[data-mode="dark"]) ---- */
+/* ---- collapsible engineering proof ---- */
+.proof {
+  border-radius: 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+.proof > summary {
+  padding: 14px 18px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.proof > summary::-webkit-details-marker { display: none; }
+.proof > summary::after {
+  content: "展开";
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--dsw-alias-label-tertiary);
+}
+.proof[open] > summary::after { content: "收起"; }
+.proof[open] > summary { border-bottom: 0.5px solid var(--dsw-alias-border-l1); }
+.proof-body { padding: 14px 18px 18px; overflow-x: auto; }
+.proof table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.proof th, .proof td { text-align: left; padding: 5px 8px; border-bottom: 0.5px solid var(--dsw-alias-border-l1); }
+.proof th { color: var(--dsw-alias-label-tertiary); font-weight: 600; }
+.proof .num { text-align: right; }
+.pass { color: var(--dsw-alias-state-success-primary); font-weight: 500; }
+.inherit { color: var(--dsw-alias-state-warn-label); }
+.fail { color: var(--dsw-alias-state-error-primary); font-weight: 600; }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(26px, 1fr)); gap: 4px; margin-top: 6px; }
+.swatch { height: 26px; border-radius: 4px; border: 0.5px solid var(--dsw-alias-border-l1); }
+.swatch-label { font-size: 11.5px; color: var(--dsw-alias-label-tertiary); margin-top: 12px; }
+.swatch-label:first-child { margin-top: 0; }
+
+.footer {
+  padding: 26px 0 48px;
+  border-top: 0.5px solid var(--dsw-alias-border-l1);
+  margin-top: 28px;
+  font-size: 12px;
+  color: var(--dsw-alias-label-tertiary);
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.footer a { color: var(--dsw-alias-label-secondary); text-decoration: none; }
+.footer a:hover { color: var(--dsw-alias-link); }
+
+/* ---- shipped Cinnabar layers (scoped to #workbench:not([data-stock])) ---- */
+
+/* ---- liquid glass: dark / ink (body[data-ds-dark-theme]) ---- */
 /* The fill is the composer surface at 88%; tools/check.mjs re-measures
    both schemes against their bounds every run. Menus are not here: DSH already
    ships a frosted menu material of its own. */
 
 /* The composer: the one surface with no material of its own, floating over the
    session, so the blur has something to chew on while messages scroll by. */
-.mode[data-mode="dark"] [data-composer-card] {
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card] {
   background:
     radial-gradient(120% 140% at 10% -20%,
       color-mix(in srgb, var(--dsw-alias-state-business-primary) 22%, transparent),
@@ -788,7 +1452,7 @@ input[type=range] { width: 220px; vertical-align: middle; }
    layout — a masked pseudo-element, no border, no padding on the card itself.
    Guarded, because without mask support the ring would paint over the pane. */
 @supports ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
-  .mode[data-mode="dark"] [data-composer-card]::before {
+  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card]::before {
     content: '';
     box-sizing: border-box;
     position: absolute;
@@ -809,7 +1473,7 @@ input[type=range] { width: 220px; vertical-align: middle; }
     mask-composite: exclude;
   }
 
-  .mode[data-mode="dark"] [data-composer-card]:focus-within::before {
+  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card]:focus-within::before {
     background: linear-gradient(150deg,
       rgba(255, 255, 255, 0.70) 0%,
       rgba(255, 255, 255, 0.14) 24%,
@@ -826,7 +1490,7 @@ input[type=range] { width: 220px; vertical-align: middle; }
    only hide the material. What the fade also did, without saying so, was end
    the transcript above the statistics row; the dock rule below gives that one
    row its floor back. */
-.mode[data-mode="dark"] [data-composer-seat][data-conversation-region=composer] {
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-seat][data-conversation-region=composer] {
   background: none;
 }
 
@@ -840,7 +1504,7 @@ input[type=range] { width: 220px; vertical-align: middle; }
    own box, at the card's full width, in paper and grain. The card keeps its
    glass and the text still smears under *it*; the footer, which is not a
    surface the transcript should show through, gets a floor. */
-.mode[data-mode="dark"] [data-composer-seat] [data-composer-dock] {
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-seat] [data-composer-dock] {
   width: 100%;
   padding-bottom: 16px;
   margin-bottom: -16px;
@@ -851,7 +1515,7 @@ input[type=range] { width: 220px; vertical-align: middle; }
 
 /* While the caret is in the composer the pane catches a little more light:
    the "liquid" half of the material is that it reacts, not that it moves. */
-.mode[data-mode="dark"] [data-composer-card]:focus-within {
+body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card]:focus-within {
   background:
     radial-gradient(120% 140% at 10% -20%,
       color-mix(in srgb, var(--dsw-alias-state-business-primary) 26%, transparent),
@@ -874,12 +1538,12 @@ input[type=range] { width: 220px; vertical-align: middle; }
    washed-out smear. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
 
-  .mode[data-mode="dark"] [data-composer-seat][data-conversation-region=composer] {
+  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-seat][data-conversation-region=composer] {
     background: linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-bg-base) 0%, transparent) 0px, var(--dsw-alias-bg-base) 36px);
   }
 
-  .mode[data-mode="dark"] [data-composer-card],
-  .mode[data-mode="dark"] [data-composer-card]:focus-within {
+  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card],
+  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card]:focus-within {
     background: var(--dsw-specific-input-major);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -889,7 +1553,7 @@ input[type=range] { width: 220px; vertical-align: middle; }
   /* The stock scrim is back, so the footer already stands on paper: the sheet
      would only paint the same paper twice, and its grain would become the one
      grained surface on an otherwise flat page. */
-  .mode[data-mode="dark"] [data-composer-seat] [data-composer-dock] {
+  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-seat] [data-composer-dock] {
     padding-bottom: 0;
     margin-bottom: 0;
     background: none;
@@ -900,12 +1564,12 @@ input[type=range] { width: 220px; vertical-align: middle; }
    material gone, not softened. Same treatment as an unsupported engine. */
 @media (prefers-reduced-transparency: reduce) {
 
-  .mode[data-mode="dark"] [data-composer-seat][data-conversation-region=composer] {
+  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-seat][data-conversation-region=composer] {
     background: linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-bg-base) 0%, transparent) 0px, var(--dsw-alias-bg-base) 36px);
   }
 
-  .mode[data-mode="dark"] [data-composer-card],
-  .mode[data-mode="dark"] [data-composer-card]:focus-within {
+  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card],
+  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-card]:focus-within {
     background: var(--dsw-specific-input-major);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -915,21 +1579,21 @@ input[type=range] { width: 220px; vertical-align: middle; }
   /* The stock scrim is back, so the footer already stands on paper: the sheet
      would only paint the same paper twice, and its grain would become the one
      grained surface on an otherwise flat page. */
-  .mode[data-mode="dark"] [data-composer-seat] [data-composer-dock] {
+  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-composer-seat] [data-composer-dock] {
     padding-bottom: 0;
     margin-bottom: 0;
     background: none;
   }
 }
 
-/* ---- liquid glass: light / paper (.mode[data-mode="light"]) ---- */
+/* ---- liquid glass: light / paper (body:not([data-ds-dark-theme])) ---- */
 /* The fill is the composer surface at 92%; tools/check.mjs re-measures
    both schemes against their bounds every run. Menus are not here: DSH already
    ships a frosted menu material of its own. */
 
 /* The composer: the one surface with no material of its own, floating over the
    session, so the blur has something to chew on while messages scroll by. */
-.mode[data-mode="light"] [data-composer-card] {
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card] {
   background:
     radial-gradient(120% 140% at 10% -20%,
       color-mix(in srgb, var(--dsw-alias-state-business-primary) 10%, transparent),
@@ -958,7 +1622,7 @@ input[type=range] { width: 220px; vertical-align: middle; }
    layout — a masked pseudo-element, no border, no padding on the card itself.
    Guarded, because without mask support the ring would paint over the pane. */
 @supports ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
-  .mode[data-mode="light"] [data-composer-card]::before {
+  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card]::before {
     content: '';
     box-sizing: border-box;
     position: absolute;
@@ -979,7 +1643,7 @@ input[type=range] { width: 220px; vertical-align: middle; }
     mask-composite: exclude;
   }
 
-  .mode[data-mode="light"] [data-composer-card]:focus-within::before {
+  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card]:focus-within::before {
     background: linear-gradient(150deg,
       color-mix(in srgb, var(--dsw-alias-state-business-primary) 38%, transparent) 0%,
       color-mix(in srgb, var(--dsw-alias-state-business-primary) 10%, transparent) 24%,
@@ -996,7 +1660,7 @@ input[type=range] { width: 220px; vertical-align: middle; }
    only hide the material. What the fade also did, without saying so, was end
    the transcript above the statistics row; the dock rule below gives that one
    row its floor back. */
-.mode[data-mode="light"] [data-composer-seat][data-conversation-region=composer] {
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-seat][data-conversation-region=composer] {
   background: none;
 }
 
@@ -1010,7 +1674,7 @@ input[type=range] { width: 220px; vertical-align: middle; }
    own box, at the card's full width, in paper and grain. The card keeps its
    glass and the text still smears under *it*; the footer, which is not a
    surface the transcript should show through, gets a floor. */
-.mode[data-mode="light"] [data-composer-seat] [data-composer-dock] {
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-seat] [data-composer-dock] {
   width: 100%;
   padding-bottom: 16px;
   margin-bottom: -16px;
@@ -1021,7 +1685,7 @@ input[type=range] { width: 220px; vertical-align: middle; }
 
 /* While the caret is in the composer the pane catches a little more light:
    the "liquid" half of the material is that it reacts, not that it moves. */
-.mode[data-mode="light"] [data-composer-card]:focus-within {
+body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card]:focus-within {
   background:
     radial-gradient(120% 140% at 10% -20%,
       color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent),
@@ -1044,12 +1708,12 @@ input[type=range] { width: 220px; vertical-align: middle; }
    washed-out smear. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
 
-  .mode[data-mode="light"] [data-composer-seat][data-conversation-region=composer] {
+  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-seat][data-conversation-region=composer] {
     background: linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-bg-base) 0%, transparent) 0px, var(--dsw-alias-bg-base) 36px);
   }
 
-  .mode[data-mode="light"] [data-composer-card],
-  .mode[data-mode="light"] [data-composer-card]:focus-within {
+  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card],
+  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card]:focus-within {
     background: var(--dsw-specific-input-major);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -1059,7 +1723,7 @@ input[type=range] { width: 220px; vertical-align: middle; }
   /* The stock scrim is back, so the footer already stands on paper: the sheet
      would only paint the same paper twice, and its grain would become the one
      grained surface on an otherwise flat page. */
-  .mode[data-mode="light"] [data-composer-seat] [data-composer-dock] {
+  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-seat] [data-composer-dock] {
     padding-bottom: 0;
     margin-bottom: 0;
     background: none;
@@ -1070,12 +1734,12 @@ input[type=range] { width: 220px; vertical-align: middle; }
    material gone, not softened. Same treatment as an unsupported engine. */
 @media (prefers-reduced-transparency: reduce) {
 
-  .mode[data-mode="light"] [data-composer-seat][data-conversation-region=composer] {
+  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-seat][data-conversation-region=composer] {
     background: linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-bg-base) 0%, transparent) 0px, var(--dsw-alias-bg-base) 36px);
   }
 
-  .mode[data-mode="light"] [data-composer-card],
-  .mode[data-mode="light"] [data-composer-card]:focus-within {
+  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card],
+  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-card]:focus-within {
     background: var(--dsw-specific-input-major);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -1085,7 +1749,7 @@ input[type=range] { width: 220px; vertical-align: middle; }
   /* The stock scrim is back, so the footer already stands on paper: the sheet
      would only paint the same paper twice, and its grain would become the one
      grained surface on an otherwise flat page. */
-  .mode[data-mode="light"] [data-composer-seat] [data-composer-dock] {
+  body:not([data-ds-dark-theme]) #workbench:not([data-stock]) [data-composer-seat] [data-composer-dock] {
     padding-bottom: 0;
     margin-bottom: 0;
     background: none;
@@ -1093,8 +1757,580 @@ input[type=range] { width: 220px; vertical-align: middle; }
 }
 
 
-/* The first-load curtain: the exact block the plugin ships, so the preview
-   cannot drift from lib/client.js. */
+
+/* ---- live sessions ------------------------------------------------------
+   A 2px cinnabar bar on the row's leading edge.
+
+   It is an inset box-shadow, not a pseudo-element, on purpose: DSH draws its
+   own drop indicator on ::before and ::after of this same row, so a third
+   consumer of those pseudo-elements would hide the drop line while a row is
+   being dragged. An inset shadow also costs no layout and leaves the row's
+   focus ring, hover fill and text masking exactly as they were.
+
+   The shadow is clipped to the row's padding box, so the bar lands at the
+   content edge — level with the status dot it belongs to, not under the
+   Workspace indent. */
+#workbench:not([data-stock]) [data-row-key][data-cinnabar-live="running"] {
+  box-shadow: inset 2px 0 0 var(--dsw-alias-state-business-primary);
+}
+
+/* While the Session is live the bar breathes. 2.4s reads as "still working";
+   anything faster reads as a spinner, which this is not. Reduced motion keeps
+   the bar at full strength and drops the pulse: the cue is the bar, the pulse
+   is a bonus. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes cinnabar-live-breath {
+    0%, 100% {
+      box-shadow: inset 2px 0 0 color-mix(in srgb, var(--dsw-alias-state-business-primary) 45%, transparent);
+    }
+    50% {
+      box-shadow: inset 2px 0 0 var(--dsw-alias-state-business-primary);
+    }
+  }
+
+  #workbench:not([data-stock]) [data-row-key][data-cinnabar-live="running"] {
+    animation: cinnabar-live-breath 2.4s ease-in-out infinite;
+  }
+}
+
+/* ---- waiting on you ----------------------------------------------------
+   A row that is *not* running but is waiting for an answer carries a mark on
+   the trailing edge instead: the leading bar belongs to "working", and one
+   edge answering two different questions is how a status cue turns into
+   noise. Steady, not animated — nothing is progressing, that is the point.
+
+   Same mechanism as the bar (inset shadow), same reasons: no layout, no
+   pseudo-elements (DSH's drop indicator owns those), full height, and it sits
+   in the padding box so text never reflows. The 4px is the smallest width that
+   still reads at 100% zoom next to the 2px running bar. */
+#workbench:not([data-stock]) [data-row-key][data-cinnabar-pending] {
+  box-shadow: inset -4px 0 0 var(--dsw-alias-state-business-primary);
+}
+
+/* A row can be both: running here, waiting on you there (an approval request
+   arrives while the agent is mid-turn). Two shadows, one rule — writing them
+   as two separate declarations would let the later one win. */
+#workbench:not([data-stock]) [data-row-key][data-cinnabar-pending][data-cinnabar-live="running"] {
+  box-shadow:
+    inset 2px 0 0 var(--dsw-alias-state-business-primary),
+    inset -4px 0 0 var(--dsw-alias-state-business-primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #workbench:not([data-stock]) [data-row-key][data-cinnabar-pending][data-cinnabar-live="running"] {
+    animation: cinnabar-live-breath-dual 2.4s ease-in-out infinite;
+  }
+
+  @keyframes cinnabar-live-breath-dual {
+    0%, 100% {
+      box-shadow:
+        inset 2px 0 0 color-mix(in srgb, var(--dsw-alias-state-business-primary) 45%, transparent),
+        inset -4px 0 0 var(--dsw-alias-state-business-primary);
+    }
+    50% {
+      box-shadow:
+        inset 2px 0 0 var(--dsw-alias-state-business-primary),
+        inset -4px 0 0 var(--dsw-alias-state-business-primary);
+    }
+  }
+}
+
+
+
+/* ---- reading surface ----------------------------------------------------
+   The ink work inside a message. Every selector is scoped to
+   [data-chat-turn] — the one stable hook the chat package puts on a message
+   row — so nothing here can reach a menu, a dialog, the composer or the
+   settings panels. Nothing is animated except the table's hover wash, and that
+   sits inside the reduced-motion guard.
+
+   Colours arrive as --cinnabar-prose-* variables derived in tools/prose.mjs and
+   gated in tools/check.mjs; the sheet itself carries no literal. */
+
+/* A section title gets a short cinnabar rule in the space the host already
+   reserves below it. Absolute, so the heading does not move and the 16px
+   margin the host sets is untouched. */
+#workbench:not([data-stock]) [data-chat-turn] :is(h1, h2) {
+  position: relative;
+}
+
+/* Titles are set in serif, the body stays sans — the one change in this sheet
+   that is about *voice* rather than colour. Nothing else about the scale moves:
+   no size, no weight, no margin, no line-height. The stack starts with Latin
+   serifs and falls through to CJK ones, so a machine with none of them gets the
+   host's own sans and the layer simply stops being visible. No font file ships
+   with this plugin — the roadmap rejected that (bundling fonts is a different
+   product, with its own licence and weight budget). */
+#workbench:not([data-stock]) [data-chat-turn] :is(h1, h2, h3, h4, h5, h6) {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Noto Serif SC",
+    "Source Han Serif SC", "Songti SC", STSong, SimSun, serif;
+}
+
+#workbench:not([data-stock]) [data-chat-turn] :is(h1, h2)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: calc(-1 * var(--cinnabar-prose-heading-offset));
+  width: var(--cinnabar-prose-heading-width);
+  height: var(--cinnabar-prose-heading-height);
+  border-radius: 1px;
+  background: linear-gradient(90deg, var(--cinnabar-prose-quote-rule), transparent);
+  pointer-events: none;
+}
+
+/* A quote is a piece of quoted paper, not a grey bracket: the host's 2px
+   caption-coloured rule becomes cinnabar, the block gets a wash, and the right
+   corners soften. The wash is derived and gated, not eyeballed. */
+#workbench:not([data-stock]) [data-chat-turn] blockquote {
+  border-left: 2px solid var(--cinnabar-prose-quote-rule);
+  border-radius: 0 var(--dsw-radius-sm) var(--dsw-radius-sm) 0;
+  background: var(--cinnabar-prose-quote-bg);
+  padding: 8px 14px;
+}
+
+/* Tables: the host draws a hairline under every row. Keep the lines, add the
+   other half of a ledger — a cinnabar head rule and alternating paper. */
+#workbench:not([data-stock]) [data-chat-turn] thead th {
+  border-bottom-color: var(--cinnabar-prose-head-rule);
+}
+
+#workbench:not([data-stock]) [data-chat-turn] tbody tr:nth-child(even) {
+  background: var(--cinnabar-prose-zebra);
+}
+
+@media (hover: hover) {
+  #workbench:not([data-stock]) [data-chat-turn] tbody tr:hover {
+    background: var(--cinnabar-prose-zebra-hover);
+  }
+}
+
+/* The wash is the only thing that moves, and only while the pointer is already
+   on the row — so it is a colour transition, not an entrance. */
+@media (prefers-reduced-motion: no-preference) {
+  #workbench:not([data-stock]) [data-chat-turn] tbody tr {
+    transition: background-color 120ms var(--cinnabar-ease, cubic-bezier(.22, .61, .36, 1));
+  }
+}
+
+/* The divider: one short ink stroke instead of a full-width hairline. The
+   host's 32px vertical margin stays, so the rhythm of a long answer does not
+   shift. */
+#workbench:not([data-stock]) [data-chat-turn] hr {
+  width: var(--cinnabar-prose-divider-width);
+  height: 1px;
+  background: linear-gradient(90deg, var(--cinnabar-prose-quote-rule), transparent);
+}
+
+/* Pictures sit *on* the paper, so they get a hairline and a warm drop shadow;
+   the host already rounds them. */
+#workbench:not([data-stock]) [data-chat-turn] img {
+  border: 0.5px solid var(--dsw-alias-border-l1);
+  box-shadow: 0 12px 28px -18px var(--cinnabar-prose-image-shadow);
+}
+
+/* A resting underline makes a link identifiable before the pointer arrives
+   (WCAG 1.4.1). It is drawn in the same 55% ink line as the heading rule and
+   the quote edge, so a session has one accent line colour, not four. The host's
+   dotted hover underline still wins on :hover — it is a class plus a
+   pseudo-class, so it out-specifies this rule — and that is the intended
+   hand-off. */
+#workbench:not([data-stock]) [data-chat-turn] :is(p, li, blockquote, td) a {
+  text-decoration-line: underline;
+  text-decoration-color: var(--cinnabar-prose-quote-rule);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* Inline code keeps the host's fill and hairline; the inner bottom edge is what
+   makes it read as set type rather than as a highlighted word. */
+#workbench:not([data-stock]) [data-chat-turn] :not(pre) > code {
+  box-shadow: inset 0 -1px 0 var(--cinnabar-prose-code-edge);
+}
+
+
+
+/* ---- message identity ---------------------------------------------------
+   A turn that carries a user bubble becomes a note in the margin. The rule is
+   drawn as a border on the turn, so it spans the whole message — attachments
+   included — without a pseudo-element fighting the label for :before. */
+
+#workbench:not([data-stock]) [data-chat-turn]:has([data-message-bubble]) {
+  border-left: 2px solid var(--cinnabar-prose-quote-rule);
+  border-radius: 1px;
+  padding-left: 18px;
+}
+
+/* Whatever the host wrapped the bubble in, make it fill the column. */
+#workbench:not([data-stock]) [data-chat-turn]:has([data-message-bubble]) > * {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+}
+
+/* The chip itself becomes plain paper text: same size and line-height the host
+   already set, no fill, no rounding, no padding. */
+#workbench:not([data-stock]) [data-chat-turn] [data-message-bubble] {
+  width: 100%;
+  max-width: 100%;
+  align-self: stretch;
+  justify-self: stretch;
+  margin: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  color: var(--dsw-alias-label-primary);
+}
+
+
+
+#workbench:not([data-stock]) {
+  --cinnabar-round-frame: color-mix(in srgb, var(--dsw-alias-label-secondary) 26%, transparent);
+  --cinnabar-round-fill: color-mix(in srgb, #fff 55%, var(--dsw-alias-bg-base));
+}
+body[data-ds-dark-theme] #workbench:not([data-stock]) {
+  --cinnabar-round-frame: color-mix(in srgb, var(--dsw-alias-label-secondary) 30%, transparent);
+  --cinnabar-round-fill: color-mix(in srgb, var(--dsw-alias-label-primary) 2.2%, var(--dsw-alias-bg-base));
+}
+
+#workbench:not([data-stock]) [data-chat-turn]:where([data-chat-turn]:not([hidden], [data-turn-process-hidden], :empty, :has(> [data-slot="conversation.chat.node"]:empty))):not(:where([data-chat-turn] [data-chat-turn])) {
+  border-left: 5px solid var(--cinnabar-round-frame);
+  border-right: 1px solid var(--cinnabar-round-frame);
+  padding-inline: 22px;
+  background: var(--cinnabar-round-fill);
+  background-clip: padding-box;
+  /* 宿主用高优先级的兄弟选择器加外边距；把行距放进纸面，书脊才连续。 */
+  margin-top: 0 !important;
+  padding-top: var(--dsh-chat-flow-gap, 4px);
+  /* 挡住末个子元素的下外边距，代码块也能接上下一段书脊。 */
+  padding-bottom: 1px;
+}
+
+/* 宿主给 ≥4 列的表格开了一条「撑满整个对话区」的通道：.md-table-wide 用
+   100cqw 与 --dsh-chat-content-width 反推内缩，把表格从消息栏里放出去，去用
+   两侧的留白。版框的右缘就是这一行的边界，放出去就是「框外有内容」。
+   框内收回原宽，横向滚动交回宿主自己的 .tableScroll。 */
+#workbench:not([data-stock]) [data-chat-turn] .md-table-wide {
+  width: 100%;
+  max-width: 100%;
+  margin-left: 0;
+  padding-left: 0;
+  padding-bottom: 0;
+  overflow-x: auto;
+}
+
+#workbench:not([data-stock]) [data-chat-turn]:where([data-chat-turn]:not([hidden], [data-turn-process-hidden], :empty, :has(> [data-slot="conversation.chat.node"]:empty))):not(:where([data-chat-turn] [data-chat-turn])):has([data-message-bubble]) {
+  position: relative;
+  border-top: 1px solid var(--cinnabar-round-frame);
+  border-top-left-radius: 12px;
+  border-top-right-radius: 12px;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  border-left: 5px solid var(--cinnabar-round-frame);
+  padding: 14px 22px 8px;
+  margin-top: 34px !important;
+}
+
+#workbench:not([data-stock]) [data-chat-turn]:where([data-chat-turn]:not([hidden], [data-turn-process-hidden], :empty, :has(> [data-slot="conversation.chat.node"]:empty))):not(:where([data-chat-turn] [data-chat-turn])):has([data-message-bubble])::before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  left: -5px;
+  width: 5px;
+  height: 22px;
+  border-radius: 2px;
+  background-color: var(--dsw-alias-state-business-primary);
+  pointer-events: none;
+}
+
+#workbench:not([data-stock]) [data-chat-turn]:where([data-chat-turn]:not([hidden], [data-turn-process-hidden], :empty, :has(> [data-slot="conversation.chat.node"]:empty))):not(:where([data-chat-turn] [data-chat-turn])):has([data-message-bubble]) [data-message-bubble] {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Noto Serif SC",
+    "Source Han Serif SC", "Songti SC", STSong, SimSun, serif;
+  font-size: 15px;
+  line-height: 26px;
+}
+
+/* 分别指定下角，使只含提问的一轮同时保有上、下圆角。 */
+#workbench:not([data-stock]) [data-chat-turn]:where([data-chat-turn]:not([hidden], [data-turn-process-hidden], :empty, :has(> [data-slot="conversation.chat.node"]:empty))):not(:where([data-chat-turn] [data-chat-turn])):has(+ [data-chat-turn]:not([hidden]) [data-message-bubble]),
+#workbench:not([data-stock]) [data-chat-turn]:where([data-chat-turn]:not([hidden], [data-turn-process-hidden], :empty, :has(> [data-slot="conversation.chat.node"]:empty))):not(:where([data-chat-turn] [data-chat-turn])):nth-last-child(1 of [data-chat-turn]:not([hidden], [data-turn-process-hidden], :empty, :has(> [data-slot="conversation.chat.node"]:empty))) {
+  border-bottom: 1px solid var(--cinnabar-round-frame);
+  border-bottom-left-radius: 12px;
+  border-bottom-right-radius: 12px;
+  padding-bottom: 14px;
+}
+
+
+
+/* ---- state stamps -------------------------------------------------------
+   A 24px square seal hung in the row's leading margin, exactly where a note in
+   the margin would sit. The glyph carries the meaning; the double rule and the
+   two-degree tilt are what make it read as a stamp rather than a badge.
+
+   Cinnabar, not a new red: "correction in red ink" is the same colour the
+   accent already is, and it clears 5.7:1 on paper in both schemes. */
+#workbench:not([data-stock]) [data-chat-turn][data-chat-flow-kind="turn-error"],
+#workbench:not([data-stock]) [data-chat-turn][data-chat-flow-kind="turn-max-tokens"] {
+  position: relative;
+  padding-left: 32px;
+}
+
+#workbench:not([data-stock]) [data-chat-turn][data-chat-flow-kind="turn-error"]::before,
+#workbench:not([data-stock]) [data-chat-turn][data-chat-flow-kind="turn-max-tokens"]::before {
+  position: absolute;
+  left: 0;
+  top: 1px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  /* The inner hairline is the second stroke of a carved seal; 45% keeps it
+     visible on paper without reading as a second box. */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 45%, transparent);
+  font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", STSong, SimSun, serif;
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 600;
+  color: var(--dsw-alias-state-business-primary);
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  transform: rotate(-2deg);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* 误 — the turn failed. */
+#workbench:not([data-stock]) [data-chat-turn][data-chat-flow-kind="turn-error"]::before {
+  content: "误";
+}
+
+/* 断 — the turn hit the output ceiling. */
+#workbench:not([data-stock]) [data-chat-turn][data-chat-flow-kind="turn-max-tokens"]::before {
+  content: "断";
+}
+
+
+
+/* ---- code block banner --------------------------------------------------
+   A hairline instead of a colour step: the shell paints the banner one surface
+   lighter than the body, which reads as a second material. Inset shadow, so the
+   banner keeps its 9px padding and its height. */
+#workbench:not([data-stock]) [data-chat-turn] [data-code-block-banner] {
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--dsw-alias-label-secondary) 12%, transparent);
+}
+
+/* The language name as a seal: solid cinnabar, page-coloured letters, and set
+   in the code face at 10px. It marks what the block *is*, so it is square, not
+   tilted — the stamp tilt belongs to the error marks in tools/stamp.mjs. */
+#workbench:not([data-stock]) [data-chat-turn] [data-code-block-banner] > :first-child > span:first-child {
+  background: var(--dsw-alias-state-business-primary);
+  color: var(--dsw-alias-bg-base);
+  border-radius: 2px;
+  padding: 0 6px;
+  font-size: 10px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Copy and wrap wait for the pointer. They are text-only affordances; on a
+   long session they were a row of grey words on every code block. Hidden with
+   opacity, not visibility, so they stay tabbable and keep their layout. */
+#workbench:not([data-stock]) [data-chat-turn] [data-code-block-banner] button {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #workbench:not([data-stock]) [data-chat-turn] [data-code-block-banner] button {
+    transition: opacity 120ms var(--cinnabar-ease, cubic-bezier(.22, .61, .36, 1));
+  }
+}
+
+#workbench:not([data-stock]) [data-chat-turn] [data-code-block-banner]:hover button,
+#workbench:not([data-stock]) [data-chat-turn] [data-code-block-banner]:focus-within button {
+  opacity: 1;
+}
+
+
+
+/* ---- sidebar as a contents page ----------------------------------------
+   One hairline per entry, running from the left inset and fading out before
+   the row's trailing controls, so the line reads as ruled paper rather than a
+   divider between two boxes. */
+#workbench:not([data-stock]) [data-row-key^="session:"] {
+  background-image: linear-gradient(90deg,
+    color-mix(in srgb, var(--dsw-alias-label-secondary) 14%, transparent),
+    transparent 82%);
+  background-size: 100% 1px;
+  background-position: left top;
+  background-repeat: no-repeat;
+}
+
+/* The open session: an independent fill and a short cinnabar stroke. */
+#workbench:not([data-stock]) [data-row-key^="session:"][aria-selected="true"] {
+  background-image:
+    linear-gradient(90deg,
+      var(--dsw-alias-state-business-primary),
+      var(--dsw-alias-state-business-primary)),
+    linear-gradient(90deg,
+      color-mix(in srgb, var(--dsw-alias-label-secondary) 14%, transparent),
+      transparent 82%);
+  background-size: 24px 2px, 100% 1px;
+  background-position: 10px 100%, left top;
+  background-repeat: no-repeat;
+}
+
+@media (forced-colors: none) {
+  #workbench:not([data-stock]) [data-row-key^="session:"][aria-selected="true"] {
+    background-color: color-mix(in srgb, var(--dsw-alias-label-primary) 9%, var(--dsw-specific-sidebar-fill));
+  }
+  body[data-ds-dark-theme] #workbench:not([data-stock]) [data-row-key^="session:"][aria-selected="true"] {
+    background-color: color-mix(in srgb, var(--dsw-alias-label-primary) 13%, var(--dsw-specific-sidebar-fill));
+  }
+}
+
+/* System colours suppress the two gradient lines. Keep a selection cue
+   in currentColor without replacing the host's keyboard focus outline. */
+@media (forced-colors: active) {
+  #workbench:not([data-stock]) [data-row-key^="session:"][aria-selected="true"] {
+    text-decoration-line: underline;
+  }
+}
+
+
+
+/* ---- the whale, stamped ------------------------------------------------
+   A 56px square of cinnabar with the whale knocked out to paper, an inset
+   hairline standing in for the carved edge, and two degrees of tilt. It is the
+   same accent as every other mark in this theme, so it needs no colour of its
+   own. */
+#workbench:not([data-stock]) [data-conversation-content] [data-slot="conversation.hero.brand.mark"] {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  color: var(--dsw-alias-bg-base);
+  background: var(--dsw-alias-state-business-primary);
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-bg-base) 42%, transparent);
+  transform: rotate(-2deg);
+}
+
+/* ---- the colophon ------------------------------------------------------
+   The headline is set in serif, like the section titles in tools/prose.mjs, and
+   carries a short cinnabar rule underneath — 48px, long enough to read as a
+   closing stroke rather than an underline belonging to a link.
+
+   Split from the seal on purpose: if the title row's shape changes, the rule
+   quietly stops applying while the seal stays. */
+#workbench:not([data-stock]) [data-conversation-content] :has(> span > [data-slot="conversation.hero.brand.mark"]) > span:last-child {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Noto Serif SC",
+    "Source Han Serif SC", "Songti SC", STSong, SimSun, serif;
+}
+
+#workbench:not([data-stock]) [data-conversation-content] :has(> span > [data-slot="conversation.hero.brand.mark"]) > span:last-child > span:first-child {
+  padding-bottom: 10px;
+  background-image: linear-gradient(90deg,
+    var(--dsw-alias-state-business-primary),
+    transparent);
+  background-size: 48px 2px;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+}
+
+
+
+/* ---- paper grain -------------------------------------------------------
+   A neutral fractal-noise tile painted as the scroller's background image.
+   It is deliberately NOT per message row: a row-sized patch darkens its own
+   column by a few levels while the page beside it stays plain, and that edge
+   reads as a rectangular seam down the whole conversation. Painted on the
+   scrolling surface, the texture covers the reading area edge to edge and the
+   only boundary is the panel's own. Because it is a background layer it sits
+   under the glyphs and inside the scroller's background box, so it neither
+   blurs text nor changes what a backdrop-filter samples. Turned off under
+   reduced transparency. */
+#workbench:not([data-stock]) [data-conversation-scroll] {
+  background-image: var(--cinnabar-grain);
+  background-repeat: repeat;
+  background-size: var(--cinnabar-grain-tile) var(--cinnabar-grain-tile);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  #workbench:not([data-stock]) [data-conversation-scroll] {
+    background-image: none;
+  }
+}
+
+/* ---- warm elevation ----------------------------------------------------
+   DSH prints its shadows from three variables it declares on body AND on every
+   descendant, so this restates the same selector and the same hairline; only
+   the two blur passes change colour. !important is what survives the host
+   re-injecting its sheet after this one — it applies to decoration only, and
+   the whole stylesheet is disabled while the theme is off. */
+#workbench:not([data-stock]),
+#workbench:not([data-stock]) * {
+  --dsw-elevation-soft: var(--cinnabar-shadow-soft) !important;
+  --dsw-elevation-panel: var(--cinnabar-shadow-panel) !important;
+  --dsw-elevation-prominent: var(--cinnabar-shadow-prominent) !important;
+}
+
+
+
+/* ---- scrollbar ---------------------------------------------------------
+   The host draws a 5px pill: width, border, background-clip and the rounded
+   silhouette all stay as they are. Only the pointer states are restated, in
+   cinnabar. Mixing with the host's own hover token keeps a trace of the grey
+   so the bar still reads as a scrollbar and not as an accent stripe. */
+@media (hover: hover) {
+  #workbench:not([data-stock]) ::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in srgb,
+      var(--dsw-alias-state-business-primary) 65%,
+      var(--dsw-alias-scrollbar-hover-l2, var(--dsw-alias-scrollbar-bg-l2)));
+  }
+}
+
+#workbench:not([data-stock]) ::-webkit-scrollbar-thumb:active {
+  background-color: color-mix(in srgb,
+    var(--dsw-alias-state-business-primary) 75%,
+    var(--dsw-alias-scrollbar-hover-l2, var(--dsw-alias-scrollbar-bg-l2)));
+}
+
+#workbench:not([data-stock]) ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* ---- task list ---------------------------------------------------------
+   A checkbox is a control, not text: the accent colour is what tells a
+   checked task apart from an unchecked one at a glance. */
+#workbench:not([data-stock]) [data-chat-turn] input[type="checkbox"] {
+  accent-color: var(--dsw-alias-state-business-primary);
+}
+
+/* ---- keyboard keys -----------------------------------------------------
+   Only raw HTML produces a kbd, and the host has no rule for it. It borrows
+   the inline-code surface and the reading surface's bottom edge so a key and
+   a code span read as the same family. */
+#workbench:not([data-stock]) [data-chat-turn] kbd {
+  display: inline-block;
+  box-sizing: border-box;
+  padding: 0 5px;
+  border: 0.5px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-xs, 4px);
+  background: var(--dsw-alias-markdown-inline-code);
+  font-family: var(--dsh-font-family-code-default, ui-monospace, monospace);
+  font-size: 0.875em;
+  line-height: 1.6;
+  box-shadow: inset 0 -1px 0 var(--cinnabar-prose-code-edge);
+}
+
+
+/* ---- view transition polish for scheme switch ---- */
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: 240ms; }
+</style>
+<style id="boot-style">
 
 /* ---- boot entrance ------------------------------------------------------ */
 @media (prefers-reduced-motion: no-preference) {
@@ -1177,461 +2413,704 @@ input[type=range] { width: 220px; vertical-align: middle; }
 </head>
 <body>
 
-<section class="mode" data-mode="light">
-<div class="shell">
-  <aside class="sidebar panel">
-    <div class="label">会话</div>
-    <div class="nav">
-      <div class="active">今天的会话</div>
-      <div>主题插件方案</div>
-      <div>配色可读性</div>
-      <div class="secondary" style="font-size:12px;margin-top:8px">更早</div>
-      <div>上一次排查</div>
-    </div>
-  </aside>
-
-  <main class="panel" style="background: var(--dsw-alias-bg-base); border:1px solid var(--dsw-alias-border-l1)">
-    <h1>浅色 · 朱砂</h1>
-    <div class="caption">正文 17.7:1 ·
-      次要 5.4:1 ·
-      链接 5.7:1</div>
-
-    <div class="turn" style="margin-top:16px">
-      <div class="who">你</div>
-      <div class="bubble">帮我看看这段配置为什么链接颜色这么淡。</div>
-    </div>
-
-    <div class="turn">
-      <div class="who">助手</div>
-      <p style="margin:0 0 8px">因为强调色在浅色背景上的对比度只有 <span class="inline-code">3.9:1</span>，低于正文的 4.5:1 下限。这套主题把链接抬到了 4.8:1，色相不变，只挪了亮度。</p>
-      <div class="quote">引用块的颜色也一并抬高了，否则引用里的链接会比正文更淡。</div>
-      <div class="code">
-        <div class="banner">ts · cinnabar.ts</div>
-<pre><span class="tok-m">// 可读性优先：改色相，不改亮度层级</span>
-<span class="tok-k">export</span> <span class="tok-k">function</span> <span class="tok-f">recolour</span><span class="tok-x">(</span>seed<span class="tok-x">:</span> <span class="tok-c">string</span><span class="tok-x">,</span> <span class="tok-p">hue</span><span class="tok-x">:</span> <span class="tok-c">number</span><span class="tok-x">)</span> <span class="tok-x">{</span>
-  <span class="tok-k">const</span> <span class="tok-p">target</span> <span class="tok-x">=</span> <span class="tok-s">'4.5:1'</span><span class="tok-x">;</span>
-  <span class="tok-k">return</span> <span class="tok-f">matchContrast</span><span class="tok-x">(</span>seed<span class="tok-x">,</span> hue<span class="tok-x">,</span> <span class="tok-p">target</span><span class="tok-x">);</span>
-<span class="tok-x">}</span></pre>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top">
+      <span class="brand-seal" aria-hidden="true"></span>
+      <span>朱砂 · Cinnabar</span>
+      <span class="version-pill">v0.18.0</span>
+    </a>
+    <div class="topbar-actions">
+      <div class="segmented" role="group" aria-label="切换配色">
+        <button type="button" data-scheme-btn="light" aria-pressed="true">浅色 · 宣纸</button>
+        <button type="button" data-scheme-btn="dark" aria-pressed="false">深色 · 暖墨</button>
       </div>
-      <div class="status">
-        <span class="pill ok">58 组配对全过</span>
-        <span class="pill warn">警告文字 3.1:1</span>
-        <span class="pill info">代码 9 色</span>
-        <span class="pill bad">无破口</span>
-      </div>
-    </div>
-
-    <div class="turn prose-demo" data-chat-turn>
-      <div class="who">助手 · 阅读面</div>
-      <h2>标题后面有一道朱砂短线</h2>
-      <p>正文一个像素都没动，只加装饰：引用块是一片纸，表格成了账本，分隔线收成一笔短墨。<a href="#">链接</a>静止时也有淡朱砂下划线，<span class="inline-code">行内代码</span>贴着纸面。</p>
-      <blockquote>引用里的链接还有 5.18:1，所以这层洗色不是随手调的。</blockquote>
-      <table class="prose-table">
-        <thead><tr><th>受力面</th><th>正文</th><th>链接</th></tr></thead>
-        <tbody>
-          <tr><td>纸面</td><td>16.76:1</td><td>5.74:1</td></tr>
-          <tr><td>引用洗</td><td>15.94:1</td><td>5.18:1</td></tr>
-          <tr><td>表格斑马</td><td>5.16:1</td><td>—</td></tr>
-        </tbody>
-      </table>
-      <p style="margin:0 0 8px">快捷键 <kbd>Ctrl</kbd> + <kbd>K</kbd>；任务 <input type="checkbox" checked> 已完成，<input type="checkbox"> 待办。</p>
-      <hr>
-      <p class="caption" style="margin-top:12px">那道短线是分隔线，不是新组件。</p>
-    </div>
-
-    <div class="composer">输入消息…（正文 17.7:1）</div>
-
-    <h3>液态玻璃 · 浅色</h3>
-    <div class="caption">填充 92% + 22px 模糊 + 朱砂描边；即使叠在纯黑图片上，次级文字也还有 4.7:1。</div>
-    <div class="glass-demo">
-      <div class="glass-under" aria-hidden="true">
-        <p>… 浅色下输入框也要浮在会话上 …</p>
-        <p>… 92% 的纸白混合色，让深色图片滚过时文字仍然读得清 …</p>
-        <p>… 顶部那道朱砂描边是光进入的方向 …</p>
-        <p>… 底部的棕黑边把面板压回纸面 …</p>
-        <p>… 菜单的雾面是 DSH 自带的，主题没有改它 …</p>
-        <p>… 没有 backdrop-filter 时整块退回实心 …</p>
-      </div>
-      <div class="composer" data-composer-card>输入消息…</div>
-    </div>
-  </main>
-
-  <aside class="aside panel">
-    <div class="label">设置</div>
-    <h3 style="margin-top:6px">外观</h3>
-    <div class="secondary">浅色 / 深色 / 跟随系统</div>
-    <h3>主题</h3>
-    <div class="secondary" style="display:flex;align-items:center;gap:6px"><span class="seal"></span>朱砂 · 主题</div>
-    <h3>菜单</h3>
-    <div class="menu">
-      <div class="head">主题</div>
-      <div class="item">朱砂 · 浅色</div>
-      <div class="item">朱砂 · 深色</div>
-      <div class="head">字体</div>
-      <div class="item">正文字体</div>
-    </div>
-  </aside>
-</div>
-</section>
-
-<section class="mode" data-mode="dark">
-<div class="shell">
-  <aside class="sidebar panel">
-    <div class="label">会话</div>
-    <div class="nav">
-      <div class="active">今天的会话</div>
-      <div>主题插件方案</div>
-      <div>配色可读性</div>
-      <div class="secondary" style="font-size:12px;margin-top:8px">更早</div>
-      <div>上一次排查</div>
-    </div>
-  </aside>
-
-  <main class="panel" style="background: var(--dsw-alias-bg-base); border:1px solid var(--dsw-alias-border-l1)">
-    <h1>深色 · 朱砂</h1>
-    <div class="caption">正文 15.5:1 ·
-      次要 11.0:1 ·
-      链接 5.7:1</div>
-
-    <div class="turn" style="margin-top:16px">
-      <div class="who">你</div>
-      <div class="bubble">深色模式下气泡和输入框会不会糊在一起？</div>
-    </div>
-
-    <div class="turn">
-      <div class="who">助手</div>
-      <p style="margin:0 0 8px">不会。气泡 1.37:1，输入框 1.37:1，都比表面低一档但看得见。</p>
-      <div class="code">
-        <div class="banner">css · tokens</div>
-<pre><span class="tok-m">/* 深色下强调色反向提亮 */</span>
-<span class="tok-x">--</span><span class="tok-f">dsw-alias-link</span><span class="tok-x">:</span> <span class="tok-c">#41b7f3</span><span class="tok-x">;</span>
-<span class="tok-x">--</span><span class="tok-f">dsw-alias-bg-base</span><span class="tok-x">:</span> <span class="tok-s">#14161a</span><span class="tok-x">;</span></pre>
-      </div>
-      <div class="status">
-        <span class="pill ok">对比度全过</span>
-        <span class="pill info">层级顺序正确</span>
-      </div>
-    </div>
-
-    <div class="turn prose-demo" data-chat-turn>
-      <div class="who">助手 · 阅读面</div>
-      <h2>深色的引用是向内收的</h2>
-      <p>深色强调色是浅珊瑚，任何洗色都会把底色抬向链接的亮度：3% 就让链接掉到 4.35:1。所以深色引用改成向内收 16% 墨，链接反而升到 6.03:1。</p>
-      <blockquote>同一个引用块，两套配方，选谁由门禁决定。<a href="#">引用里的链接</a>在两种配色下都过 4.5:1。</blockquote>
-      <table class="prose-table">
-        <thead><tr><th>受力面</th><th>正文</th><th>链接</th></tr></thead>
-        <tbody>
-          <tr><td>墨面</td><td>13.44:1</td><td>5.04:1</td></tr>
-          <tr><td>引用收墨</td><td>16.39:1</td><td>6.03:1</td></tr>
-          <tr><td>表格斑马</td><td>9.60:1</td><td>—</td></tr>
-        </tbody>
-      </table>
-      <p style="margin:0 0 8px">快捷键 <kbd>Ctrl</kbd> + <kbd>K</kbd>；任务 <input type="checkbox" checked> 已完成，<input type="checkbox"> 待办。</p>
-      <hr>
-      <p class="caption" style="margin-top:12px">标题短线、斑马行、短分隔线，都是同一层。</p>
-    </div>
-
-    <div class="composer">输入消息…</div>
-
-    <h3>液态玻璃 · 深色</h3>
-    <div class="caption">填充 88% + 26px 模糊 + 顶部高光；正文即使叠在纯白背景上也还有 7.8:1。菜单的雾面是 DSH 自带的，主题没有改它。</div>
-    <div class="glass-demo">
-      <div class="glass-under" aria-hidden="true">
-        <p>… 上一轮：58 组配对已经全过门禁 …</p>
-        <p>… 再往下是代码块和引用块 …</p>
-        <p>… 面板浮在会话上面，文字从背后滚过 …</p>
-        <p>… 顶部 1px 白色描边是光源的方向 …</p>
-        <p>… 底部的暗边把它压回纸面 …</p>
-        <p>… 菜单和输入框用的是同一套数字 …</p>
-        <p>… 系统开启「降低透明度」时整块撤掉 …</p>
-      </div>
-      <div class="composer" data-composer-card>输入消息…</div>
-      <div class="menu" role="menu">
-        <div class="head">主题</div>
-        <div class="item">朱砂 · 浅色</div>
-        <div class="item">朱砂 · 深色</div>
-      </div>
-    </div>
-  </main>
-
-  <aside class="aside panel">
-    <div class="label">设置</div>
-    <h3 style="margin-top:6px">外观</h3>
-    <div class="secondary">浅色 / 深色 / 跟随系统</div>
-    <h3>主题</h3>
-    <div class="secondary" style="display:flex;align-items:center;gap:6px"><span class="seal"></span>朱砂 · 主题</div>
-    <h3>菜单</h3>
-    <div class="menu">
-      <div class="head">主题</div>
-      <div class="item">朱砂 · 浅色</div>
-      <div class="item">朱砂 · 深色</div>
-    </div>
-  </aside>
-</div>
-</section>
-
-<section class="foot">
-  <h2 style="margin-top:26px">动效与质感</h2>
-  <div class="toolbar">
-    <span class="caption">选中下面任意文字看选区色；按 Tab 看焦点环；点「重播」看消息上浮。</span>
-    <button id="replayMotion" type="button" style="font:inherit;font-size:12px;padding:4px 12px;border-radius:999px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-3);color:var(--dsw-alias-label-primary);cursor:pointer">重播</button>
-  </div>
-  <div class="motion-demo" id="motionDemo">
-    <div class="motion-note">这句话可以拖选：选区用的是朱砂暖调，不是浏览器默认蓝。深色卡片里另有一份对应取值。</div>
-    <div class="motion-boot-note" style="display:flex;align-items:center;gap:16px">
-      <span style="flex:1">进入动画：铺一层纸色（深色下是墨色），官方鲸鱼标记从模糊里浮出，随后整层连同墨晕和鲸鱼一起散开，落进主界面。只在每次打开客户端时播一次；系统开了「减少动效」时完全不播，点击也不拦。</span>
-      <button id="replayBoot" type="button" style="font:inherit;font-size:12px;padding:4px 12px;border-radius:999px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-3);color:var(--dsw-alias-label-primary);cursor:pointer;white-space:nowrap">播放入场动画</button>
+      <button type="button" class="btn" id="replayBootTop">▶ 入场动画</button>
+      <a class="btn btn-ghost" href="https://github.com/xerxescom/dsh-theme-cinnabar" target="_blank" rel="noopener">GitHub</a>
     </div>
   </div>
+</header>
 
-  <h2 style="margin-top:26px">可读性配对（门禁结果）</h2>
-  <table>
-    <thead><tr><th>模式</th><th>场景</th><th class="num">实测</th><th class="num">下限</th><th>结果</th></tr></thead>
-    <tbody>
-      <tr><td>浅色</td><td>正文</td><td class="num">17.67</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>正文</td><td class="num">15.47</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
-      <tr><td>浅色</td><td>次要文字</td><td class="num">5.44</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>次要文字</td><td class="num">11.05</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
-      <tr><td>浅色</td><td>辅助文字</td><td class="num">5.42</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>辅助文字</td><td class="num">7.59</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
-      <tr><td>浅色</td><td>说明文字</td><td class="num">3.20</td><td class="num">3.0</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>说明文字</td><td class="num">4.38</td><td class="num">3.0</td><td class="pass">PASS</td></tr>
-      <tr><td>浅色</td><td>链接</td><td class="num">5.74</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>链接</td><td class="num">5.70</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
-      <tr><td>浅色</td><td>用户气泡</td><td class="num">16.22</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>用户气泡</td><td class="num">11.33</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
-      <tr><td>浅色</td><td>引用块</td><td class="num">16.10</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>引用块</td><td class="num">10.00</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
-      <tr><td>浅色</td><td>代码块</td><td class="num">18.01</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>代码块</td><td class="num">14.04</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
-      <tr><td>浅色</td><td>行内代码</td><td class="num">18.01</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>行内代码</td><td class="num">8.84</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
-      <tr><td>浅色</td><td>代码块标题条</td><td class="num">18.01</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>代码块标题条</td><td class="num">11.33</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
-      <tr><td>浅色</td><td>输入框</td><td class="num">17.71</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>输入框</td><td class="num">11.33</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
-      <tr><td>浅色</td><td>输入框占位</td><td class="num">5.46</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>输入框占位</td><td class="num">8.09</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
-      <tr><td>浅色</td><td>侧栏</td><td class="num">18.01</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>侧栏</td><td class="num">14.04</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
-      <tr><td>浅色</td><td>侧栏次级</td><td class="num">5.55</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>侧栏次级</td><td class="num">10.02</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
-      <tr><td>浅色</td><td>侧栏选中项</td><td class="num">16.10</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>侧栏选中项</td><td class="num">8.83</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
-      <tr><td>浅色</td><td>Toast 文字</td><td class="num">11.28</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>Toast 文字</td><td class="num">9.26</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
-      <tr><td>浅色</td><td>Toast 动作</td><td class="num">4.99</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>Toast 动作</td><td class="num">5.01</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
-      <tr><td>浅色</td><td>提示框文字</td><td class="num">13.07</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>提示框文字</td><td class="num">9.26</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
-      <tr><td>浅色</td><td>浮卡正文</td><td class="num">13.07</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>浮卡正文</td><td class="num">11.88</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
-      <tr><td>浅色</td><td>浮卡次级</td><td class="num">8.87</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>浮卡次级</td><td class="num">8.09</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
-      <tr><td>浅色</td><td>浮卡辅助</td><td class="num">4.97</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>浮卡辅助</td><td class="num">5.56</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
-      <tr><td>浅色</td><td>主按钮文字</td><td class="num">18.88</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>主按钮文字</td><td class="num">18.00</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
-      <tr><td>浅色</td><td>业务色（链接/按钮）</td><td class="num">5.74</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>业务色（链接/按钮）</td><td class="num">5.70</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
-      <tr><td>浅色</td><td>警告文字</td><td class="num">3.05</td><td class="num">3.0</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>警告文字</td><td class="num">6.00</td><td class="num">3.0</td><td class="pass">PASS</td></tr>
-      <tr><td>浅色</td><td>反色按钮</td><td class="num">5.82</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>反色按钮</td><td class="num">18.00</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
-      <tr><td>浅色</td><td>禁用控件文字</td><td class="num">3.21</td><td class="num">3.0</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>禁用控件文字</td><td class="num">3.59</td><td class="num">3.0</td><td class="pass">PASS</td></tr>
-      <tr><td>浅色</td><td>禁用输入框文字</td><td class="num">3.21</td><td class="num">3.0</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>禁用输入框文字</td><td class="num">3.21</td><td class="num">3.0</td><td class="pass">PASS</td></tr>
-      <tr><td>浅色</td><td>焦点环 · 页面</td><td class="num">5.74</td><td class="num">3.0</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>焦点环 · 页面</td><td class="num">5.70</td><td class="num">3.0</td><td class="pass">PASS</td></tr>
-      <tr><td>浅色</td><td>焦点环 · 输入框</td><td class="num">5.76</td><td class="num">3.0</td><td class="pass">PASS</td></tr>
-      <tr><td>深色</td><td>焦点环 · 输入框</td><td class="num">4.17</td><td class="num">3.0</td><td class="pass">PASS</td></tr>
-    </tbody>
-  </table>
+<main class="page-wrap" id="top">
+  <section class="hero">
+    <div class="hero-mark-row">
+      <div class="hero-seal" aria-hidden="true"><svg width="34" viewBox="143 10 28 20" fill="currentColor" aria-hidden="true"><path d="M168.384 12.9517C168.138 12.8317 168.033 13.0607 167.889 13.1767C167.84 13.2142 167.799 13.2632 167.757 13.3082C167.399 13.6912 166.98 13.9427 166.433 13.9127C165.632 13.8677 164.949 14.1192 164.345 14.7312C164.217 13.9767 163.79 13.5262 163.141 13.2372C162.802 13.0872 162.458 12.9367 162.22 12.6102C162.054 12.3776 162.009 12.1186 161.926 11.8631C161.873 11.7091 161.82 11.5516 161.643 11.5251C161.45 11.4951 161.375 11.6566 161.299 11.7916C160.997 12.3436 160.88 12.9517 160.892 13.5677C160.918 14.9532 161.503 16.0568 162.666 16.8418C162.798 16.9318 162.832 17.0218 162.79 17.1533C162.711 17.4238 162.617 17.6863 162.534 17.9568C162.481 18.1293 162.402 18.1673 162.217 18.0918C161.579 17.8253 161.028 17.4308 160.541 16.9543C159.714 16.1548 158.967 15.2722 158.035 14.5812C157.816 14.4197 157.597 14.2697 157.37 14.1267C156.419 13.2032 157.495 12.4446 157.744 12.3546C158.004 12.2606 157.834 11.9376 156.993 11.9416C156.151 11.9451 155.381 12.2271 154.4 12.6027C154.256 12.6592 154.105 12.7002 153.951 12.7342C153.06 12.5652 152.135 12.5277 151.169 12.6367C149.35 12.8392 147.897 13.6992 146.829 15.1672C145.546 16.9318 145.244 18.9368 145.613 21.0279C146.002 23.232 147.127 25.0565 148.855 26.4831C150.648 27.9621 152.713 28.6871 155.068 28.5481C156.499 28.4656 158.091 28.2741 159.888 26.7536C160.341 26.9791 160.816 27.0691 161.605 27.1366C162.212 27.1931 162.797 27.1066 163.25 27.0126C163.96 26.8626 163.911 26.2056 163.654 26.0851C161.575 25.1165 162.031 25.5105 161.616 25.1915C162.673 23.9415 164.287 21.7194 164.785 18.6938C164.834 18.3598 164.896 17.8893 164.889 17.6188C164.885 17.4538 164.923 17.3898 165.111 17.3708C165.632 17.3108 166.138 17.1683 166.603 16.9128C167.95 16.1768 168.494 14.9677 168.622 13.5187C168.641 13.2972 168.618 13.0682 168.384 12.9517ZM156.642 25.9951C154.626 24.4105 153.649 23.889 153.245 23.9115C152.868 23.934 152.936 24.366 153.019 24.6475C153.106 24.9255 153.219 25.117 153.377 25.361C153.487 25.5225 153.562 25.7625 153.268 25.9431C152.619 26.3446 151.49 25.808 151.437 25.7815C150.124 25.008 149.025 23.987 148.251 22.5905C147.504 21.2464 147.07 19.8044 146.998 18.2653C146.979 17.8938 147.089 17.7623 147.459 17.6948C147.946 17.6048 148.448 17.5858 148.934 17.6573C150.992 17.9578 152.743 18.8773 154.211 20.3344C155.049 21.1639 155.683 22.1554 156.336 23.124C157.03 24.1525 157.777 25.1325 158.729 25.9361C159.065 26.2176 159.333 26.4316 159.589 26.5896C158.816 26.6761 157.525 26.6946 156.642 25.9961V25.9951ZM157.608 19.7814C157.608 19.6164 157.74 19.4849 157.906 19.4849C157.943 19.4849 157.977 19.4924 158.008 19.5034C158.049 19.5184 158.087 19.5409 158.117 19.5749C158.17 19.6274 158.2 19.7024 158.2 19.7814C158.2 19.9464 158.068 20.0779 157.902 20.0779C157.736 20.0779 157.608 19.9464 157.608 19.7814ZM160.608 21.3204C160.416 21.3994 160.223 21.4669 160.038 21.4744C159.751 21.4894 159.438 21.3729 159.268 21.2304C159.004 21.0089 158.815 20.8849 158.736 20.4984C158.702 20.3334 158.721 20.0779 158.751 19.9314C158.819 19.6159 158.744 19.4134 158.521 19.2294C158.34 19.0793 158.11 19.0378 157.857 19.0378C157.762 19.0378 157.676 18.9963 157.611 18.9628C157.506 18.9103 157.419 18.7788 157.502 18.6173C157.528 18.5648 157.657 18.4373 157.687 18.4148C158.03 18.2193 158.426 18.2833 158.793 18.4298C159.132 18.5688 159.389 18.8238 159.759 19.1844C160.136 19.6199 160.204 19.7399 160.419 20.0669C160.589 20.3224 160.744 20.5849 160.85 20.8854C160.914 21.0729 160.831 21.2264 160.608 21.3204Z"/></svg></div>
+      <h1 class="hero-title serif">朱砂 · Cinnabar</h1>
+    </div>
+    <p class="hero-sub">
+      宣纸暖白（<code class="mono">#faf7f2</code>）与暖墨黑（<code class="mono">#23201c</code>），配一点朱砂红。<br>
+      为 DeepSeek Harness 打造的阅读优先主题，不改动原有深浅偏好，设置里一键开关。
+    </p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="#install">桌面端一键安装</a>
+      <button type="button" class="btn" id="copyPkgBtn">复制包名 dsh-theme-cinnabar</button>
+      <button type="button" class="btn" id="replayBootHero">▶ 播放 1.5s 落印动画</button>
+    </div>
+    <div class="hero-stats">
+      <span><strong>58/58</strong> 对比度门禁全过</span>
+      <span><strong>168</strong> 对语义色</span>
+      <span><strong>18</strong> 个代码高亮校验</span>
+      <span><strong>MIT</strong> 开源</span>
+    </div>
+  </section>
 
-  <h2 style="margin-top:26px">代码高亮（对代码块）</h2>
-  <table>
-    <thead><tr><th>模式</th><th>角色</th><th class="num">实测</th><th>结果</th></tr></thead>
-    <tbody>
-      <tr><td>light</td><td><code>constant</code></td><td class="num">4.51</td><td class="pass">PASS</td></tr>
-      <tr><td>dark</td><td><code>constant</code></td><td class="num">5.92</td><td class="pass">PASS</td></tr>
-      <tr><td>light</td><td><code>string</code></td><td class="num">4.52</td><td class="pass">PASS</td></tr>
-      <tr><td>dark</td><td><code>string</code></td><td class="num">8.37</td><td class="pass">PASS</td></tr>
-      <tr><td>light</td><td><code>string-expression</code></td><td class="num">5.00</td><td class="pass">PASS</td></tr>
-      <tr><td>dark</td><td><code>string-expression</code></td><td class="num">9.91</td><td class="pass">PASS</td></tr>
-      <tr><td>light</td><td><code>comment</code></td><td class="num">5.00</td><td class="pass">PASS</td></tr>
-      <tr><td>dark</td><td><code>comment</code></td><td class="num">7.04</td><td class="pass">PASS</td></tr>
-      <tr><td>light</td><td><code>keyword</code></td><td class="num">4.50</td><td class="pass">PASS</td></tr>
-      <tr><td>dark</td><td><code>keyword</code></td><td class="num">7.73</td><td class="pass">PASS</td></tr>
-      <tr><td>light</td><td><code>parameter</code></td><td class="num">4.99</td><td class="pass">PASS</td></tr>
-      <tr><td>dark</td><td><code>parameter</code></td><td class="num">7.70</td><td class="pass">PASS</td></tr>
-      <tr><td>light</td><td><code>function</code></td><td class="num">5.94</td><td class="pass">PASS</td></tr>
-      <tr><td>dark</td><td><code>function</code></td><td class="num">6.15</td><td class="pass">PASS</td></tr>
-      <tr><td>light</td><td><code>punctuation</code></td><td class="num">7.79</td><td class="pass">PASS</td></tr>
-      <tr><td>dark</td><td><code>punctuation</code></td><td class="num">9.83</td><td class="pass">PASS</td></tr>
-      <tr><td>light</td><td><code>link</code></td><td class="num">5.33</td><td class="pass">PASS</td></tr>
-      <tr><td>dark</td><td><code>link</code></td><td class="num">7.07</td><td class="pass">PASS</td></tr>
-    </tbody>
-  </table>
+  <section class="wb-section" id="workbench-wrap">
+    <div class="wb-toolbar">
+      <div class="wb-toolbar-left">
+        <div class="segmented" role="group" aria-label="切换预览场景">
+          <button type="button" data-scene-btn="chat" aria-pressed="true">对话界面</button>
+          <button type="button" data-scene-btn="welcome" aria-pressed="false">欢迎页落印</button>
+          <button type="button" data-scene-btn="settings" aria-pressed="false">设置与浮层</button>
+        </div>
+        <div class="segmented" role="group" aria-label="对比原生外观">
+          <button type="button" data-mode-btn="cinnabar" aria-pressed="true">朱砂主题</button>
+          <button type="button" data-mode-btn="stock" aria-pressed="false">对比原生</button>
+        </div>
+      </div>
+      <span class="wb-hint" id="wbHint">↕ 滚动下方对话，观察正文从液态玻璃输入框背后模糊滑过</span>
+    </div>
 
-  <h2 style="margin-top:26px">色阶</h2>
-  <div class="label">浅色</div>
-  <div class="swatches">
-    <div class="swatch" style="background:#d5e7f9" title="#d5e7f9"></div>
-    <div class="swatch" style="background:#8dc2f8" title="#8dc2f8"></div>
-    <div class="swatch" style="background:#51a4f4" title="#51a4f4"></div>
-    <div class="swatch" style="background:#2a94f1" title="#2a94f1"></div>
-    <div class="swatch" style="background:#eaf2fb" title="#eaf2fb"></div>
-    <div class="swatch" style="background:#0086e6" title="#0086e6"></div>
-    <div class="swatch" style="background:#e5effb" title="#e5effb"></div>
-    <div class="swatch" style="background:#066fbf" title="#066fbf"></div>
-    <div class="swatch" style="background:#e0edfb" title="#e0edfb"></div>
-    <div class="swatch" style="background:#024d86" title="#024d86"></div>
-    <div class="swatch" style="background:#01345e" title="#01345e"></div>
-    <div class="swatch" style="background:#00274a" title="#00274a"></div>
-    <div class="swatch" style="background:#ffe1db" title="#ffe1db"></div>
-    <div class="swatch" style="background:#fed2c9" title="#fed2c9"></div>
-    <div class="swatch" style="background:#feafa1" title="#feafa1"></div>
-    <div class="swatch" style="background:#b13a2c" title="#b13a2c"></div>
-    <div class="swatch" style="background:#c41103" title="#c41103"></div>
-    <div class="swatch" style="background:#ffe9e5" title="#ffe9e5"></div>
-    <div class="swatch" style="background:#c41002" title="#c41002"></div>
-    <div class="swatch" style="background:#c1190b" title="#c1190b"></div>
-    <div class="swatch" style="background:#910f05" title="#910f05"></div>
-    <div class="swatch" style="background:#780701" title="#780701"></div>
-    <div class="swatch" style="background:#5d0100" title="#5d0100"></div>
-    <div class="swatch" style="background:#fcf7f0" title="#fcf7f0"></div>
-    <div class="swatch" style="background:#fbf4e9" title="#fbf4e9"></div>
-    <div class="swatch" style="background:#000000" title="#000000"></div>
-    <div class="swatch" style="background:#f3ece2" title="#f3ece2"></div>
-    <div class="swatch" style="background:#eae4db" title="#eae4db"></div>
-    <div class="swatch" style="background:#dbd8d2" title="#dbd8d2"></div>
-    <div class="swatch" style="background:#938f8a" title="#938f8a"></div>
-    <div class="swatch" style="background:#a3a09b" title="#a3a09b"></div>
-    <div class="swatch" style="background:#fef9f1" title="#fef9f1"></div>
-    <div class="swatch" style="background:#847d72" title="#847d72"></div>
-    <div class="swatch" style="background:#68635a" title="#68635a"></div>
-    <div class="swatch" style="background:#575550" title="#575550"></div>
-    <div class="swatch" style="background:#3b3935" title="#3b3935"></div>
-    <div class="swatch" style="background:#2b2925" title="#2b2925"></div>
-    <div class="swatch" style="background:#23211d" title="#23211d"></div>
-    <div class="swatch" style="background:#0e0c09" title="#0e0c09"></div>
-    <div class="swatch" style="background:#fcf7f0" title="#fcf7f0"></div>
-    <div class="swatch" style="background:#f3ece2" title="#f3ece2"></div>
-    <div class="swatch" style="background:#12110e" title="#12110e"></div>
-    <div class="swatch" style="background:#f2ebe1" title="#f2ebe1"></div>
-    <div class="swatch" style="background:#e9e4dc" title="#e9e4dc"></div>
-    <div class="swatch" style="background:#d0cecb" title="#d0cecb"></div>
-    <div class="swatch" style="background:#d1cdc6" title="#d1cdc6"></div>
-    <div class="swatch" style="background:#8d8a86" title="#8d8a86"></div>
-    <div class="swatch" style="background:#fef9f1" title="#fef9f1"></div>
-    <div class="swatch" style="background:#9c9892" title="#9c9892"></div>
-    <div class="swatch" style="background:#f4f3f1" title="#f4f3f1"></div>
-    <div class="swatch" style="background:#fbf5ec" title="#fbf5ec"></div>
-    <div class="swatch" style="background:#686561" title="#686561"></div>
-    <div class="swatch" style="background:#676561" title="#676561"></div>
-    <div class="swatch" style="background:#f9f2e8" title="#f9f2e8"></div>
-    <div class="swatch" style="background:#44423e" title="#44423e"></div>
-    <div class="swatch" style="background:#393631" title="#393631"></div>
-    <div class="swatch" style="background:#2e2c28" title="#2e2c28"></div>
-    <div class="swatch" style="background:#25231f" title="#25231f"></div>
-    <div class="swatch" style="background:#edebe9" title="#edebe9"></div>
-    <div class="swatch" style="background:#1d1b17" title="#1d1b17"></div>
-    <div class="swatch" style="background:#161514" title="#161514"></div>
-    <div class="swatch" style="background:#ac87e9" title="#ac87e9"></div>
-    <div class="swatch" style="background:#833bd5" title="#833bd5"></div>
-  </div>
-  <div class="label" style="margin-top:12px">深色</div>
-  <div class="swatches">
-    <div class="swatch" style="background:#ddedff" title="#ddedff"></div>
-    <div class="swatch" style="background:#96c8fd" title="#96c8fd"></div>
-    <div class="swatch" style="background:#57aafb" title="#57aafb"></div>
-    <div class="swatch" style="background:#339bf8" title="#339bf8"></div>
-    <div class="swatch" style="background:#f3f9ff" title="#f3f9ff"></div>
-    <div class="swatch" style="background:#128ced" title="#128ced"></div>
-    <div class="swatch" style="background:#edf6ff" title="#edf6ff"></div>
-    <div class="swatch" style="background:#0575c9" title="#0575c9"></div>
-    <div class="swatch" style="background:#e8f3ff" title="#e8f3ff"></div>
-    <div class="swatch" style="background:#04528f" title="#04528f"></div>
-    <div class="swatch" style="background:#003967" title="#003967"></div>
-    <div class="swatch" style="background:#002c53" title="#002c53"></div>
-    <div class="swatch" style="background:#ffeae6" title="#ffeae6"></div>
-    <div class="swatch" style="background:#fedbd4" title="#fedbd4"></div>
-    <div class="swatch" style="background:#fdb9ad" title="#fdb9ad"></div>
-    <div class="swatch" style="background:#f07461" title="#f07461"></div>
-    <div class="swatch" style="background:#fd3826" title="#fd3826"></div>
-    <div class="swatch" style="background:#fcfcfc" title="#fcfcfc"></div>
-    <div class="swatch" style="background:#e81705" title="#e81705"></div>
-    <div class="swatch" style="background:#c82415" title="#c82415"></div>
-    <div class="swatch" style="background:#9d0600" title="#9d0600"></div>
-    <div class="swatch" style="background:#810b03" title="#810b03"></div>
-    <div class="swatch" style="background:#650400" title="#650400"></div>
-    <div class="swatch" style="background:#ffffff" title="#ffffff"></div>
-    <div class="swatch" style="background:#fbf4e9" title="#fbf4e9"></div>
-    <div class="swatch" style="background:#000000" title="#000000"></div>
-    <div class="swatch" style="background:#f3ece2" title="#f3ece2"></div>
-    <div class="swatch" style="background:#eae4db" title="#eae4db"></div>
-    <div class="swatch" style="background:#e2ded9" title="#e2ded9"></div>
-    <div class="swatch" style="background:#d7d4ce" title="#d7d4ce"></div>
-    <div class="swatch" style="background:#a9a6a1" title="#a9a6a1"></div>
-    <div class="swatch" style="background:#fef9f1" title="#fef9f1"></div>
-    <div class="swatch" style="background:#8a8378" title="#8a8378"></div>
-    <div class="swatch" style="background:#6e6960" title="#6e6960"></div>
-    <div class="swatch" style="background:#a09d98" title="#a09d98"></div>
-    <div class="swatch" style="background:#403e3a" title="#403e3a"></div>
-    <div class="swatch" style="background:#494743" title="#494743"></div>
-    <div class="swatch" style="background:#413f3b" title="#413f3b"></div>
-    <div class="swatch" style="background:#13100d" title="#13100d"></div>
-    <div class="swatch" style="background:#ffffff" title="#ffffff"></div>
-    <div class="swatch" style="background:#f3ece2" title="#f3ece2"></div>
-    <div class="swatch" style="background:#f8f6f2" title="#f8f6f2"></div>
-    <div class="swatch" style="background:#f2ebe1" title="#f2ebe1"></div>
-    <div class="swatch" style="background:#e9e4dc" title="#e9e4dc"></div>
-    <div class="swatch" style="background:#d6d5d2" title="#d6d5d2"></div>
-    <div class="swatch" style="background:#d7d3cc" title="#d7d3cc"></div>
-    <div class="swatch" style="background:#b4b1ac" title="#b4b1ac"></div>
-    <div class="swatch" style="background:#fef9f1" title="#fef9f1"></div>
-    <div class="swatch" style="background:#a29e98" title="#a29e98"></div>
-    <div class="swatch" style="background:#fbf9f7" title="#fbf9f7"></div>
-    <div class="swatch" style="background:#fff9f0" title="#fff9f0"></div>
-    <div class="swatch" style="background:#87847f" title="#87847f"></div>
-    <div class="swatch" style="background:#676561" title="#676561"></div>
-    <div class="swatch" style="background:#f9f2e8" title="#f9f2e8"></div>
-    <div class="swatch" style="background:#494744" title="#494744"></div>
-    <div class="swatch" style="background:#423f3a" title="#423f3a"></div>
-    <div class="swatch" style="background:#393733" title="#393733"></div>
-    <div class="swatch" style="background:#322f2b" title="#322f2b"></div>
-    <div class="swatch" style="background:#f4f2ef" title="#f4f2ef"></div>
-    <div class="swatch" style="background:#2a2824" title="#2a2824"></div>
-    <div class="swatch" style="background:#21201f" title="#21201f"></div>
-    <div class="swatch" style="background:#b28def" title="#b28def"></div>
-    <div class="swatch" style="background:#8842dc" title="#8842dc"></div>
-  </div>
+    <div id="workbench">
+      <div class="wb-chrome">
+        <div class="wb-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+        <span>DeepSeek Harness — Desktop</span>
+        <span class="wb-badge" id="wbBadge">朱砂 · 浅色</span>
+      </div>
 
-  <p class="caption" style="margin-top:20px">
-    由 <code>tools/preview.mjs</code> 从真实的 <code>tools/tokens.json</code> 生成，没有任何一个颜色是手写的。
-    最低的三项：警告文字 3.05:1、说明文字 3.20:1、禁用输入框文字 3.21:1。
-  </p>
-</section>
+      <div class="wb-shell">
+        <aside class="wb-sidebar">
+          <div class="wb-brand"><svg width="22" viewBox="143 10 28 20" fill="currentColor" aria-hidden="true"><path d="M168.384 12.9517C168.138 12.8317 168.033 13.0607 167.889 13.1767C167.84 13.2142 167.799 13.2632 167.757 13.3082C167.399 13.6912 166.98 13.9427 166.433 13.9127C165.632 13.8677 164.949 14.1192 164.345 14.7312C164.217 13.9767 163.79 13.5262 163.141 13.2372C162.802 13.0872 162.458 12.9367 162.22 12.6102C162.054 12.3776 162.009 12.1186 161.926 11.8631C161.873 11.7091 161.82 11.5516 161.643 11.5251C161.45 11.4951 161.375 11.6566 161.299 11.7916C160.997 12.3436 160.88 12.9517 160.892 13.5677C160.918 14.9532 161.503 16.0568 162.666 16.8418C162.798 16.9318 162.832 17.0218 162.79 17.1533C162.711 17.4238 162.617 17.6863 162.534 17.9568C162.481 18.1293 162.402 18.1673 162.217 18.0918C161.579 17.8253 161.028 17.4308 160.541 16.9543C159.714 16.1548 158.967 15.2722 158.035 14.5812C157.816 14.4197 157.597 14.2697 157.37 14.1267C156.419 13.2032 157.495 12.4446 157.744 12.3546C158.004 12.2606 157.834 11.9376 156.993 11.9416C156.151 11.9451 155.381 12.2271 154.4 12.6027C154.256 12.6592 154.105 12.7002 153.951 12.7342C153.06 12.5652 152.135 12.5277 151.169 12.6367C149.35 12.8392 147.897 13.6992 146.829 15.1672C145.546 16.9318 145.244 18.9368 145.613 21.0279C146.002 23.232 147.127 25.0565 148.855 26.4831C150.648 27.9621 152.713 28.6871 155.068 28.5481C156.499 28.4656 158.091 28.2741 159.888 26.7536C160.341 26.9791 160.816 27.0691 161.605 27.1366C162.212 27.1931 162.797 27.1066 163.25 27.0126C163.96 26.8626 163.911 26.2056 163.654 26.0851C161.575 25.1165 162.031 25.5105 161.616 25.1915C162.673 23.9415 164.287 21.7194 164.785 18.6938C164.834 18.3598 164.896 17.8893 164.889 17.6188C164.885 17.4538 164.923 17.3898 165.111 17.3708C165.632 17.3108 166.138 17.1683 166.603 16.9128C167.95 16.1768 168.494 14.9677 168.622 13.5187C168.641 13.2972 168.618 13.0682 168.384 12.9517ZM156.642 25.9951C154.626 24.4105 153.649 23.889 153.245 23.9115C152.868 23.934 152.936 24.366 153.019 24.6475C153.106 24.9255 153.219 25.117 153.377 25.361C153.487 25.5225 153.562 25.7625 153.268 25.9431C152.619 26.3446 151.49 25.808 151.437 25.7815C150.124 25.008 149.025 23.987 148.251 22.5905C147.504 21.2464 147.07 19.8044 146.998 18.2653C146.979 17.8938 147.089 17.7623 147.459 17.6948C147.946 17.6048 148.448 17.5858 148.934 17.6573C150.992 17.9578 152.743 18.8773 154.211 20.3344C155.049 21.1639 155.683 22.1554 156.336 23.124C157.03 24.1525 157.777 25.1325 158.729 25.9361C159.065 26.2176 159.333 26.4316 159.589 26.5896C158.816 26.6761 157.525 26.6946 156.642 25.9961V25.9951ZM157.608 19.7814C157.608 19.6164 157.74 19.4849 157.906 19.4849C157.943 19.4849 157.977 19.4924 158.008 19.5034C158.049 19.5184 158.087 19.5409 158.117 19.5749C158.17 19.6274 158.2 19.7024 158.2 19.7814C158.2 19.9464 158.068 20.0779 157.902 20.0779C157.736 20.0779 157.608 19.9464 157.608 19.7814ZM160.608 21.3204C160.416 21.3994 160.223 21.4669 160.038 21.4744C159.751 21.4894 159.438 21.3729 159.268 21.2304C159.004 21.0089 158.815 20.8849 158.736 20.4984C158.702 20.3334 158.721 20.0779 158.751 19.9314C158.819 19.6159 158.744 19.4134 158.521 19.2294C158.34 19.0793 158.11 19.0378 157.857 19.0378C157.762 19.0378 157.676 18.9963 157.611 18.9628C157.506 18.9103 157.419 18.7788 157.502 18.6173C157.528 18.5648 157.657 18.4373 157.687 18.4148C158.03 18.2193 158.426 18.2833 158.793 18.4298C159.132 18.5688 159.389 18.8238 159.759 19.1844C160.136 19.6199 160.204 19.7399 160.419 20.0669C160.589 20.3224 160.744 20.5849 160.85 20.8854C160.914 21.0729 160.831 21.2264 160.608 21.3204Z"/></svg><span>DeepSeek Harness</span></div>
+          <button type="button" class="wb-new" id="wbNewSession">＋ 新会话</button>
+
+          <div class="wb-nav-heading">工作区</div>
+          <div class="wb-project">▾ 读书与写作</div>
+          <div role="tree" aria-label="会话列表" class="wb-sessions">
+            <button type="button" class="wb-session" role="treeitem" data-row-key="session:1" aria-selected="true">
+              <span class="wb-session-title">《东京梦华录》摘录索引</span>
+              <span class="wb-session-meta">刚刚</span>
+            </button>
+            <button type="button" class="wb-session" role="treeitem" data-row-key="session:2" aria-selected="false">
+              <span class="wb-session-title">对比两版译文注释体例</span>
+              <span class="wb-session-meta">14:20</span>
+            </button>
+            <button type="button" class="wb-session" role="treeitem" data-row-key="session:3" aria-selected="false" data-cinnabar-live="running">
+              <span class="wb-session-title">提取第三章地名与年表</span>
+              <span class="wb-session-meta">运行中</span>
+            </button>
+            <button type="button" class="wb-session" role="treeitem" data-row-key="session:4" aria-selected="false" data-cinnabar-pending="approval">
+              <span class="wb-session-title">写入参考文献清单</span>
+              <span class="wb-session-meta">待确认</span>
+            </button>
+          </div>
+
+          <div class="wb-nav-heading">更早</div>
+          <div class="wb-sessions">
+            <button type="button" class="wb-session" role="treeitem" data-row-key="session:5" aria-selected="false">
+              <span class="wb-session-title">校对附录中的引用页码</span>
+              <span class="wb-session-meta">昨天</span>
+            </button>
+          </div>
+
+          <div class="wb-sidebar-foot">
+            <span style="display:flex;align-items:center;gap:6px"><span class="brand-seal" style="width:10px;height:10px;border-radius:2px"></span><span id="wbSideLabel">朱砂 · 浅色</span></span>
+            <button type="button" id="wbOpenSettings">设置</button>
+          </div>
+        </aside>
+
+        <div class="wb-main" data-conversation-content>
+          <!-- Scene 1: Conversation -->
+          <div class="wb-scene" data-scene="chat" data-active="true">
+            <div class="wb-topbar">
+              <strong id="wbConvTitle">《东京梦华录》摘录索引</strong>
+              <span class="active-tab">对话</span>
+              <span>轨迹</span>
+              <span>上下文</span>
+            </div>
+
+            <div class="wb-scroll" data-conversation-scroll data-conversation-session>
+              <div class="wb-flow" data-slot="conversation.chat.flow">
+                <div data-chat-turn="1">
+                  <div data-message-bubble>把第三卷里提到茶坊和瓦舍的段落理出来，再写一个按关键词检索的函数。</div>
+                </div>
+                <div data-chat-turn="1" data-chat-group-key="search">
+                  <details class="wb-details">
+                    <summary>已查阅 3 份笔记 · 用时 1.8s</summary>
+                    <div class="wb-details-body">卷三_茶坊.md · 卷三_瓦舍.md · 异体字对照表.json</div>
+                  </details>
+                </div>
+                <div data-chat-turn="1">
+                  <h2>茶坊与瓦舍摘录</h2>
+                  <p>按时辰排列后，清晨的茶坊与夜市的瓦舍正好构成两条线索；检索前先做轻量规范化，避免异体字漏掉。返回值可直接写入 <code>notes/index.json</code>，也附带了 <a href="#workbench-wrap">引用出处链接</a>。</p>
+                  <blockquote>汴京相国寺每月五次开放，万姓交易；茶坊多设在街口转角，瓦舍则聚集了百戏与说书。引用里的链接在浅深两色下分别有 <strong>5.18:1</strong> 与 <strong>6.03:1</strong> 对比度。</blockquote>
+                  <div class="wb-code-card" data-code-wrap="false" id="demoCodeCard">
+                    <div class="wb-code-banner" data-code-block-banner>
+                      <div class="wb-code-banner-left">
+                        <span>ts</span>
+                        <span>search-notes.ts</span>
+                      </div>
+                      <div class="wb-code-banner-actions">
+                        <button type="button" id="demoCopyCode">复制</button>
+                        <button type="button" id="demoWrapCode">换行</button>
+                      </div>
+                    </div>
+                    <pre><code><span class="tok-m">// 悬停头条即可看到「复制 / 换行」操作</span>
+<span class="tok-k">export</span> <span class="tok-k">function</span> <span class="tok-f">findEntries</span><span class="tok-x">(</span><span class="tok-p">entries</span><span class="tok-x">:</span> <span class="tok-c">Entry</span><span class="tok-x">[],</span> <span class="tok-p">keyword</span><span class="tok-x">:</span> <span class="tok-c">string</span><span class="tok-x">)</span> <span class="tok-x">{</span>
+  <span class="tok-k">const</span> <span class="tok-p">q</span> <span class="tok-x">=</span> <span class="tok-p">keyword</span><span class="tok-x">.</span><span class="tok-f">trim</span><span class="tok-x">().</span><span class="tok-f">toLowerCase</span><span class="tok-x">()</span>
+  <span class="tok-k">return</span> <span class="tok-p">entries</span><span class="tok-x">.</span><span class="tok-f">filter</span><span class="tok-x">((</span><span class="tok-p">item</span><span class="tok-x">)</span> <span class="tok-k">=&gt;</span> <span class="tok-p">item</span><span class="tok-x">.</span><span class="tok-p">text</span><span class="tok-x">.</span><span class="tok-f">includes</span><span class="tok-x">(</span><span class="tok-p">q</span><span class="tok-x">)</span> <span class="tok-x">||</span> <span class="tok-p">item</span><span class="tok-x">.</span><span class="tok-p">tags</span><span class="tok-x">.</span><span class="tok-f">includes</span><span class="tok-x">(</span><span class="tok-s">'茶坊'</span><span class="tok-x">))</span>
+<span class="tok-x">}</span></code></pre>
+                  </div>
+                </div>
+
+                <div data-chat-turn="2">
+                  <div data-message-bubble>把纸面、引用和表格斑马行的对比度也整理成账本吧。</div>
+                </div>
+                <div data-chat-turn="2">
+                  <table class="wb-table">
+                    <thead><tr><th>受力面</th><th>浅色正文</th><th>深色正文</th><th>浅色链接</th><th>深色链接</th></tr></thead>
+                    <tbody>
+                      <tr><td>阅读纸面</td><td>17.67:1</td><td>15.47:1</td><td>5.74:1</td><td>5.70:1</td></tr>
+                      <tr><td>引用纸色 / 收墨</td><td>15.94:1</td><td>16.39:1</td><td>5.18:1</td><td>6.03:1</td></tr>
+                      <tr><td>表格斑马行</td><td>16.76:1</td><td>13.44:1</td><td>—</td><td>—</td></tr>
+                    </tbody>
+                  </table>
+                  <p>快捷键 <kbd>Ctrl</kbd> + <kbd>K</kbd> 唤起命令；任务列表：<label><input type="checkbox" checked> 对比度门禁</label>　<label><input type="checkbox"> 下次重启保留深浅</label></p>
+                  <hr>
+                  <p style="font-size:12px;color:var(--dsw-alias-label-tertiary)">上面那道渐隐短线就是 <code>&lt;hr&gt;</code>，不增加任何 DOM 节点。</p>
+                </div>
+
+                <div data-chat-turn="3">
+                  <div data-message-bubble>如果一轮回答出错或者被截断了，会怎么标记？</div>
+                </div>
+                <div data-chat-turn="3" data-chat-flow-kind="turn-error">
+                  <div class="wb-stamp-row">异常中断：行首盖 24px「误」方印，不给正常完成的轮次盖章，避免满屏噪声。</div>
+                </div>
+                <div data-chat-turn="3" data-chat-flow-kind="turn-max-tokens">
+                  <div class="wb-stamp-row">达到输出上限：行首盖 24px「断」方印，一眼看出哪里被截断。</div>
+                </div>
+                <div data-chat-turn="3">
+                  <p>继续向下滚动，这段正文会从底部的<strong>液态玻璃输入框</strong>背后模糊滑过。浅色是宣纸玻璃（92% 不透明 + 22px 模糊），深色是墨玻璃（88% 不透明 + 26px 模糊）；而输入框下面那行状态读数另垫了一张纸，正文不会透出来干扰阅读。</p>
+                  <p>点击顶部「<strong>对比原生</strong>」，整个工作台会立刻切回 DSH 原生白/灰配色、蓝强调色和聊天圆角气泡，两者的层次感与阅读舒适度一眼可见。</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="wb-seat" data-composer-seat data-conversation-region="composer">
+              <div class="wb-composer" data-composer-card>
+                <textarea placeholder="聚焦这里看玻璃高光边缘反应 · 发消息或输入 / 调用指令…"></textarea>
+                <div class="wb-composer-row">
+                  <div class="wb-composer-tools">
+                    <span class="wb-chip">＋ 附件</span>
+                    <span class="wb-chip">读书与写作</span>
+                  </div>
+                  <button type="button" class="wb-send" aria-label="发送">↑</button>
+                </div>
+              </div>
+              <div class="wb-dock" data-composer-dock>
+                <span>3 轮对话 · 6 步</span>
+                <span>上下文 18% · 缓存命中 72%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Scene 2: Welcome Hero -->
+          <div class="wb-scene" data-scene="welcome" data-active="false">
+            <div class="wb-welcome">
+              <div class="wb-welcome-head">
+                <span><div data-slot="conversation.hero.brand.mark"><svg width="34" viewBox="143 10 28 20" fill="currentColor" aria-hidden="true"><path d="M168.384 12.9517C168.138 12.8317 168.033 13.0607 167.889 13.1767C167.84 13.2142 167.799 13.2632 167.757 13.3082C167.399 13.6912 166.98 13.9427 166.433 13.9127C165.632 13.8677 164.949 14.1192 164.345 14.7312C164.217 13.9767 163.79 13.5262 163.141 13.2372C162.802 13.0872 162.458 12.9367 162.22 12.6102C162.054 12.3776 162.009 12.1186 161.926 11.8631C161.873 11.7091 161.82 11.5516 161.643 11.5251C161.45 11.4951 161.375 11.6566 161.299 11.7916C160.997 12.3436 160.88 12.9517 160.892 13.5677C160.918 14.9532 161.503 16.0568 162.666 16.8418C162.798 16.9318 162.832 17.0218 162.79 17.1533C162.711 17.4238 162.617 17.6863 162.534 17.9568C162.481 18.1293 162.402 18.1673 162.217 18.0918C161.579 17.8253 161.028 17.4308 160.541 16.9543C159.714 16.1548 158.967 15.2722 158.035 14.5812C157.816 14.4197 157.597 14.2697 157.37 14.1267C156.419 13.2032 157.495 12.4446 157.744 12.3546C158.004 12.2606 157.834 11.9376 156.993 11.9416C156.151 11.9451 155.381 12.2271 154.4 12.6027C154.256 12.6592 154.105 12.7002 153.951 12.7342C153.06 12.5652 152.135 12.5277 151.169 12.6367C149.35 12.8392 147.897 13.6992 146.829 15.1672C145.546 16.9318 145.244 18.9368 145.613 21.0279C146.002 23.232 147.127 25.0565 148.855 26.4831C150.648 27.9621 152.713 28.6871 155.068 28.5481C156.499 28.4656 158.091 28.2741 159.888 26.7536C160.341 26.9791 160.816 27.0691 161.605 27.1366C162.212 27.1931 162.797 27.1066 163.25 27.0126C163.96 26.8626 163.911 26.2056 163.654 26.0851C161.575 25.1165 162.031 25.5105 161.616 25.1915C162.673 23.9415 164.287 21.7194 164.785 18.6938C164.834 18.3598 164.896 17.8893 164.889 17.6188C164.885 17.4538 164.923 17.3898 165.111 17.3708C165.632 17.3108 166.138 17.1683 166.603 16.9128C167.95 16.1768 168.494 14.9677 168.622 13.5187C168.641 13.2972 168.618 13.0682 168.384 12.9517ZM156.642 25.9951C154.626 24.4105 153.649 23.889 153.245 23.9115C152.868 23.934 152.936 24.366 153.019 24.6475C153.106 24.9255 153.219 25.117 153.377 25.361C153.487 25.5225 153.562 25.7625 153.268 25.9431C152.619 26.3446 151.49 25.808 151.437 25.7815C150.124 25.008 149.025 23.987 148.251 22.5905C147.504 21.2464 147.07 19.8044 146.998 18.2653C146.979 17.8938 147.089 17.7623 147.459 17.6948C147.946 17.6048 148.448 17.5858 148.934 17.6573C150.992 17.9578 152.743 18.8773 154.211 20.3344C155.049 21.1639 155.683 22.1554 156.336 23.124C157.03 24.1525 157.777 25.1325 158.729 25.9361C159.065 26.2176 159.333 26.4316 159.589 26.5896C158.816 26.6761 157.525 26.6946 156.642 25.9961V25.9951ZM157.608 19.7814C157.608 19.6164 157.74 19.4849 157.906 19.4849C157.943 19.4849 157.977 19.4924 158.008 19.5034C158.049 19.5184 158.087 19.5409 158.117 19.5749C158.17 19.6274 158.2 19.7024 158.2 19.7814C158.2 19.9464 158.068 20.0779 157.902 20.0779C157.736 20.0779 157.608 19.9464 157.608 19.7814ZM160.608 21.3204C160.416 21.3994 160.223 21.4669 160.038 21.4744C159.751 21.4894 159.438 21.3729 159.268 21.2304C159.004 21.0089 158.815 20.8849 158.736 20.4984C158.702 20.3334 158.721 20.0779 158.751 19.9314C158.819 19.6159 158.744 19.4134 158.521 19.2294C158.34 19.0793 158.11 19.0378 157.857 19.0378C157.762 19.0378 157.676 18.9963 157.611 18.9628C157.506 18.9103 157.419 18.7788 157.502 18.6173C157.528 18.5648 157.657 18.4373 157.687 18.4148C158.03 18.2193 158.426 18.2833 158.793 18.4298C159.132 18.5688 159.389 18.8238 159.759 19.1844C160.136 19.6199 160.204 19.7399 160.419 20.0669C160.589 20.3224 160.744 20.5849 160.85 20.8854C160.914 21.0729 160.831 21.2264 160.608 21.3204Z"/></svg></div></span>
+                <span class="wb-welcome-title-group">
+                  <span class="wb-welcome-title">探索未至之境</span>
+                  <span class="wb-welcome-badge">预览版</span>
+                </span>
+              </div>
+              <div class="wb-welcome-composer">
+                <div class="wb-composer" data-composer-card>
+                  <textarea placeholder="发消息或创建任务，/ 调用指令，@ 文件"></textarea>
+                  <div class="wb-composer-row">
+                    <div class="wb-composer-tools">
+                      <span class="wb-chip">＋ 附件</span>
+                      <span class="wb-chip">默认工作区</span>
+                    </div>
+                    <button type="button" class="wb-send" aria-label="发送">↑</button>
+                  </div>
+                </div>
+              </div>
+              <button type="button" class="btn" id="replayBootWelcome">▶ 播放一次启动落印动画</button>
+            </div>
+          </div>
+
+          <!-- Scene 3: Settings & Popover -->
+          <div class="wb-scene" data-scene="settings" data-active="false">
+            <div class="wb-topbar">
+              <strong>设置 · 通用</strong>
+              <span class="active-tab">外观与主题</span>
+            </div>
+            <div class="wb-settings">
+              <div class="wb-card">
+                <div class="wb-setting-row">
+                  <div>
+                    <div class="wb-setting-title"><span class="brand-seal" style="width:12px;height:12px"></span>朱砂 · 主题</div>
+                    <div class="wb-setting-desc" id="wbSettingStatus">已启用「朱砂 · 浅色」</div>
+                  </div>
+                  <button type="button" class="wb-switch" id="swMaster" role="switch" aria-checked="true" aria-label="启用朱砂主题"></button>
+                </div>
+                <div class="wb-setting-row">
+                  <div>
+                    <div class="wb-setting-title">深浅偏好</div>
+                    <div class="wb-setting-desc">直接写入宿主偏好，重启客户端不丢失</div>
+                  </div>
+                  <div class="segmented" role="group" aria-label="深浅偏好">
+                    <button type="button" data-scheme-btn="light" aria-pressed="true">浅色</button>
+                    <button type="button" data-scheme-btn="dark" aria-pressed="false">深色</button>
+                  </div>
+                </div>
+                <div class="wb-setting-row">
+                  <div>
+                    <div class="wb-setting-title">启动动画</div>
+                    <div class="wb-setting-desc">重新打开时会当场播一次预览（系统减少动效时不播）</div>
+                  </div>
+                  <button type="button" class="wb-switch" id="swMotion" role="switch" aria-checked="true" aria-label="启用启动动画"></button>
+                </div>
+              </div>
+
+              <div class="wb-menu-stage">
+                <div class="wb-menu-under" aria-hidden="true">
+                  <div>… 浮层保留宿主自带雾面材质 …</div>
+                  <div>… 仅把投影从纯黑换成暖墨 …</div>
+                  <div>… 背后列表不会透字干扰操作 …</div>
+                  <div>… blur(40px) saturate(1.5) …</div>
+                  <div>… 主题不向菜单挂入场动画 …</div>
+                </div>
+                <div class="wb-menu-pop" role="menu">
+                  <div class="wb-menu-head">外观</div>
+                  <div class="wb-menu-item">朱砂 · 浅色（宣纸）</div>
+                  <div class="wb-menu-item">朱砂 · 深色（暖墨）</div>
+                  <div class="wb-menu-head">更多</div>
+                  <div class="wb-menu-item">跟随系统</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>克制背后的工程底气</h2>
+      <p>每一处材质与排版都不靠肉眼凑数，全部由生成器求解并过门禁</p>
+    </div>
+    <div class="features">
+      <article class="feat">
+        <span class="feat-tag">01 · 可读性门禁</span>
+        <h3>暖纸暖墨，不牺牲对比度</h3>
+        <p>正文、气泡、引用、代码块、链接和状态胶囊全部按 OKLCH 暖中性阶（80°）重解，任何一对低于下限生成器直接拒绝产出。</p>
+        <div class="metric">浅色正文 17.67:1 · 深色正文 15.47:1 · 58/58 PASS</div>
+      </article>
+      <article class="feat">
+        <span class="feat-tag">02 · 双色液态玻璃</span>
+        <h3>输入框浮在纸上，读数落在纸上</h3>
+        <p>暗色墨玻璃与浅色宣纸玻璃各一套配方，高光描边随聚焦增强。最坏底色下依然守住可读性底线；菜单则保留宿主更准的雾面材质。</p>
+        <div class="metric">浅色叠纯黑最坏底 4.7:1 · 深色叠纯白最坏底 7.8:1</div>
+      </article>
+      <article class="feat">
+        <span class="feat-tag">03 · 偏好持久化</span>
+        <h3>选过一次深色，重启还是深色</h3>
+        <p>不注册易被宿主覆盖的第三方主题 ID，而是作为覆盖层叠在浅色 / 深色之上。开关关闭或卸载后，所有样式表与变量精确回收。</p>
+        <div class="metric">1 个 &lt;style&gt; · 零布局侵入 · 支持减少动效与高对比度模式</div>
+      </article>
+      <article class="feat">
+        <span class="feat-tag">04 · 文房秩序感</span>
+        <h3>目录线、回合版框与状态印章</h3>
+        <p>侧栏用 2px 呼吸竖条标识运行中、4px 实心竖条标识待确认；每轮问答合成一张带书脊的纸，异常才盖「误 / 断」方印，不制造噪声。</p>
+        <div class="metric">9 层纯装饰样式 · 不新增任何自定义 token</div>
+      </article>
+    </div>
+  </section>
+
+  <section class="install-card" id="install">
+    <div>
+      <h2>桌面端一键安装</h2>
+      <ol class="install-steps">
+        <li>打开 DeepSeek Harness，进入 <strong>插件 → 发现</strong></li>
+        <li>搜索 <strong>朱砂</strong> 或 <strong>dsh-theme-cinnabar</strong></li>
+        <li>点击安装并<strong>重启客户端</strong>，即可默认开启</li>
+      </ol>
+      <p style="margin:12px 0 0;font-size:12.5px;color:var(--dsw-alias-label-tertiary)">想临时切回原生外观，前往「设置 → 通用 → 朱砂 · 主题」一键关闭。</p>
+    </div>
+    <div style="display:flex;flex-direction:column;justify-content:center;gap:10px">
+      <div style="font-size:12px;font-weight:600;color:var(--dsw-alias-label-secondary)">其他 profile · CLI 安装</div>
+      <div class="cmd-box">
+        <code class="mono" id="cliCmd">dsh plugin --profile &lt;profile&gt; add dsh-theme-cinnabar</code>
+        <button type="button" class="btn" id="copyCliBtn">复制</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+        <a class="btn" href="https://github.com/xerxescom/dsh-theme-cinnabar" target="_blank" rel="noopener">查看源码与文档</a>
+        <a class="btn" href="https://github.com/xerxescom/dsh-theme-cinnabar/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新日志</a>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <details class="proof">
+      <summary>全部 58 组可读性配对实测数据（门禁结果）</summary>
+      <div class="proof-body">
+        <table>
+          <thead><tr><th>模式</th><th>场景</th><th class="num">实测</th><th class="num">下限</th><th>结果</th></tr></thead>
+          <tbody>
+          <tr><td>浅色</td><td>正文</td><td class="num">17.67</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>正文</td><td class="num">15.47</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>次要文字</td><td class="num">5.44</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>次要文字</td><td class="num">11.05</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>辅助文字</td><td class="num">5.42</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>辅助文字</td><td class="num">7.59</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>说明文字</td><td class="num">3.20</td><td class="num">3.0</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>说明文字</td><td class="num">4.38</td><td class="num">3.0</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>链接</td><td class="num">5.74</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>链接</td><td class="num">5.70</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>用户气泡</td><td class="num">16.22</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>用户气泡</td><td class="num">11.33</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>引用块</td><td class="num">16.10</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>引用块</td><td class="num">10.00</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>代码块</td><td class="num">18.01</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>代码块</td><td class="num">14.04</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>行内代码</td><td class="num">18.01</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>行内代码</td><td class="num">8.84</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>代码块标题条</td><td class="num">18.01</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>代码块标题条</td><td class="num">11.33</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>输入框</td><td class="num">17.71</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>输入框</td><td class="num">11.33</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>输入框占位</td><td class="num">5.46</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>输入框占位</td><td class="num">8.09</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>侧栏</td><td class="num">18.01</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>侧栏</td><td class="num">14.04</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>侧栏次级</td><td class="num">5.55</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>侧栏次级</td><td class="num">10.02</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>侧栏选中项</td><td class="num">16.10</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>侧栏选中项</td><td class="num">8.83</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>Toast 文字</td><td class="num">11.28</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>Toast 文字</td><td class="num">9.26</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>Toast 动作</td><td class="num">4.99</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>Toast 动作</td><td class="num">5.01</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>提示框文字</td><td class="num">13.07</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>提示框文字</td><td class="num">9.26</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>浮卡正文</td><td class="num">13.07</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>浮卡正文</td><td class="num">11.88</td><td class="num">7.0</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>浮卡次级</td><td class="num">8.87</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>浮卡次级</td><td class="num">8.09</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>浮卡辅助</td><td class="num">4.97</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>浮卡辅助</td><td class="num">5.56</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>主按钮文字</td><td class="num">18.88</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>主按钮文字</td><td class="num">18.00</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>业务色（链接/按钮）</td><td class="num">5.74</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>业务色（链接/按钮）</td><td class="num">5.70</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>警告文字</td><td class="num">3.05</td><td class="num">3.0</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>警告文字</td><td class="num">6.00</td><td class="num">3.0</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>反色按钮</td><td class="num">5.82</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>反色按钮</td><td class="num">18.00</td><td class="num">4.5</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>禁用控件文字</td><td class="num">3.21</td><td class="num">3.0</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>禁用控件文字</td><td class="num">3.59</td><td class="num">3.0</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>禁用输入框文字</td><td class="num">3.21</td><td class="num">3.0</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>禁用输入框文字</td><td class="num">3.21</td><td class="num">3.0</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>焦点环 · 页面</td><td class="num">5.74</td><td class="num">3.0</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>焦点环 · 页面</td><td class="num">5.70</td><td class="num">3.0</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td>焦点环 · 输入框</td><td class="num">5.76</td><td class="num">3.0</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td>焦点环 · 输入框</td><td class="num">4.17</td><td class="num">3.0</td><td class="pass">PASS</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+
+    <details class="proof">
+      <summary>代码块高亮校验（18 个 Shiki token）与完整中性色阶</summary>
+      <div class="proof-body">
+        <table>
+          <thead><tr><th>模式</th><th>角色</th><th class="num">实测</th><th>结果</th></tr></thead>
+          <tbody>
+          <tr><td>浅色</td><td><code>constant</code></td><td class="num">4.51</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td><code>constant</code></td><td class="num">5.92</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td><code>string</code></td><td class="num">4.52</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td><code>string</code></td><td class="num">8.37</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td><code>string-expression</code></td><td class="num">5.00</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td><code>string-expression</code></td><td class="num">9.91</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td><code>comment</code></td><td class="num">5.00</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td><code>comment</code></td><td class="num">7.04</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td><code>keyword</code></td><td class="num">4.50</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td><code>keyword</code></td><td class="num">7.73</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td><code>parameter</code></td><td class="num">4.99</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td><code>parameter</code></td><td class="num">7.70</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td><code>function</code></td><td class="num">5.94</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td><code>function</code></td><td class="num">6.15</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td><code>punctuation</code></td><td class="num">7.79</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td><code>punctuation</code></td><td class="num">9.83</td><td class="pass">PASS</td></tr>
+          <tr><td>浅色</td><td><code>link</code></td><td class="num">5.33</td><td class="pass">PASS</td></tr>
+          <tr><td>深色</td><td><code>link</code></td><td class="num">7.07</td><td class="pass">PASS</td></tr>
+          </tbody>
+        </table>
+        <div class="swatch-label">浅色阶</div>
+        <div class="swatches">
+          <div class="swatch" style="background:#d5e7f9" title="#d5e7f9"></div>
+          <div class="swatch" style="background:#8dc2f8" title="#8dc2f8"></div>
+          <div class="swatch" style="background:#51a4f4" title="#51a4f4"></div>
+          <div class="swatch" style="background:#2a94f1" title="#2a94f1"></div>
+          <div class="swatch" style="background:#eaf2fb" title="#eaf2fb"></div>
+          <div class="swatch" style="background:#0086e6" title="#0086e6"></div>
+          <div class="swatch" style="background:#e5effb" title="#e5effb"></div>
+          <div class="swatch" style="background:#066fbf" title="#066fbf"></div>
+          <div class="swatch" style="background:#e0edfb" title="#e0edfb"></div>
+          <div class="swatch" style="background:#024d86" title="#024d86"></div>
+          <div class="swatch" style="background:#01345e" title="#01345e"></div>
+          <div class="swatch" style="background:#00274a" title="#00274a"></div>
+          <div class="swatch" style="background:#ffe1db" title="#ffe1db"></div>
+          <div class="swatch" style="background:#fed2c9" title="#fed2c9"></div>
+          <div class="swatch" style="background:#feafa1" title="#feafa1"></div>
+          <div class="swatch" style="background:#b13a2c" title="#b13a2c"></div>
+          <div class="swatch" style="background:#c41103" title="#c41103"></div>
+          <div class="swatch" style="background:#ffe9e5" title="#ffe9e5"></div>
+          <div class="swatch" style="background:#c41002" title="#c41002"></div>
+          <div class="swatch" style="background:#c1190b" title="#c1190b"></div>
+          <div class="swatch" style="background:#910f05" title="#910f05"></div>
+          <div class="swatch" style="background:#780701" title="#780701"></div>
+          <div class="swatch" style="background:#5d0100" title="#5d0100"></div>
+          <div class="swatch" style="background:#fcf7f0" title="#fcf7f0"></div>
+          <div class="swatch" style="background:#fbf4e9" title="#fbf4e9"></div>
+          <div class="swatch" style="background:#000000" title="#000000"></div>
+          <div class="swatch" style="background:#f3ece2" title="#f3ece2"></div>
+          <div class="swatch" style="background:#eae4db" title="#eae4db"></div>
+          <div class="swatch" style="background:#dbd8d2" title="#dbd8d2"></div>
+          <div class="swatch" style="background:#938f8a" title="#938f8a"></div>
+          <div class="swatch" style="background:#a3a09b" title="#a3a09b"></div>
+          <div class="swatch" style="background:#fef9f1" title="#fef9f1"></div>
+          <div class="swatch" style="background:#847d72" title="#847d72"></div>
+          <div class="swatch" style="background:#68635a" title="#68635a"></div>
+          <div class="swatch" style="background:#575550" title="#575550"></div>
+          <div class="swatch" style="background:#3b3935" title="#3b3935"></div>
+          <div class="swatch" style="background:#2b2925" title="#2b2925"></div>
+          <div class="swatch" style="background:#23211d" title="#23211d"></div>
+          <div class="swatch" style="background:#0e0c09" title="#0e0c09"></div>
+          <div class="swatch" style="background:#fcf7f0" title="#fcf7f0"></div>
+          <div class="swatch" style="background:#f3ece2" title="#f3ece2"></div>
+          <div class="swatch" style="background:#12110e" title="#12110e"></div>
+          <div class="swatch" style="background:#f2ebe1" title="#f2ebe1"></div>
+          <div class="swatch" style="background:#e9e4dc" title="#e9e4dc"></div>
+          <div class="swatch" style="background:#d0cecb" title="#d0cecb"></div>
+          <div class="swatch" style="background:#d1cdc6" title="#d1cdc6"></div>
+          <div class="swatch" style="background:#8d8a86" title="#8d8a86"></div>
+          <div class="swatch" style="background:#fef9f1" title="#fef9f1"></div>
+          <div class="swatch" style="background:#9c9892" title="#9c9892"></div>
+          <div class="swatch" style="background:#f4f3f1" title="#f4f3f1"></div>
+          <div class="swatch" style="background:#fbf5ec" title="#fbf5ec"></div>
+          <div class="swatch" style="background:#686561" title="#686561"></div>
+          <div class="swatch" style="background:#676561" title="#676561"></div>
+          <div class="swatch" style="background:#f9f2e8" title="#f9f2e8"></div>
+          <div class="swatch" style="background:#44423e" title="#44423e"></div>
+          <div class="swatch" style="background:#393631" title="#393631"></div>
+          <div class="swatch" style="background:#2e2c28" title="#2e2c28"></div>
+          <div class="swatch" style="background:#25231f" title="#25231f"></div>
+          <div class="swatch" style="background:#edebe9" title="#edebe9"></div>
+          <div class="swatch" style="background:#1d1b17" title="#1d1b17"></div>
+          <div class="swatch" style="background:#161514" title="#161514"></div>
+          <div class="swatch" style="background:#ac87e9" title="#ac87e9"></div>
+          <div class="swatch" style="background:#833bd5" title="#833bd5"></div>
+        </div>
+        <div class="swatch-label">深色阶</div>
+        <div class="swatches">
+          <div class="swatch" style="background:#ddedff" title="#ddedff"></div>
+          <div class="swatch" style="background:#96c8fd" title="#96c8fd"></div>
+          <div class="swatch" style="background:#57aafb" title="#57aafb"></div>
+          <div class="swatch" style="background:#339bf8" title="#339bf8"></div>
+          <div class="swatch" style="background:#f3f9ff" title="#f3f9ff"></div>
+          <div class="swatch" style="background:#128ced" title="#128ced"></div>
+          <div class="swatch" style="background:#edf6ff" title="#edf6ff"></div>
+          <div class="swatch" style="background:#0575c9" title="#0575c9"></div>
+          <div class="swatch" style="background:#e8f3ff" title="#e8f3ff"></div>
+          <div class="swatch" style="background:#04528f" title="#04528f"></div>
+          <div class="swatch" style="background:#003967" title="#003967"></div>
+          <div class="swatch" style="background:#002c53" title="#002c53"></div>
+          <div class="swatch" style="background:#ffeae6" title="#ffeae6"></div>
+          <div class="swatch" style="background:#fedbd4" title="#fedbd4"></div>
+          <div class="swatch" style="background:#fdb9ad" title="#fdb9ad"></div>
+          <div class="swatch" style="background:#f07461" title="#f07461"></div>
+          <div class="swatch" style="background:#fd3826" title="#fd3826"></div>
+          <div class="swatch" style="background:#fcfcfc" title="#fcfcfc"></div>
+          <div class="swatch" style="background:#e81705" title="#e81705"></div>
+          <div class="swatch" style="background:#c82415" title="#c82415"></div>
+          <div class="swatch" style="background:#9d0600" title="#9d0600"></div>
+          <div class="swatch" style="background:#810b03" title="#810b03"></div>
+          <div class="swatch" style="background:#650400" title="#650400"></div>
+          <div class="swatch" style="background:#ffffff" title="#ffffff"></div>
+          <div class="swatch" style="background:#fbf4e9" title="#fbf4e9"></div>
+          <div class="swatch" style="background:#000000" title="#000000"></div>
+          <div class="swatch" style="background:#f3ece2" title="#f3ece2"></div>
+          <div class="swatch" style="background:#eae4db" title="#eae4db"></div>
+          <div class="swatch" style="background:#e2ded9" title="#e2ded9"></div>
+          <div class="swatch" style="background:#d7d4ce" title="#d7d4ce"></div>
+          <div class="swatch" style="background:#a9a6a1" title="#a9a6a1"></div>
+          <div class="swatch" style="background:#fef9f1" title="#fef9f1"></div>
+          <div class="swatch" style="background:#8a8378" title="#8a8378"></div>
+          <div class="swatch" style="background:#6e6960" title="#6e6960"></div>
+          <div class="swatch" style="background:#a09d98" title="#a09d98"></div>
+          <div class="swatch" style="background:#403e3a" title="#403e3a"></div>
+          <div class="swatch" style="background:#494743" title="#494743"></div>
+          <div class="swatch" style="background:#413f3b" title="#413f3b"></div>
+          <div class="swatch" style="background:#13100d" title="#13100d"></div>
+          <div class="swatch" style="background:#ffffff" title="#ffffff"></div>
+          <div class="swatch" style="background:#f3ece2" title="#f3ece2"></div>
+          <div class="swatch" style="background:#f8f6f2" title="#f8f6f2"></div>
+          <div class="swatch" style="background:#f2ebe1" title="#f2ebe1"></div>
+          <div class="swatch" style="background:#e9e4dc" title="#e9e4dc"></div>
+          <div class="swatch" style="background:#d6d5d2" title="#d6d5d2"></div>
+          <div class="swatch" style="background:#d7d3cc" title="#d7d3cc"></div>
+          <div class="swatch" style="background:#b4b1ac" title="#b4b1ac"></div>
+          <div class="swatch" style="background:#fef9f1" title="#fef9f1"></div>
+          <div class="swatch" style="background:#a29e98" title="#a29e98"></div>
+          <div class="swatch" style="background:#fbf9f7" title="#fbf9f7"></div>
+          <div class="swatch" style="background:#fff9f0" title="#fff9f0"></div>
+          <div class="swatch" style="background:#87847f" title="#87847f"></div>
+          <div class="swatch" style="background:#676561" title="#676561"></div>
+          <div class="swatch" style="background:#f9f2e8" title="#f9f2e8"></div>
+          <div class="swatch" style="background:#494744" title="#494744"></div>
+          <div class="swatch" style="background:#423f3a" title="#423f3a"></div>
+          <div class="swatch" style="background:#393733" title="#393733"></div>
+          <div class="swatch" style="background:#322f2b" title="#322f2b"></div>
+          <div class="swatch" style="background:#f4f2ef" title="#f4f2ef"></div>
+          <div class="swatch" style="background:#2a2824" title="#2a2824"></div>
+          <div class="swatch" style="background:#21201f" title="#21201f"></div>
+          <div class="swatch" style="background:#b28def" title="#b28def"></div>
+          <div class="swatch" style="background:#8842dc" title="#8842dc"></div>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <footer class="footer">
+    <span>由 <code>tools/preview.mjs</code> 从真实的 <code>tools/tokens.json</code> 生成，无手写色值。最低三项：警告文字 3.05:1、说明文字 3.20:1、禁用输入框文字 3.21:1。</span>
+    <span>MIT · <a href="https://github.com/xerxescom/dsh-theme-cinnabar" target="_blank" rel="noopener">xerxescom/dsh-theme-cinnabar</a></span>
+  </footer>
+</main>
 
 <script>
-  // 重播动效：移除 class 后强制回流，再重新加上，让动画从头播。
-  const replay = document.getElementById('replayMotion')
-  const note = document.querySelector('.motion-note')
-  replay.addEventListener('click', () => {
-    note.classList.remove('playing')
-    void note.offsetWidth
-    note.classList.add('playing')
-  })
-
-  // 进入动画：和插件用的是同一段 CSS（见 tools/motion.mjs 的 bootEntranceCss）。
-  // 遮罩挂在浅色卡片里，是为了继承那张卡片的 token；position:fixed 仍铺满视口。
   const SVG_NS = 'http://www.w3.org/2000/svg'
   const WHALE_VIEWBOX = "143 10 28 20"
   const WHALE_PATH = "M168.384 12.9517C168.138 12.8317 168.033 13.0607 167.889 13.1767C167.84 13.2142 167.799 13.2632 167.757 13.3082C167.399 13.6912 166.98 13.9427 166.433 13.9127C165.632 13.8677 164.949 14.1192 164.345 14.7312C164.217 13.9767 163.79 13.5262 163.141 13.2372C162.802 13.0872 162.458 12.9367 162.22 12.6102C162.054 12.3776 162.009 12.1186 161.926 11.8631C161.873 11.7091 161.82 11.5516 161.643 11.5251C161.45 11.4951 161.375 11.6566 161.299 11.7916C160.997 12.3436 160.88 12.9517 160.892 13.5677C160.918 14.9532 161.503 16.0568 162.666 16.8418C162.798 16.9318 162.832 17.0218 162.79 17.1533C162.711 17.4238 162.617 17.6863 162.534 17.9568C162.481 18.1293 162.402 18.1673 162.217 18.0918C161.579 17.8253 161.028 17.4308 160.541 16.9543C159.714 16.1548 158.967 15.2722 158.035 14.5812C157.816 14.4197 157.597 14.2697 157.37 14.1267C156.419 13.2032 157.495 12.4446 157.744 12.3546C158.004 12.2606 157.834 11.9376 156.993 11.9416C156.151 11.9451 155.381 12.2271 154.4 12.6027C154.256 12.6592 154.105 12.7002 153.951 12.7342C153.06 12.5652 152.135 12.5277 151.169 12.6367C149.35 12.8392 147.897 13.6992 146.829 15.1672C145.546 16.9318 145.244 18.9368 145.613 21.0279C146.002 23.232 147.127 25.0565 148.855 26.4831C150.648 27.9621 152.713 28.6871 155.068 28.5481C156.499 28.4656 158.091 28.2741 159.888 26.7536C160.341 26.9791 160.816 27.0691 161.605 27.1366C162.212 27.1931 162.797 27.1066 163.25 27.0126C163.96 26.8626 163.911 26.2056 163.654 26.0851C161.575 25.1165 162.031 25.5105 161.616 25.1915C162.673 23.9415 164.287 21.7194 164.785 18.6938C164.834 18.3598 164.896 17.8893 164.889 17.6188C164.885 17.4538 164.923 17.3898 165.111 17.3708C165.632 17.3108 166.138 17.1683 166.603 16.9128C167.95 16.1768 168.494 14.9677 168.622 13.5187C168.641 13.2972 168.618 13.0682 168.384 12.9517ZM156.642 25.9951C154.626 24.4105 153.649 23.889 153.245 23.9115C152.868 23.934 152.936 24.366 153.019 24.6475C153.106 24.9255 153.219 25.117 153.377 25.361C153.487 25.5225 153.562 25.7625 153.268 25.9431C152.619 26.3446 151.49 25.808 151.437 25.7815C150.124 25.008 149.025 23.987 148.251 22.5905C147.504 21.2464 147.07 19.8044 146.998 18.2653C146.979 17.8938 147.089 17.7623 147.459 17.6948C147.946 17.6048 148.448 17.5858 148.934 17.6573C150.992 17.9578 152.743 18.8773 154.211 20.3344C155.049 21.1639 155.683 22.1554 156.336 23.124C157.03 24.1525 157.777 25.1325 158.729 25.9361C159.065 26.2176 159.333 26.4316 159.589 26.5896C158.816 26.6761 157.525 26.6946 156.642 25.9961V25.9951ZM157.608 19.7814C157.608 19.6164 157.74 19.4849 157.906 19.4849C157.943 19.4849 157.977 19.4924 158.008 19.5034C158.049 19.5184 158.087 19.5409 158.117 19.5749C158.17 19.6274 158.2 19.7024 158.2 19.7814C158.2 19.9464 158.068 20.0779 157.902 20.0779C157.736 20.0779 157.608 19.9464 157.608 19.7814ZM160.608 21.3204C160.416 21.3994 160.223 21.4669 160.038 21.4744C159.751 21.4894 159.438 21.3729 159.268 21.2304C159.004 21.0089 158.815 20.8849 158.736 20.4984C158.702 20.3334 158.721 20.0779 158.751 19.9314C158.819 19.6159 158.744 19.4134 158.521 19.2294C158.34 19.0793 158.11 19.0378 157.857 19.0378C157.762 19.0378 157.676 18.9963 157.611 18.9628C157.506 18.9103 157.419 18.7788 157.502 18.6173C157.528 18.5648 157.657 18.4373 157.687 18.4148C158.03 18.2193 158.426 18.2833 158.793 18.4298C159.132 18.5688 159.389 18.8238 159.759 19.1844C160.136 19.6199 160.204 19.7399 160.419 20.0669C160.589 20.3224 160.744 20.5849 160.85 20.8854C160.914 21.0729 160.831 21.2264 160.608 21.3204Z"
-  const bootButton = document.getElementById('replayBoot')
-  const bootHost = document.querySelector('.mode[data-mode="light"]')
-  bootButton.addEventListener('click', () => {
+
+  const wb = document.getElementById('workbench')
+  const wbBadge = document.getElementById('wbBadge')
+  const wbSideLabel = document.getElementById('wbSideLabel')
+  const wbSettingStatus = document.getElementById('wbSettingStatus')
+  const swMaster = document.getElementById('swMaster')
+  const swMotion = document.getElementById('swMotion')
+  const wbHint = document.getElementById('wbHint')
+
+  let scheme = 'light'
+  let stock = false
+  let scene = 'chat'
+
+  function syncUi() {
+    const schemeName = scheme === 'light' ? '浅色' : '深色'
+    const label = stock ? '原生 · ' + schemeName : '朱砂 · ' + schemeName
+    wb.toggleAttribute('data-stock', stock)
+    wbBadge.textContent = label
+    wbSideLabel.textContent = label
+    wbSettingStatus.textContent = stock ? '已关闭（当前显示原生外观）' : '已启用「朱砂 · ' + schemeName + '」'
+    swMaster.setAttribute('aria-checked', String(!stock))
+
+    for (const btn of document.querySelectorAll('[data-scheme-btn]')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.schemeBtn === scheme))
+    }
+    for (const btn of document.querySelectorAll('[data-mode-btn]')) {
+      btn.setAttribute('aria-pressed', String((btn.dataset.modeBtn === 'stock') === stock))
+    }
+    for (const btn of document.querySelectorAll('[data-scene-btn]')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.sceneBtn === scene))
+    }
+    for (const el of document.querySelectorAll('.wb-scene')) {
+      el.dataset.active = String(el.dataset.scene === scene)
+    }
+
+    const hints = {
+      chat: '↕ 滚动下方对话，观察正文从液态玻璃输入框背后模糊滑过',
+      welcome: '欢迎页：56px 朱砂鲸鱼印 + 衬线标题与 48px 短线',
+      settings: '设置行直接联动左侧工作台与整页深浅色切换',
+    }
+    wbHint.textContent = hints[scene] || ''
+  }
+
+  function setScheme(next) {
+    if (next === scheme) return
+    const apply = () => {
+      scheme = next
+      document.body.toggleAttribute('data-ds-dark-theme', scheme === 'dark')
+      syncUi()
+    }
+    if (document.readyState === 'complete' && typeof document.startViewTransition === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.startViewTransition(apply)
+    } else {
+      apply()
+    }
+  }
+
+  for (const btn of document.querySelectorAll('[data-scheme-btn]')) {
+    btn.addEventListener('click', () => setScheme(btn.dataset.schemeBtn))
+  }
+  for (const btn of document.querySelectorAll('[data-mode-btn]')) {
+    btn.addEventListener('click', () => { stock = btn.dataset.modeBtn === 'stock'; syncUi() })
+  }
+  for (const btn of document.querySelectorAll('[data-scene-btn]')) {
+    btn.addEventListener('click', () => { scene = btn.dataset.sceneBtn; syncUi() })
+  }
+
+  document.getElementById('wbOpenSettings').addEventListener('click', () => { scene = 'settings'; syncUi() })
+  document.getElementById('wbNewSession').addEventListener('click', () => { scene = 'welcome'; syncUi() })
+
+  swMaster.addEventListener('click', () => { stock = !stock; syncUi() })
+  swMotion.addEventListener('click', () => {
+    const next = swMotion.getAttribute('aria-checked') !== 'true'
+    swMotion.setAttribute('aria-checked', String(next))
+    if (next) replayBoot()
+  })
+
+  // Clickable sidebar session rows
+  for (const row of document.querySelectorAll('.wb-session')) {
+    row.addEventListener('click', () => {
+      for (const r of document.querySelectorAll('.wb-session')) r.setAttribute('aria-selected', 'false')
+      row.setAttribute('aria-selected', 'true')
+      const title = row.querySelector('.wb-session-title')?.textContent
+      if (title) document.getElementById('wbConvTitle').textContent = title
+      scene = 'chat'
+      syncUi()
+    })
+  }
+
+  // Code block actions
+  const demoCodeCard = document.getElementById('demoCodeCard')
+  document.getElementById('demoWrapCode').addEventListener('click', (e) => {
+    const next = demoCodeCard.dataset.codeWrap !== 'true'
+    demoCodeCard.dataset.codeWrap = String(next)
+    e.currentTarget.textContent = next ? '不换行' : '换行'
+  })
+  document.getElementById('demoCopyCode').addEventListener('click', (e) => {
+    const btn = e.currentTarget
+    const text = demoCodeCard.querySelector('pre code')?.textContent || ''
+    navigator.clipboard?.writeText(text).catch(() => {})
+    btn.textContent = '已复制'
+    setTimeout(() => { btn.textContent = '复制' }, 1400)
+  })
+
+  // Copy helpers
+  function bindCopy(btnId, text, resetLabel) {
+    const btn = document.getElementById(btnId)
+    btn.addEventListener('click', () => {
+      navigator.clipboard?.writeText(text).catch(() => {})
+      btn.textContent = '✓ 已复制'
+      setTimeout(() => { btn.textContent = resetLabel }, 1600)
+    })
+  }
+  bindCopy('copyPkgBtn', 'dsh-theme-cinnabar', '复制包名 dsh-theme-cinnabar')
+  bindCopy('copyCliBtn', 'dsh plugin --profile <profile> add dsh-theme-cinnabar', '复制')
+
+  // Replay the real 1.5s whale-mark entrance curtain in the active light/dark scheme
+  function replayBoot() {
     for (const node of document.querySelectorAll('.cinnabar-boot, .cinnabar-boot-mark')) node.remove()
     const veil = document.createElement('div')
     veil.className = 'cinnabar-boot'
@@ -1644,13 +3123,17 @@ input[type=range] { width: 220px; vertical-align: middle; }
     path.setAttribute('fill', 'currentColor')
     svg.appendChild(path)
     mark.appendChild(svg)
-    // 减少动效时 CSS 不会播，兜底计时器把两层收走，否则预览会一直被盖住。
     const drop = () => { veil.remove(); mark.remove() }
     veil.addEventListener('animationend', (event) => { if (event.target === veil) drop() })
-    setTimeout(drop, 1600)
-    bootHost.appendChild(veil)
-    bootHost.appendChild(mark)
-  })
+    setTimeout(drop, 1800)
+    document.body.appendChild(veil)
+    document.body.appendChild(mark)
+  }
+  document.getElementById('replayBootTop').addEventListener('click', replayBoot)
+  document.getElementById('replayBootHero').addEventListener('click', replayBoot)
+  document.getElementById('replayBootWelcome').addEventListener('click', replayBoot)
+
+  syncUi()
 </script>
 </body>
 </html>
